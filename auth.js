@@ -265,9 +265,14 @@ async function validateSession() {
 
 document.getElementById("showRegister").addEventListener("click", () => {
   signInForm.hidden = true;
-  registerForm.hidden = false;
-  verifyForm.hidden = true;
   accountStatus.hidden = true;
+  if (sessionStorage.getItem("novaPendingEmail")) {
+    registerForm.hidden = true;
+    verifyForm.hidden = false;
+  } else {
+    registerForm.hidden = false;
+    verifyForm.hidden = true;
+  }
   showMessage("");
 });
 document.getElementById("backToSignIn").addEventListener("click", () => {
@@ -393,4 +398,11 @@ signInForm.addEventListener("submit", async (event) => {
 
 document.body.classList.add("auth-locked");
 gate.hidden = false;
-validateSession().catch((error) => showMessage(error?.message || "Secure sign-in is temporarily unavailable."));
+if (sessionStorage.getItem("novaPendingEmail")) {
+  signInForm.hidden = true;
+  registerForm.hidden = true;
+  verifyForm.hidden = false;
+  showMessage("Continue by entering the verification code sent to your email.", true);
+} else {
+  validateSession().catch((error) => showMessage(error?.message || "Secure sign-in is temporarily unavailable."));
+}
