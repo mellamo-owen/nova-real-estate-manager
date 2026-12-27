@@ -46,6 +46,15 @@
       <button id="registerButton" type="submit">Create account <span aria-hidden="true">→</span></button>
       <button type="button" class="auth-back" id="backToSignIn">Back to sign in</button>
     </form>
+    <form id="verifyForm" hidden>
+      <h2>Verify your email</h2>
+      <p>Enter the verification code sent to your email address.</p>
+      <label for="verificationCode">Email verification code</label>
+      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>
+      <button id="verifyButton" type="submit">Verify email</button>
+      <button type="button" class="auth-back" id="resendCodeButton">Resend code</button>
+      <button type="button" class="auth-back" id="verificationBackButton">Back to sign in</button>
+    </form>
     <section id="accountStatus" class="account-status" hidden aria-live="polite"></section>
     <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
     <div class="auth-foot">Create a free regular-user account to explore vacancies, or apply as a landlord for administrator approval.</div>
