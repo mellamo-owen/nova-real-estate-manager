@@ -1,4 +1,4 @@
-import { requireIdentity, sendAuthError } from "./_lib/auth.js";
+import { requireIdentity, sendAuthError } from "../lib/auth.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
