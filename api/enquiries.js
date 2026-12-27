@@ -1,4 +1,3 @@
-import { neon } from "@neondatabase/serverless";
 import { requireUser, sendAuthError } from "../lib/auth.js";
 
 
