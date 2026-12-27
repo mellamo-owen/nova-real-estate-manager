@@ -22,6 +22,9 @@
       <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
       <button id="signInButton" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </form>
+    <div class="auth-divider"><span>OR</span></div>
+    <button id="googleSignInButton" class="auth-google-button" type="button"><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button>
+    <p class="auth-google-note">Google sign-in is currently for regular-user accounts.</p>
     <div class="auth-switch"><span>New to Nova?</span> <button type="button" id="showRegister">Create an account</button></div>
     <form id="registerForm" hidden>
       <label for="registerName">Full name</label>
