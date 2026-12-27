@@ -1,11 +1,4 @@
-import { neon } from "@neondatabase/serverless";
-import { createRemoteJWKSet, jwtVerify } from "jose";
-
-const getJwks = () => {
-  const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
-  if (!authBaseUrl) throw new Error("Authentication is not configured");
-  return createRemoteJWKSet(new URL(authBaseUrl.replace(/\/$/, "") + "/.well-known/jwks.json"));
-};
+import { requireIdentity, sendAuthError } from "./_lib/auth.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -13,44 +6,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const authorization = req.headers.authorization || "";
-  if (!authorization.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Authentication required" });
-  }
-
   try {
-    const token = authorization.slice(7).trim();
-    if (!token) return res.status(401).json({ error: "Authentication required" });
-
-    const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
-    if (!authBaseUrl || !process.env.DATABASE_URL) {
-      return res.status(503).json({ error: "Backend is not configured" });
-    }
-
-    const { payload } = await jwtVerify(token, getJwks(), {
-      issuer: new URL(authBaseUrl).origin
-    });
-
-    if (typeof payload.sub !== "string" || !payload.sub) {
-      return res.status(401).json({ error: "Invalid authentication token" });
-    }
-
-    const sql = neon(process.env.DATABASE_URL);
-    const authRows = await sql`
-      SELECT id, name, email, "emailVerified"
-      FROM neon_auth."user"
-      WHERE id = ${payload.sub}::uuid
-      LIMIT 1
-    `;
-
-    if (!authRows.length || authRows[0].emailVerified !== true) {
-      return res.status(403).json({
-        error: "Verify your email address before accessing Nova.",
-        code: "email_not_verified"
-      });
-    }
-
-    const authUser = authRows[0];
+    const { sql, authUser, payload } = await requireIdentity(req);
     const email = String(authUser.email || "").trim().toLowerCase();
     const adminEmail = String(process.env.NOVA_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
 
@@ -105,9 +62,7 @@ export default async function handler(req, res) {
       }
     });
   } catch (error) {
-    if (error.code && String(error.code).startsWith("ERR_JWT")) {
-      return res.status(401).json({ error: "Invalid or expired session" });
-    }
+    if (sendAuthError(res, error)) return;
     console.error("Profile lookup failed:", error.message);
     return res.status(503).json({ error: "Unable to load your account" });
   }
