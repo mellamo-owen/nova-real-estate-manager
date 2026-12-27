@@ -1527,3 +1527,64 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
   .auth-card input,.auth-card select{min-height:43px}
   .auth-card form button,#verifyButton,.auth-google-button{min-height:44px}
 }
+
+
+/* NOVA READABILITY PASS — larger, clearer typography across every portal */
+body{font-size:16px}
+:where(.nav,.workspace b,.workspace small,.user b,.user small,.secure-card b,.secure-card p,
+.crumb,.demo-tag,.eyebrow,.heading p,.primary,.secondary,.stats article>div:first-child,
+.stats small,.panel-head p,.link,.track-label,.legend,.person-row b,.person-row small,
+.person-row>strong,.footnote,.property-card p,.property-metrics b,.property-metrics small,
+.property-bottom,th,td,td small,.status,.table-action,.toolbar input,.toolbar select,
+.info,.user-row b,.user-row small,.step,.step b,.facts small,.facts b,.note b,.note p,
+footer,.form-field label,.form-field input,.form-field select,.toast,
+.portal-nav a,.portal-signout,.portal-theme-toggle,.portal-hero-copy p,
+.portal-search-row input,.portal-search-row button,.portal-quick-locations button,
+.portal-section-heading p,.portal-live-label,.vacancy-card h3,.vacancy-location,
+.vacancy-facts span,.vacancy-price,.vacancy-description,.vacancy-enquire,
+.portal-empty h3,.portal-empty p,.portal-how p,.portal-how-steps h3,
+.portal-how-steps p,.portal-footer,.auth-eyebrow,.auth-intro,.auth-card label,
+.auth-card input,.auth-card select,.auth-card form button,.auth-google-button,
+.auth-google-note,.auth-divider,.auth-switch,.auth-foot,.auth-message,
+.auth-back,.verification-hint){font-size: max(14px, calc(1em + 1px))}
+.heading h1{font-size:clamp(27px,2.2vw,32px)}
+.panel h2{font-size:16px}
+.stats strong{font-size:25px}
+.property-card h3{font-size:15px}
+.banner-copy h2{font-size:28px}
+.banner-copy p{font-size:14px}
+.modal h2{font-size:21px}
+.form-field label{font-size:14px}
+.form-field input,.form-field select,.toolbar input,.toolbar select{min-height:46px}
+th{font-size:12px;letter-spacing:.5px}
+td{font-size:13px}
+td small{font-size:12px}
+.nav{font-size:14px;min-height:46px}
+.nav-icon{font-size:19px}
+@media(max-width:760px){
+  .heading h1{font-size:clamp(25px,6.5vw,31px)}
+  .heading p{font-size:14px;line-height:1.6}
+  .panel h2{font-size:17px}
+  .stats article>div:first-child{font-size:13px}
+  .stats strong{font-size:23px}
+  .stats small{font-size:12px}
+  .property-card h3{font-size:16px}
+  .property-card p,.property-metrics small,.property-bottom{font-size:13px}
+  .property-metrics b{font-size:15px}
+  .portal-nav a{font-size:15px}
+  .portal-hero-copy p,.portal-section-heading p{font-size:14px}
+  .portal-quick-locations button{font-size:13px}
+  .vacancy-card h3{font-size:17px}
+  .vacancy-location,.vacancy-description{font-size:13px}
+  .vacancy-facts span{font-size:12px}
+  .vacancy-enquire{font-size:14px}
+  .portal-empty h3{font-size:20px}
+  .portal-empty p{font-size:14px;line-height:1.65}
+  .auth-card h1{font-size:25px}
+  .auth-intro{font-size:14px;line-height:1.6}
+  .auth-card label{font-size:13px}
+  .auth-card input,.auth-card select{font-size:16px;min-height:48px}
+  .auth-card form button,#verifyButton,.auth-google-button{font-size:15px;min-height:49px}
+  .auth-switch,.auth-google-note{font-size:13px}
+  .auth-foot{font-size:12px}
+}
