@@ -693,3 +693,5 @@ body.auth-locked .layout,body.auth-locked #modal,body.auth-locked #toast{visibil
 @media(max-width:600px){.portal-header{height:68px;padding:0 16px}.portal-user-label{display:none}.portal-main{padding:18px 14px}.portal-hero{padding:25px 20px;border-radius:18px;min-height:auto}.portal-hero h1{font-size:39px}.portal-search-panel{padding:16px}.portal-search-row{flex-wrap:wrap}.portal-search-row input{width:calc(100% - 45px)}.portal-search-row button{width:100%}.vacancy-grid{grid-template-columns:1fr}.vacancy-photo-wrap{height:205px}.portal-section-heading{align-items:start;gap:10px}.portal-section-heading h2{font-size:23px}.portal-live-label{white-space:nowrap;margin-top:12px}.portal-footer{gap:8px;flex-direction:column}}
 
 .vacancy-availability{display:inline-block;margin:0 0 8px;padding:6px 9px;border-radius:7px;background:#fff4dc;color:#8a5a00;font-size:10px;font-weight:800}
+
+.vacancy-photo-note{position:absolute;right:12px;bottom:11px;padding:5px 8px;border-radius:6px;background:rgba(10,20,32,.72);color:#fff;font-size:9px;font-weight:700;letter-spacing:.2px}
