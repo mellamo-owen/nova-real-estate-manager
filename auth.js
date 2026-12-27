@@ -151,6 +151,7 @@ async function loadVacancies(token, user) {
   document.body.classList.remove("auth-locked");
   document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
   const portalThemeToggle = document.getElementById("portalThemeToggle");
+  try { document.body.dataset.theme = localStorage.getItem("nova-theme") || "dark"; } catch (error) { document.body.dataset.theme = "dark"; }
   function syncPortalTheme() {
     const dark = document.body.dataset.theme === "dark";
     if (!portalThemeToggle) return;
@@ -323,6 +324,61 @@ async function loadVacancies(token, user) {
       summary.textContent = "We could not load listings right now.";
     }
   }
+  async function loadPublicReferralOffers() {
+    const section = document.getElementById("portalReferralSection");
+    const target = document.getElementById("portalReferralOffers");
+    if (!section || !target) return;
+    try {
+      const response = await fetch("/api/referral-offers");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Referral offers are unavailable.");
+      target.replaceChildren();
+      const offers = Array.isArray(data.offers) ? data.offers : [];
+      if (!offers.length) { section.hidden = true; return; }
+      offers.forEach(offer => {
+        const card = document.createElement("article");
+        card.className = "portal-referral-card";
+        const kicker = document.createElement("span");
+        kicker.className = "referral-kicker";
+        kicker.textContent = "OFFICIAL NOVA OFFER";
+        const title = document.createElement("h3");
+        title.textContent = offer.title;
+        const details = document.createElement("p");
+        details.textContent = offer.details;
+        const reward = document.createElement("div");
+        reward.className = "portal-referral-reward";
+        reward.textContent = offer.reward_text;
+        const codeRow = document.createElement("div");
+        codeRow.className = "portal-referral-code-row";
+        const code = document.createElement("code");
+        code.textContent = offer.coupon_code;
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.textContent = "Copy code";
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(offer.coupon_code);
+            copy.textContent = "Copied!";
+            window.setTimeout(() => copy.textContent = "Copy code", 1600);
+          } catch (error) {
+            copy.textContent = "Select code";
+          }
+        };
+        codeRow.append(code,copy);
+        const expiry = document.createElement("small");
+        expiry.className = "portal-referral-expiry";
+        expiry.textContent = "Offer ends " + new Intl.DateTimeFormat("en-KE",{day:"numeric",month:"short",year:"numeric"}).format(new Date(offer.expires_at));
+        card.append(kicker,title,details,reward,codeRow,expiry);
+        target.append(card);
+      });
+      section.hidden = false;
+    } catch (error) {
+      section.hidden = true;
+      console.warn("Nova referral offers could not load:", error.message);
+    }
+  }
+  await loadPublicReferralOffers();
+
   let debounce;
   search.addEventListener("input", () => {
     clearTimeout(debounce);
@@ -360,7 +416,7 @@ async function loadSuperAdminPortal(token, user) {
   const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
 
   function showPage(page) {
-    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", access:"Users & access", audit:"Audit trail" };
+    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail" };
     portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
     portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
@@ -641,6 +697,87 @@ async function loadSuperAdminPortal(token, user) {
   }
   if (landlordRefresh) landlordRefresh.onclick = refreshLandlords;
   if (landlordSearch) landlordSearch.oninput = renderLandlords;
+  const referralForm = document.getElementById("adminReferralForm");
+  const referralList = document.getElementById("adminReferralList");
+  const referralMessage = document.getElementById("adminReferralMessage");
+  async function refreshReferralOffers() {
+    if (!referralList) return;
+    referralList.replaceChildren(makeText("div","admin-loading","Loading referral offers…"));
+    try {
+      const response = await fetch("/api/referral-offers",{headers:{Authorization:"Bearer "+token}});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load referral offers.");
+      referralList.replaceChildren();
+      const offers = Array.isArray(data.offers) ? data.offers : [];
+      if (!offers.length) {
+        referralList.append(makeText("div","admin-empty-state","No referral offers have been created yet."));
+        return;
+      }
+      offers.forEach(offer => {
+        const card = document.createElement("article");
+        card.className = "admin-referral-row";
+        const copy = document.createElement("div");
+        copy.className = "admin-referral-row-copy";
+        copy.append(
+          makeText("h4","",offer.title),
+          makeText("p","",offer.details),
+          makeText("span","admin-referral-code",offer.coupon_code),
+          makeText("small","",offer.reward_text+" · Expires "+dateLabel(offer.expires_at))
+        );
+        const actions = document.createElement("div");
+        actions.className = "admin-referral-row-actions";
+        const status = makeText("span",offer.is_active?"admin-landlord-state":"admin-referral-paused",offer.is_active?"Active":"Paused");
+        const toggle = makeText("button","admin-outline-button",offer.is_active?"Pause offer":"Activate offer");
+        toggle.type = "button";
+        toggle.onclick = async () => {
+          toggle.disabled = true;
+          try {
+            const result = await fetch("/api/referral-offers",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({id:offer.id,isActive:!offer.is_active})});
+            const payload = await result.json().catch(() => ({}));
+            if (!result.ok) throw new Error(payload.error || "Could not update this offer.");
+            await refreshReferralOffers();
+          } catch (error) {
+            toggle.disabled = false;
+            window.alert(error.message);
+          }
+        };
+        actions.append(status,toggle);
+        card.append(copy,actions);
+        referralList.append(card);
+      });
+    } catch (error) {
+      referralList.replaceChildren(makeText("div","admin-empty-state admin-error-state",error.message || "Could not load referral offers."));
+    }
+  }
+  if (referralForm) {
+    const expiryInput = referralForm.querySelector('[name="expiresAt"]');
+    if (expiryInput) expiryInput.min = new Date(Date.now()+86400000).toISOString().slice(0,10);
+    referralForm.addEventListener("submit",async event => {
+      event.preventDefault();
+      const submit = referralForm.querySelector('button[type="submit"]');
+      const values = Object.fromEntries(new FormData(referralForm).entries());
+      submit.disabled = true;
+      submit.textContent = "Publishing…";
+      if (referralMessage) referralMessage.textContent = "";
+      try {
+        const response = await fetch("/api/referral-offers",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(values)});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not publish referral offer.");
+        referralForm.reset();
+        if (expiryInput) expiryInput.min = new Date(Date.now()+86400000).toISOString().slice(0,10);
+        if (referralMessage) referralMessage.textContent = "Referral offer published. It is now visible on the regular-user page while active and within its dates.";
+        await refreshReferralOffers();
+      } catch (error) {
+        if (referralMessage) referralMessage.textContent = error.message || "Could not publish referral offer.";
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Publish referral offer";
+      }
+    });
+  }
+  const referralRefresh = document.getElementById("adminReferralRefresh");
+  if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
+
   const themeToggle = document.getElementById("adminThemeToggle");
   const savedTheme = localStorage.getItem("nova-admin-theme");
   if (savedTheme === "dark") portal.dataset.theme = "dark";
@@ -660,6 +797,7 @@ async function loadSuperAdminPortal(token, user) {
   const showAdminPage = page => {
     originalShowPage(page);
     if (page === "subscriptions" && !landlords.length) refreshLandlords();
+    if (page === "referrals") refreshReferralOffers();
   };
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
     button.onclick = () => showAdminPage(button.dataset.adminPage);
