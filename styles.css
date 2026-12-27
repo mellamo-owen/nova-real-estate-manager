@@ -946,3 +946,182 @@ body[data-theme="dark"].portal-active .portal-nav{background:rgba(17,27,42,.98);
   .portal-empty-art{flex-basis:auto;width:76px;height:76px;border-radius:20px}
   .portal-empty-art span{font-size:44px}
 }
+
+
+/* Mobile-first layout hardening for Nova public portal and management workspace */
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+button,input,select,textarea{font:inherit}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+:where(button,a,input,select,textarea):focus-visible{outline:3px solid #10B981;outline-offset:2px}
+.portal-header{position:sticky;top:0;z-index:100;gap:12px;min-width:0}
+.portal-brand{flex:0 0 auto;min-width:0}
+.portal-brand>span:last-child{min-width:0}
+.portal-brand b{line-height:1}
+.portal-menu-toggle{display:none;flex:0 0 40px;width:40px;height:40px;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px solid #1E3A9E35;border-radius:11px;background:#eef2ff;cursor:pointer}
+.portal-menu-toggle span{display:block;width:17px;height:2px;border-radius:2px;background:#1E3A9E}
+.portal-nav{min-width:0}
+.portal-header-actions{flex:0 0 auto}
+.portal-main{width:100%;min-width:0;box-sizing:border-box}
+.portal-hero,.portal-search-panel,.portal-listing-section,.portal-how,.portal-footer{min-width:0}
+.portal-search-row input{box-sizing:border-box}
+.vacancy-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vacancy-card{min-width:0}
+.vacancy-card-body{min-width:0}
+.vacancy-card h3,.vacancy-location,.vacancy-description{overflow-wrap:anywhere}
+.portal-how{margin-top:22px;padding:clamp(22px,4vw,38px);border-radius:20px;background:#f0f4fa}
+.portal-how>div:first-child{margin-bottom:20px}
+.portal-how h2{font:800 clamp(22px,3vw,30px)/1.2 Manrope,sans-serif;margin:9px 0}
+.portal-how-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.portal-how-steps article{min-width:0;padding:18px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;border-top:3px solid #10B981}
+.portal-how-steps h3{font-size:14px;line-height:1.35}
+.portal-how-steps p{font-size:12px;line-height:1.65;color:#64748b}
+.portal-footer{flex-wrap:wrap;gap:10px}
+.portal-enquiry-form input,.portal-enquiry-form textarea{min-width:0;max-width:100%;font-size:16px}
+.portal-enquiry-form button,.vacancy-enquire,.portal-search-row button,.portal-signout,.portal-theme-toggle{min-height:44px}
+@media(max-width:1050px){
+  .portal-header{padding:0 22px}
+  .portal-nav{gap:14px;margin-right:16px}
+  .portal-header-actions{gap:8px}
+  .portal-user-label{display:none}
+  .portal-main{padding:28px 24px 22px}
+  .portal-hero{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:22px}
+  .vacancy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .portal-header{height:68px;padding:0 14px;gap:8px}
+  .portal-brand-mark{width:36px;height:36px;font-size:20px}
+  .portal-brand b{font-size:19px}
+  .portal-brand small{font-size:7px;letter-spacing:1.5px}
+  .portal-menu-toggle{display:flex;margin-left:auto;margin-right:0}
+  .portal-nav{display:none;position:absolute;top:calc(100% + 7px);left:10px;right:10px;margin:0;padding:9px;border:1px solid #d9e4e0;border-radius:14px;background:#fff;box-shadow:0 16px 36px #08142624;align-items:stretch;flex-direction:column;gap:3px}
+  .menu-open .portal-nav{display:flex;animation:authCardIn .18s ease both}
+  .portal-nav a{display:block;padding:13px 12px;border-radius:9px;font-size:13px}
+  .portal-nav a:hover{background:#eef8f3}
+  .portal-header-actions{gap:6px}
+  .portal-theme-toggle{width:42px;min-width:42px;padding:0;border-radius:10px}
+  .portal-theme-toggle .theme-text{display:none}
+  .portal-signout{padding:0 10px;min-height:40px;font-size:11px;white-space:nowrap}
+  .portal-main{padding:18px 14px 20px}
+  .portal-hero{grid-template-columns:minmax(0,1fr);gap:22px;padding:26px 20px;border-radius:18px;min-height:0;background-position:center}
+  .portal-hero h1{font-size:clamp(34px,8vw,44px);letter-spacing:-1.5px;margin:12px 0}
+  .portal-hero-copy p{font-size:13px;max-width:520px}
+  .portal-search-panel{width:100%;box-sizing:border-box;padding:16px;border-radius:14px}
+  .portal-search-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;padding:7px 9px}
+  .portal-search-row input{width:100%;min-width:0;height:42px;font-size:16px}
+  .portal-search-row button{grid-column:1/-1;width:100%;min-height:46px;margin-top:3px}
+  .portal-quick-locations{gap:7px}
+  .portal-quick-locations button{min-height:36px;padding:8px 11px;font-size:11px}
+  .portal-listing-section{padding:30px 0 22px}
+  .portal-section-heading{align-items:flex-start;gap:12px}
+  .portal-section-heading h2{font-size:23px;line-height:1.2}
+  .portal-section-heading p{font-size:12px;line-height:1.5}
+  .portal-live-label{flex:0 0 auto;margin-top:8px;font-size:10px}
+  .vacancy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+  .vacancy-photo-wrap{height:clamp(145px,26vw,205px)}
+  .vacancy-card-body{padding:14px}
+  .vacancy-card h3{font-size:15px}
+  .vacancy-location{font-size:10px;min-height:0}
+  .vacancy-facts{gap:6px}
+  .vacancy-facts span{font-size:9px;padding:6px}
+  .vacancy-price{font-size:18px}
+  .vacancy-description{font-size:11px;min-height:0}
+  .vacancy-enquire{font-size:11px;padding:12px 8px}
+  .portal-empty{gap:16px;min-height:0;padding:22px}
+  .portal-empty-art{flex-basis:82px;width:82px;height:82px}
+  .portal-empty-art span{font-size:46px}
+  .portal-empty h3{font-size:21px}
+  .portal-empty p{font-size:12px}
+  .portal-how{padding:22px 18px;margin-top:14px}
+  .portal-how-steps{grid-template-columns:1fr;gap:10px}
+  .portal-how-steps article{padding:15px}
+  .portal-how-steps h3{margin:8px 0 4px}
+  .portal-how-steps p{margin:0}
+  .portal-footer{padding:17px 0;font-size:10px}
+  /* Management workspace: prevent wide panels from breaking the phone viewport. */
+  .layout{min-width:0}
+  main{min-width:0;max-width:100%}
+  .topbar{padding:0 14px;gap:10px}
+  .top-right{gap:7px}
+  .content{padding:16px 14px}
+  .heading{gap:14px;align-items:flex-start;flex-wrap:wrap}
+  .heading>div{min-width:0;flex:1 1 100%}
+  .heading h1{font-size:clamp(23px,6vw,30px);overflow-wrap:anywhere}
+  .heading p{font-size:12px;line-height:1.55}
+  .heading>.primary,.heading>.secondary{width:100%;min-height:44px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stats article{min-width:0;padding:14px}
+  .stats article strong{font-size:clamp(20px,5vw,27px)}
+  .two-col{grid-template-columns:minmax(0,1fr);gap:14px}
+  .property-grid,.property-grid.expanded{grid-template-columns:minmax(0,1fr)}
+  .panel{min-width:0;padding:15px}
+  .panel-head{gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .panel-head>div{min-width:0}
+  .panel-head h2{font-size:16px}
+  .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .table-wrap table{min-width:680px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px}
+  .toolbar input,.toolbar select{width:100%;min-width:0;box-sizing:border-box;min-height:44px}
+  .workflow{overflow-x:auto;gap:10px;padding-bottom:8px}
+  .workflow .step{flex:0 0 145px}
+  .modal{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto}
+  .modal-backdrop{padding:12px}
+  .modal input,.modal select,.modal textarea{box-sizing:border-box;max-width:100%;min-width:0;font-size:16px}
+}
+@media(max-width:520px){
+  .portal-header{padding:0 10px;gap:6px}
+  .portal-brand{gap:7px}
+  .portal-brand-mark{width:33px;height:33px;border-radius:10px}
+  .portal-brand b{font-size:17px}
+  .portal-brand small{font-size:6px;letter-spacing:1.2px}
+  .portal-menu-toggle{width:36px;height:36px;flex-basis:36px}
+  .portal-header-actions{gap:5px}
+  .portal-theme-toggle{width:36px;min-width:36px;min-height:38px}
+  .portal-signout{padding:0 8px;min-height:38px;font-size:10px}
+  .portal-main{padding:14px 11px 18px}
+  .portal-hero{padding:22px 16px;gap:18px}
+  .portal-hero h1{font-size:35px}
+  .portal-section-heading{display:block}
+  .portal-live-label{display:inline-flex;margin-top:12px}
+  .vacancy-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .vacancy-photo-wrap{height:210px}
+  .vacancy-card-body{padding:16px}
+  .vacancy-card h3{font-size:17px}
+  .vacancy-location{font-size:11px}
+  .vacancy-facts span{font-size:10px;padding:7px 8px}
+  .vacancy-price{font-size:20px}
+  .vacancy-description{font-size:12px}
+  .vacancy-enquire{font-size:12px;min-height:46px}
+  .portal-empty{flex-direction:row;align-items:flex-start;padding:18px 15px;gap:12px}
+  .portal-empty-art{flex:0 0 56px;width:56px;height:56px;border-radius:15px}
+  .portal-empty-art span{font-size:34px}
+  .portal-empty-art i{display:none}
+  .portal-empty h3{font-size:18px}
+  .portal-empty p{font-size:11px;line-height:1.6}
+  .portal-empty-kicker{font-size:8px;letter-spacing:1.4px}
+  .portal-how{padding:20px 15px}
+  .portal-how h2{font-size:22px}
+  .portal-footer span{line-height:1.5}
+  .demo-tag{display:none}
+  .theme-toggle{width:38px;min-width:38px;padding:0}
+  .theme-toggle .theme-text{display:none}
+  .stats{grid-template-columns:minmax(0,1fr)}
+  .visual-banner{min-height:180px;padding:20px}
+  .big-number{font-size:23px}
+  .person-row{gap:8px;flex-wrap:wrap}
+  .person-row strong{margin-left:auto}
+}
+@media(max-width:360px){
+  .portal-brand small{display:none}
+  .portal-signout{font-size:9px;padding:0 6px}
+  .portal-menu-toggle{width:34px;flex-basis:34px}
+  .portal-theme-toggle{width:34px;min-width:34px}
+  .portal-empty{flex-direction:column}
+  .portal-empty-art{display:none}
+  .topbar .crumb{font-size:11px}
+  .top-right .avatar{display:none}
+}
+@media(hover:none){
+  .vacancy-card:hover{transform:none}
+  .vacancy-enquire:hover{transform:none}
+}
