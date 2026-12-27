@@ -66,6 +66,7 @@
 <section id="regularPortal" class="rental-portal" hidden>
   <header class="portal-header">
     <a class="portal-brand" href="#"><span class="portal-brand-mark">N</span><span><b>nova<span>.</span></b><small>HOMES & RENTALS</small></span></a>
+    <nav class="portal-nav" aria-label="Main navigation"><a href="#portalListings">Browse homes</a><a href="#portalHowItWorks">How it works</a><a href="#portalFooter">About Nova</a></nav>
     <div class="portal-header-actions"><span class="portal-user-label" id="portalUserLabel"></span><button id="portalSignOut" class="portal-signout" type="button">Sign out</button></div>
   </header>
   <main class="portal-main">
@@ -73,8 +74,9 @@
       <div class="portal-hero-copy"><span class="portal-kicker">FIND YOUR NEXT HOME</span><h1>A place that feels<br><em>like yours.</em></h1><p>Explore available rentals, compare locations and contact the property caretaker directly.</p></div>
       <div class="portal-search-panel"><label for="vacancySearch">Where would you like to live?</label><div class="portal-search-row"><span aria-hidden="true">⌕</span><input id="vacancySearch" type="search" placeholder="Search town, estate or property"><button id="vacancySearchButton" type="button">Search homes</button></div><div class="portal-quick-locations"><button type="button" data-location="Nakuru">Nakuru</button><button type="button" data-location="Njoro">Njoro</button><button type="button" data-location="Section 58">Section 58</button><button type="button" data-location="Free Area">Free Area</button></div></div>
     </section>
-    <section class="portal-listing-section"><div class="portal-section-heading"><div><span class="portal-kicker">CURATED FOR YOU</span><h2>Homes to explore</h2><p id="vacancySummary">Browse available rentals in your preferred location.</p></div><span class="portal-live-label"><i></i> Live listings</span></div><div id="vacancySkeletons" class="vacancy-grid" aria-label="Loading rental listings"><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article></div><div id="vacancyResults" class="vacancy-grid" aria-live="polite"></div></section>
-    <footer class="portal-footer"><span>© 2026 Nova Real Estate Manager</span><span>Find a home with clarity and confidence.</span></footer>
+    <section class="portal-listing-section" id="portalListings"><div class="portal-section-heading"><div><span class="portal-kicker">CURATED FOR YOU</span><h2>Homes to explore</h2><p id="vacancySummary">Browse available rentals in your preferred location.</p></div><span class="portal-live-label"><i></i> Live listings</span></div><div id="vacancySkeletons" class="vacancy-grid" aria-label="Loading rental listings"><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article></div><div id="vacancyResults" class="vacancy-grid" aria-live="polite"></div></section>
+    <section class="portal-how" id="portalHowItWorks"><div><span class="portal-kicker">A CLEARER RENTAL SEARCH</span><h2>Find a home in three simple steps.</h2></div><div class="portal-how-steps"><article><b>01</b><h3>Search your location</h3><p>Explore homes by town, estate or property name.</p></article><article><b>02</b><h3>Compare the details</h3><p>Review rent, bedrooms and availability before enquiring.</p></article><article><b>03</b><h3>Contact the caretaker</h3><p>Send an enquiry and arrange the next step directly.</p></article></div></section>
+    <footer class="portal-footer" id="portalFooter"><span>© 2026 Nova Real Estate Manager</span><span>Find a home with clarity and confidence.</span></footer>
   </main>
 </section>
 
