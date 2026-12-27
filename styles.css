@@ -2089,3 +2089,87 @@ td small{font-size:12px}
 .admin-portal[data-theme="dark"] .admin-payment-review-details h4{color:#e9fff5}
 .admin-portal[data-theme="dark"] .admin-payment-review-details p{color:#a7c0b4}
 @media(max-width:620px){.admin-payment-review-card{grid-template-columns:1fr}.admin-payment-proof{height:220px}.admin-payment-review-actions{flex-direction:column}.admin-payment-review-actions button{width:100%}.landlord-payment-gate{padding:16px}}
+
+
+/* Nova public rental experience — architectural backdrop and charcoal surfaces */
+body.portal-active{background:#151a1e!important;color:#e9f0f4}
+#regularPortal{position:relative;isolation:isolate;background:transparent!important;color:#e9f0f4}
+#regularPortal::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(8,12,15,.88),rgba(13,19,23,.93) 48%,rgba(8,12,15,.96)),url("https://kulttur-recovery.s3.us-east-2.amazonaws.com/uploads/generale/cu-cine-lucram-dezvoltatori_w1920.webp") center/cover no-repeat}
+#regularPortal .portal-header{background:rgba(20,27,31,.92);border-bottom:1px solid rgba(16,185,129,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.2)}
+#regularPortal .portal-brand{color:#f3f7f8}
+#regularPortal .portal-brand small{color:#a9b6bb}
+#regularPortal .portal-nav a{color:#c5d0d5}
+#regularPortal .portal-nav a:hover{color:#70e6bd}
+#regularPortal .portal-user-label{color:#b5c2c8}
+#regularPortal .portal-signout{background:#293238;border-color:#46545b;color:#eaf1f4}
+#regularPortal .portal-signout:hover{background:#1E3A9E;border-color:#1E3A9E;color:#fff}
+#regularPortal .portal-theme-toggle{background:#253239;border-color:#10B981;color:#9cebd0}
+#regularPortal .portal-theme-toggle:hover{background:#1E3A9E;color:#fff}
+#regularPortal .portal-main{padding-top:34px}
+#regularPortal .portal-hero{background:linear-gradient(115deg,rgba(12,18,22,.94),rgba(18,29,36,.78) 62%,rgba(30,58,158,.54));border:1px solid rgba(172,198,207,.18);box-shadow:0 24px 65px rgba(0,0,0,.28);backdrop-filter:blur(8px)}
+#regularPortal .portal-hero-copy p{color:#c0cdd2}
+#regularPortal .portal-search-panel{background:rgba(35,44,50,.94);border:1px solid #506168;border-top:3px solid #10B981;color:#f1f5f6;box-shadow:0 18px 50px rgba(0,0,0,.28);backdrop-filter:blur(14px)}
+#regularPortal .portal-search-panel label{color:#edf4f4}
+#regularPortal .portal-search-row{background:#171f24;border-color:#4b5a61}
+#regularPortal .portal-search-row>span{color:#8fa5a8}
+#regularPortal .portal-search-row input{background:transparent;color:#f1f5f6}
+#regularPortal .portal-search-row input::placeholder{color:#8f9fa5}
+#regularPortal .portal-quick-locations button{background:#303b41;border-color:#526168;color:#d4e0e2}
+#regularPortal .portal-quick-locations button:hover,#regularPortal .portal-quick-locations button:focus-visible{background:#123b30;border-color:#10B981;color:#9cebd0}
+#regularPortal .portal-section-heading h2,#regularPortal .portal-how h2{color:#f0f5f6}
+#regularPortal .portal-section-heading p{color:#aab9bf}
+#regularPortal .portal-live-label{background:#153b31;color:#8ce7c4}
+#regularPortal .vacancy-card{background:rgba(35,44,50,.96);border:1px solid #46545b;border-top:3px solid #10B981;box-shadow:0 16px 36px rgba(0,0,0,.24);backdrop-filter:blur(12px)}
+#regularPortal .vacancy-card:hover{border-color:#10B981;box-shadow:0 22px 46px rgba(0,0,0,.34);transform:translateY(-6px)}
+#regularPortal .vacancy-card h3{color:#f2f6f7}
+#regularPortal .vacancy-location,#regularPortal .vacancy-description{color:#b4c1c6}
+#regularPortal .vacancy-facts span{background:#303c42;color:#d7e1e4}
+#regularPortal .vacancy-price{color:#75e5bc}
+#regularPortal .vacancy-price small{color:#a4b4b9}
+#regularPortal .vacancy-enquire{background:linear-gradient(105deg,#10B981,#1E3A9E);color:#fff}
+#regularPortal .portal-how{background:rgba(23,31,36,.8);border:1px solid #39484f;border-top:3px solid #1E3A9E;box-shadow:0 18px 42px rgba(0,0,0,.18);backdrop-filter:blur(12px)}
+#regularPortal .portal-how-steps article{background:rgba(43,53,59,.92);border:1px solid #4a5960;border-top:3px solid #10B981}
+#regularPortal .portal-how-steps h3{color:#edf3f4}
+#regularPortal .portal-how-steps p{color:#b5c2c7}
+#regularPortal .portal-how-steps article:hover{border-color:#10B981;box-shadow:0 15px 30px rgba(0,0,0,.2)}
+#regularPortal .portal-footer{border-color:#425159;color:#9eafb5}
+#regularPortal .portal-empty{background:linear-gradient(115deg,rgba(17,27,31,.97),rgba(25,38,48,.97) 60%,rgba(30,58,158,.84));border-color:#315c57}
+#regularPortal .portal-referral-section{margin:30px 0 10px;padding:22px;border:1px solid rgba(16,185,129,.4);border-radius:20px;background:rgba(22,31,36,.86);box-shadow:0 18px 42px rgba(0,0,0,.2);backdrop-filter:blur(14px);animation:portalReveal .5s ease both}
+#regularPortal .portal-referral-section[hidden]{display:none!important}
+.portal-referral-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:16px}
+.portal-referral-heading h2{margin:7px 0 5px;color:#f1f6f6;font:800 23px Manrope}
+.portal-referral-heading p{margin:0;color:#aebdc2;font-size:12px}
+.portal-referral-mark{padding:8px 11px;border:1px solid #10B98166;border-radius:30px;color:#8ce7c4;font-size:9px;font-weight:850;letter-spacing:1px;white-space:nowrap}
+.portal-referral-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px}
+.portal-referral-card{position:relative;overflow:hidden;padding:18px;border:1px solid #4c5b60;border-radius:15px;background:linear-gradient(140deg,#303b40,#202a30);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.portal-referral-card:before{content:"";position:absolute;width:140px;height:140px;right:-60px;top:-65px;border:1px solid #10B98155;border-radius:50%;box-shadow:0 0 0 18px #10b9810d,0 0 0 38px #ffffff08}
+.portal-referral-card:hover{transform:translateY(-4px);border-color:#10B981;box-shadow:0 15px 30px rgba(0,0,0,.25)}
+.portal-referral-card .referral-kicker{color:#75e5bc;font-size:9px;font-weight:850;letter-spacing:1.4px}
+.portal-referral-card h3{position:relative;margin:9px 0 6px;color:#f3f7f7;font:800 17px Manrope}
+.portal-referral-card p{position:relative;margin:0;color:#b7c5c9;font-size:11px;line-height:1.7}
+.portal-referral-reward{position:relative;margin:12px 0;padding:10px 12px;border-radius:9px;background:#142f29;color:#8ce7c4;font-size:11px;font-weight:800}
+.portal-referral-code-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:9px 10px;border:1px dashed #638078;border-radius:9px;background:#1a2429}
+.portal-referral-code-row code{color:#f1f7f5;font:800 13px Manrope;letter-spacing:1px}
+.portal-referral-code-row button{border:0;border-radius:7px;background:#10B981;color:#06271d;padding:8px 10px;font-size:10px;font-weight:850}
+.portal-referral-expiry{display:block;position:relative;margin-top:9px;color:#9eafb4;font-size:9px}
+#regularPortal .portal-referral-heading .portal-kicker{color:#10B981}
+@keyframes portalReveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes portalRise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+#regularPortal .vacancy-card{animation:portalRise .48s both}
+#regularPortal .vacancy-card:nth-child(2){animation-delay:.06s}
+#regularPortal .vacancy-card:nth-child(3){animation-delay:.12s}
+#regularPortal .portal-how-steps article{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+#regularPortal .portal-nav a{transition:color .2s ease,background .2s ease}
+#regularPortal .portal-search-row button,#regularPortal .vacancy-enquire,#regularPortal .portal-signout{transition:transform .2s ease,filter .2s ease,background .2s ease}
+#regularPortal .portal-search-row button:hover,#regularPortal .vacancy-enquire:hover{filter:brightness(1.08);transform:translateY(-2px)}
+#regularPortal .portal-nav{transition:opacity .2s ease,transform .2s ease}
+@media(max-width:760px){
+ #regularPortal .portal-nav{background:rgba(25,34,39,.98);border-color:#46565c;box-shadow:0 18px 38px rgba(0,0,0,.35)}
+ #regularPortal .portal-nav a{color:#d9e3e5}
+ #regularPortal .portal-nav a:hover{background:#263a37}
+ .portal-referral-heading{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+ #regularPortal .portal-referral-section,#regularPortal .vacancy-card{animation:none!important}
+ #regularPortal .vacancy-card,#regularPortal .portal-how-steps article,#regularPortal .portal-nav a{transition:none!important}
+}
