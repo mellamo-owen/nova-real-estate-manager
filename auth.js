@@ -360,7 +360,7 @@ async function loadSuperAdminPortal(token, user) {
   const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
 
   function showPage(page) {
-    const titles = { overview:"Overview", applications:"Landlord applications", access:"Users & access", audit:"Audit trail" };
+    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", access:"Users & access", audit:"Audit trail" };
     portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
     portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
@@ -521,6 +521,99 @@ async function loadSuperAdminPortal(token, user) {
     document.querySelector(".auth-switch").hidden = false;
     showMessage("You have signed out.",true);
   };
+
+  const landlordList = document.getElementById("adminLandlordList");
+  const landlordSearch = document.getElementById("adminLandlordSearch");
+  const landlordRefresh = document.getElementById("adminLandlordsRefresh");
+  let landlords = [];
+  const money = amount => "KSh " + Number(amount || 0).toLocaleString("en-KE",{maximumFractionDigits:0});
+  function renderLandlords() {
+    const term = (landlordSearch?.value || "").trim().toLowerCase();
+    const rows = landlords.filter(item => [item.full_name,item.email,item.phone].join(" ").toLowerCase().includes(term));
+    landlordList.replaceChildren();
+    if (!rows.length) {
+      landlordList.append(makeText("div","admin-empty-state",landlords.length ? "No landlords match your search." : "No approved landlord accounts or registered property units were found."));
+      return;
+    }
+    rows.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "admin-landlord-card";
+      const head = document.createElement("div");
+      head.className = "admin-landlord-head";
+      const identity = document.createElement("div");
+      identity.className = "admin-applicant-identity";
+      identity.append(makeText("span","admin-applicant-avatar",(item.full_name || "L").split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase()));
+      const copy = document.createElement("div");
+      copy.append(makeText("h4","",item.full_name || "Landlord"),makeText("p","",item.email || "No email supplied"));
+      identity.append(copy);
+      head.append(identity,makeText("span","admin-landlord-state","Active landlord"));
+      const details = document.createElement("div");
+      details.className = "admin-applicant-details admin-landlord-details";
+      [["PHONE",item.phone || "Not provided"],["PROPERTIES",String(item.property_count || 0)],["RENTAL UNITS",String(item.unit_count || 0)],["MONTHLY SUBSCRIPTION",money((item.unit_count || 0) * 100)]].forEach(([label,value]) => {
+        const cell = document.createElement("div");
+        cell.append(makeText("small","",label),makeText("b","",value));
+        details.append(cell);
+      });
+      const foot = document.createElement("div");
+      foot.className = "admin-landlord-foot";
+      const formula = makeText("span","",String(item.unit_count || 0)+" units × KSh 100 = "+money((item.unit_count || 0)*100)+" / month");
+      const invoice = makeText("button","admin-invoice-button","Prepare invoice ↗");
+      invoice.type = "button";
+      invoice.onclick = () => {
+        const subject = "Nova monthly subscription invoice";
+        const body = "Hello "+(item.full_name || "Landlord")+",%0D%0A%0D%0AYour Nova Real Estate Manager monthly subscription estimate:%0D%0ARegistered properties: "+(item.property_count || 0)+"%0D%0ARental units: "+(item.unit_count || 0)+"%0D%0ARate: KSh 100 per unit per month%0D%0AMonthly amount: "+money((item.unit_count || 0)*100)+"%0D%0A%0D%0APlease contact Nova if you have questions.";
+        if (!item.email) { window.alert("This landlord has no email address recorded."); return; }
+        window.location.href = "mailto:"+encodeURIComponent(item.email)+"?subject="+encodeURIComponent(subject)+"&body="+body;
+      };
+      foot.append(formula,invoice);
+      card.append(head,details,foot);
+      landlordList.append(card);
+    });
+  }
+  async function refreshLandlords() {
+    landlordRefresh.disabled = true;
+    landlordList.replaceChildren(makeText("div","admin-loading","Loading landlord records…"));
+    try {
+      const response = await fetch("/api/admin-landlords",{headers:{Authorization:"Bearer "+token}});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load landlord records.");
+      landlords = Array.isArray(data.landlords) ? data.landlords : [];
+      const totals = landlords.reduce((sum,item) => ({properties:sum.properties+Number(item.property_count||0),units:sum.units+Number(item.unit_count||0)}),{properties:0,units:0});
+      document.getElementById("adminLandlordCount").textContent = landlords.length.toLocaleString("en-KE");
+      document.getElementById("adminPropertyCount").textContent = totals.properties.toLocaleString("en-KE");
+      document.getElementById("adminUnitCount").textContent = totals.units.toLocaleString("en-KE");
+      document.getElementById("adminMonthlyTotal").textContent = money(totals.units*100);
+      renderLandlords();
+    } catch(error) {
+      landlordList.replaceChildren(makeText("div","admin-empty-state admin-error-state",error.message || "Landlord records could not be loaded."));
+    } finally { landlordRefresh.disabled = false; }
+  }
+  if (landlordRefresh) landlordRefresh.onclick = refreshLandlords;
+  if (landlordSearch) landlordSearch.oninput = renderLandlords;
+  const themeToggle = document.getElementById("adminThemeToggle");
+  const savedTheme = localStorage.getItem("nova-admin-theme");
+  if (savedTheme === "dark") portal.dataset.theme = "dark";
+  function syncThemeButton() {
+    const dark = portal.dataset.theme === "dark";
+    themeToggle.querySelector(".admin-theme-icon").textContent = dark ? "☀" : "☾";
+    themeToggle.querySelector(".admin-theme-text").textContent = dark ? "Light mode" : "Dark mode";
+    themeToggle.setAttribute("aria-label",dark ? "Switch to light theme" : "Switch to dark theme");
+  }
+  syncThemeButton();
+  themeToggle.onclick = () => {
+    portal.dataset.theme = portal.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("nova-admin-theme",portal.dataset.theme);
+    syncThemeButton();
+  };
+  const originalShowPage = showPage;
+  const showAdminPage = page => {
+    originalShowPage(page);
+    if (page === "subscriptions" && !landlords.length) refreshLandlords();
+  };
+  portal.querySelectorAll("[data-admin-page]").forEach(button => {
+    button.onclick = () => showAdminPage(button.dataset.adminPage);
+  });
+
   showPage("overview");
   await refresh();
 }
