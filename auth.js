@@ -5,6 +5,10 @@ const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const signInForm = document.getElementById("signInForm");
 const registerForm = document.getElementById("registerForm");
+const verifyForm = document.getElementById("verifyForm");
+const verificationCode = document.getElementById("verificationCode");
+const verifyButton = document.getElementById("verifyButton");
+const resendCodeButton = document.getElementById("resendCodeButton");
 const signInButton = document.getElementById("signInButton");
 const registerButton = document.getElementById("registerButton");
 const message = document.getElementById("authMessage");
@@ -20,6 +24,7 @@ function showMessage(text, success = false) {
 function clearStatus(title, detail) {
   signInForm.hidden = true;
   registerForm.hidden = true;
+  verifyForm.hidden = true;
   document.querySelector(".auth-switch").hidden = true;
   accountStatus.hidden = false;
   accountStatus.replaceChildren();
@@ -58,6 +63,7 @@ async function registerProfile(token, details) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "Registration could not be completed.");
   sessionStorage.removeItem("novaPendingRegistration");
+  sessionStorage.removeItem("novaPendingEmail");
   return result;
 }
 
@@ -260,11 +266,13 @@ async function validateSession() {
 document.getElementById("showRegister").addEventListener("click", () => {
   signInForm.hidden = true;
   registerForm.hidden = false;
+  verifyForm.hidden = true;
   accountStatus.hidden = true;
   showMessage("");
 });
 document.getElementById("backToSignIn").addEventListener("click", () => {
   registerForm.hidden = true;
+  verifyForm.hidden = true;
   signInForm.hidden = false;
   showMessage("");
 });
@@ -292,21 +300,75 @@ registerForm.addEventListener("submit", async (event) => {
     sessionStorage.setItem("novaPendingRegistration", JSON.stringify(details));
     const signup = await auth.signUp.email({ name: details.fullName, email, password });
     if (signup?.error) throw new Error(signup.error.message || "Could not create your account.");
-    const token = await getToken();
-    if (!token) {
-      showMessage("Account created. Check your email and complete verification, then return to this tab and sign in to finish registration.", true);
-      registerForm.hidden = true;
-      signInForm.hidden = false;
-      return;
-    }
-    await registerProfile(token, details);
-    await validateSession();
+    sessionStorage.setItem("novaPendingEmail", email);
+    registerForm.hidden = true;
+    signInForm.hidden = true;
+    verifyForm.hidden = false;
+    verificationCode.value = "";
+    verificationCode.focus();
+    showMessage("Account created. Enter the verification code sent to your email.", true);
   } catch (error) {
     showMessage(error?.message || "Registration failed. Please try again.");
   } finally {
     registerButton.disabled = false;
     registerButton.innerHTML = 'Create account <span aria-hidden="true">→</span>';
   }
+});
+
+verifyForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = sessionStorage.getItem("novaPendingEmail");
+  const otp = verificationCode.value.trim();
+  if (!email) {
+    showMessage("Your pending registration was not found. Please sign in or create your account again.");
+    return;
+  }
+  verifyButton.disabled = true;
+  verifyButton.textContent = "Verifying…";
+  showMessage("");
+  try {
+    const result = await auth.emailOtp.verifyEmail({ email, otp });
+    if (result?.error) throw new Error(result.error.message || "The verification code could not be accepted.");
+    const token = await getToken();
+    const detailsText = sessionStorage.getItem("novaPendingRegistration");
+    if (token && detailsText) {
+      await registerProfile(token, JSON.parse(detailsText));
+      await validateSession();
+    } else {
+      verifyForm.hidden = true;
+      signInForm.hidden = false;
+      showMessage("Email verified successfully. Sign in with your email and password to finish setting up your Nova account.", true);
+    }
+  } catch (error) {
+    showMessage(error?.message || "Email verification failed. Check the code and try again.");
+  } finally {
+    verifyButton.disabled = false;
+    verifyButton.textContent = "Verify email";
+  }
+});
+
+resendCodeButton.addEventListener("click", async () => {
+  const email = sessionStorage.getItem("novaPendingEmail");
+  if (!email) {
+    showMessage("Your pending registration was not found. Please create your account again.");
+    return;
+  }
+  resendCodeButton.disabled = true;
+  try {
+    const result = await auth.emailOtp.sendVerificationOtp({ email, type: "email-verification" });
+    if (result?.error) throw new Error(result.error.message || "Could not resend the verification code.");
+    showMessage("A new verification code has been requested. Check your inbox.", true);
+  } catch (error) {
+    showMessage(error?.message || "Could not resend the verification code.");
+  } finally {
+    resendCodeButton.disabled = false;
+  }
+});
+
+document.getElementById("verificationBackButton").addEventListener("click", () => {
+  verifyForm.hidden = true;
+  signInForm.hidden = false;
+  showMessage("You can return to verification after creating your account.", true);
 });
 
 signInForm.addEventListener("submit", async (event) => {
