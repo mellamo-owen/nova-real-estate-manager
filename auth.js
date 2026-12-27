@@ -347,7 +347,7 @@ async function loadSuperAdminPortal(token, user) {
   const name = user?.fullName || "Administrator";
   document.getElementById("adminWelcomeName").textContent = name.split(" ")[0];
   document.getElementById("adminProfileName").textContent = name;
-  document.getElementById("adminAvatar").textContent = name.split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase() || "SA";
+  document.getElementById("adminAvatar").textContent = name.split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase() || "SA";
   document.getElementById("adminToday").textContent = new Intl.DateTimeFormat("en-KE",{weekday:"long",day:"numeric",month:"short",year:"numeric"}).format(new Date());
 
   let applications = [];
@@ -410,7 +410,7 @@ async function loadSuperAdminPortal(token, user) {
         top.className = "admin-application-top";
         const identity = document.createElement("div");
         identity.className = "admin-applicant-identity";
-        const initials = makeText("span","admin-applicant-avatar",(application.full_name || "NA").split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase());
+        const initials = makeText("span","admin-applicant-avatar",(application.full_name || "NA").split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase());
         const identityCopy = document.createElement("div");
         identityCopy.append(makeText("h4","",application.full_name || "Applicant"),makeText("p","",application.email || "Email not provided"));
         identity.append(initials,identityCopy);
@@ -520,7 +520,7 @@ async function loadSuperAdminPortal(token, user) {
     verifyForm.hidden = true;
     document.querySelector(".auth-switch").hidden = false;
     showMessage("You have signed out.",true);
-  });
+  };
   showPage("overview");
   await refresh();
 }
