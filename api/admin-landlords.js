@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { requireUser, sendAuthError } from "./_lib/auth.js";
 
 function getAuth() {
   const base = process.env.NEON_AUTH_BASE_URL;
@@ -7,16 +7,7 @@ function getAuth() {
   return { issuer: new URL(base).origin, jwks: createRemoteJWKSet(new URL(base.replace(/\/$/, "") + "/.well-known/jwks.json")) };
 }
 
-async function requireAdmin(req) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
-  if (!token) return null;
-  const config = getAuth();
-  const { payload } = await jwtVerify(token, config.jwks, { issuer: config.issuer });
-  const sql = neon(process.env.DATABASE_URL);
-  const rows = await sql`SELECT id, role, is_active FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
-  if (!rows.length || rows[0].role !== "platform_admin" || !rows[0].is_active) return null;
-  return sql;
-}
+
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -25,7 +16,7 @@ export default async function handler(req, res) {
   }
   try {
     if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured" });
-    const sql = await requireAdmin(req);
+    const { sql } = await requireUser(req, ["platform_admin"]);
     if (!sql) return res.status(403).json({ error: "Super Admin access required" });
     const landlords = await sql`
       SELECT au.id, au.full_name, au.email, au.phone,
@@ -40,7 +31,7 @@ export default async function handler(req, res) {
     `;
     return res.status(200).json({ landlords });
   } catch (error) {
-    if (error.code && String(error.code).startsWith("ERR_JWT")) return res.status(401).json({ error: "Invalid or expired session" });
+    if (sendAuthError(res, error)) return;
     console.error("Admin landlord directory failed:", error.message);
     return res.status(500).json({ error: "Could not load landlord directory." });
   }
