@@ -6,6 +6,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+
   try {
     const { sql, authUser, payload } = await requireIdentity(req);
     const email = String(authUser.email || "").trim().toLowerCase();
