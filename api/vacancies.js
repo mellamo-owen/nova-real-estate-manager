@@ -1,0 +1,34 @@
+import { neon } from "@neondatabase/serverless";
+
+export default async function handler(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+  try {
+    if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured" });
+    const sql = neon(process.env.DATABASE_URL);
+    const q = String(req.query?.q || "").trim().slice(0, 120);
+    const rows = await sql`
+      SELECT vl.id, vl.headline, vl.description, vl.monthly_rent, vl.bedrooms,
+             p.name AS property_name, p.address, p.county, u.unit_number
+      FROM vacancy_listings vl
+      JOIN properties p ON p.id = vl.property_id
+      JOIN units u ON u.id = vl.unit_id
+      WHERE vl.published = true
+        AND lower(u.status::text) = 'vacant'
+        AND (
+          ${q} = ''
+          OR p.name ILIKE ${'%' + q + '%'}
+          OR p.address ILIKE ${'%' + q + '%'}
+          OR COALESCE(p.county, '') ILIKE ${'%' + q + '%'}
+        )
+      ORDER BY vl.created_at DESC
+      LIMIT 100
+    `;
+    return res.status(200).json({ vacancies: rows });
+  } catch (error) {
+    console.error("Vacancy search failed:", error.message);
+    return res.status(500).json({ error: "Vacancies are temporarily unavailable." });
+  }
+}
