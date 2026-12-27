@@ -400,9 +400,11 @@ document.getElementById("showRegister").addEventListener("click", () => {
   accountStatus.hidden = true;
   if (sessionStorage.getItem("novaPendingEmail")) {
     registerForm.hidden = true;
+    if (googleSignInGroup) googleSignInGroup.hidden = true;
     verifyForm.hidden = false;
   } else {
     registerForm.hidden = false;
+    syncGoogleRegistrationOption();
     verifyForm.hidden = true;
   }
   showMessage("");
