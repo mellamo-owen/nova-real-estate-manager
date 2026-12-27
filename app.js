@@ -209,6 +209,15 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Could not save this unit.");
+      const subscriptionResponse = await fetch("/api/subscriptions", {
+        headers: { Authorization: "Bearer " + portfolioToken }
+      });
+      const subscriptionData = await subscriptionResponse.json().catch(() => ({}));
+      if (subscriptionResponse.ok && subscriptionData.subscription && !subscriptionData.subscription.access_allowed) {
+        toast("Your first unit is saved. A subscription is now required to continue.");
+        window.setTimeout(() => window.location.reload(), 900);
+        return;
+      }
       await loadPortfolio(portfolioToken);
       toast("Unit saved to your Nova account.");
     });
