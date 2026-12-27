@@ -140,6 +140,7 @@ async function loadVacancies(token, user) {
     portal.hidden = true;
     gate.hidden = false;
     document.body.classList.add("auth-locked");
+    accountStatus.hidden = true;
     signInForm.hidden = false;
     registerForm.hidden = true;
     verifyForm.hidden = true;
@@ -189,7 +190,10 @@ async function loadVacancies(token, user) {
         const badge = document.createElement("span");
         badge.className = "vacancy-status";
         badge.textContent = vacancy.availability_status === "available_soon" ? "Available soon" : "Available now";
-        imageWrap.append(image, badge);
+        const photoNote = document.createElement("span");
+        photoNote.className = "vacancy-photo-note";
+        photoNote.textContent = "Illustrative photo";
+        imageWrap.append(image, badge, photoNote);
         const body = document.createElement("div");
         body.className = "vacancy-card-body";
         const title = document.createElement("h3");
