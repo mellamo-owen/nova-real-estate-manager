@@ -188,7 +188,7 @@ async function loadVacancies(token, user) {
         image.onerror = () => { imageWrap.classList.add("vacancy-photo-fallback"); image.removeAttribute("src"); };
         const badge = document.createElement("span");
         badge.className = "vacancy-status";
-        badge.textContent = "Available now";
+        badge.textContent = vacancy.availability_status === "available_soon" ? "Available soon" : "Available now";
         imageWrap.append(image, badge);
         const body = document.createElement("div");
         body.className = "vacancy-card-body";
@@ -206,7 +206,7 @@ async function loadVacancies(token, user) {
         facts.append(unit, bedrooms);
         const price = document.createElement("strong");
         price.className = "vacancy-price";
-        price.textContent = "KSh " + Number(vacancy.monthly_rent || 0).toLocaleString("en-KE") + " <small>/ month</small>";
+        price.innerHTML = "KSh " + Number(vacancy.monthly_rent || 0).toLocaleString("en-KE") + " <small>/ month</small>";
         const description = document.createElement("p");
         description.className = "vacancy-description";
         description.textContent = vacancy.description || "Contact the caretaker for more information or to arrange a viewing.";
@@ -253,7 +253,7 @@ async function loadVacancies(token, user) {
             }
           });
         });
-        body.append(title, place, facts, price, description, enquire);
+        if (vacancy.availability_status === "available_soon" && vacancy.expected_available_date) { const availability = document.createElement("p"); availability.className = "vacancy-availability"; availability.textContent = "Expected from " + new Date(vacancy.expected_available_date + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }); body.append(title, place, facts, price, availability, description, enquire); } else { body.append(title, place, facts, price, description, enquire); }
         card.append(imageWrap, body);
         results.append(card);
       });
