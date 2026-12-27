@@ -91,3 +91,67 @@ td strong{color:#2c443b}
 .property-card:nth-child(3) .property-card-top{background-image:url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80")}
 footer{color:#8b9891}
 @media(max-width:760px){.content{padding:20px 14px}.topbar{padding:0 14px}.visual-banner{min-height:170px;padding:21px 18px;background-position:center}.banner-copy h2{font-size:21px}.property-card-top{height:115px}}
+
+
+/* NOVA BRAND PALETTE — Emerald, Black and Royal Blue */
+:root{
+  --nova-emerald:#10B981;
+  --nova-emerald-dark:#07865E;
+  --nova-emerald-soft:#E7F8F1;
+  --nova-black:#080B0A;
+  --nova-charcoal:#111715;
+  --nova-royal:#1E3A9E;
+  --nova-royal-dark:#172D7A;
+  --nova-royal-soft:#E9EEFF;
+  --nova-paper:#F5F7F6;
+  --nova-line:#E4EAE7;
+}
+body,main{background:var(--nova-paper);color:var(--nova-charcoal)}
+.sidebar{background:var(--nova-black);color:#D7E0DC}
+.brand-copy b{color:#fff}
+.brand-copy b span{color:var(--nova-emerald)}
+.brand-logo{border:1px solid #ffffff20}
+.workspace{background:#151D1A;border-color:#29342F}
+.nav{color:#B8C4BE}
+.nav:hover{background:#172D7A;color:#fff}
+.nav.active{background:var(--nova-royal);color:#fff;box-shadow:inset 3px 0 var(--nova-emerald)}
+.nav i{background:#263B82;color:#fff}
+.secure-card{background:#111D18;border-color:#293B32}
+.secure-card>div{color:var(--nova-emerald)}
+.user{border-color:#29342F}
+.topbar{background:#fff;border-color:var(--nova-line)}
+.crumb b,.heading h1,.panel h2,.modal h2{color:var(--nova-black)}
+.eyebrow{color:var(--nova-royal)}
+.primary{background:var(--nova-emerald);border-color:var(--nova-emerald);color:#04150F}
+.primary:hover{background:var(--nova-emerald-dark);border-color:var(--nova-emerald-dark);color:#fff}
+.secondary{border-color:#D8E1DC;color:var(--nova-royal)}
+.secondary:hover{background:var(--nova-royal-soft);border-color:var(--nova-royal)}
+.link,.table-action{color:var(--nova-royal)}
+.link:hover,.table-action:hover{color:var(--nova-emerald-dark)}
+.stats article,.panel,.property-card{border-color:var(--nova-line);box-shadow:0 3px 14px #101b1610}
+.stats strong,.big-number,.property-metrics b,.property-card h3,td strong{color:var(--nova-black)}
+.blue{background:var(--nova-royal-soft);color:var(--nova-royal)}
+.violet{background:#F0EDFA;color:#6955A0}
+.green{background:var(--nova-emerald-soft);color:var(--nova-emerald-dark)}
+.amber{background:#FFF4E4;color:#A66B21}
+.avatar{background:var(--nova-emerald-soft);color:var(--nova-emerald-dark)}
+.track i,.property-progress i{background:var(--nova-emerald)}
+.track-label b,.legend span:nth-child(1){color:var(--nova-emerald-dark)}
+.building-icon{background:var(--nova-royal-soft);color:var(--nova-royal)}
+.pending{background:var(--nova-royal-soft);color:var(--nova-royal)}
+.status.paid{background:var(--nova-emerald-soft);color:var(--nova-emerald-dark)}
+.status.partial{background:#FFF4E4;color:#98641F}
+.status.overdue,.status.unpaid{background:#FCEBE9;color:#A74740}
+.status.vacant{background:#EEF1EF;color:#64716B}
+.step.done{color:var(--nova-emerald-dark);border-color:var(--nova-emerald)}
+.step.done b,.step.current b{background:var(--nova-emerald-soft);color:var(--nova-emerald-dark)}
+.step.current{border-color:var(--nova-royal);color:var(--nova-royal)}
+.info{background:var(--nova-royal-soft);border-color:#D9E1FF;color:#42558E}
+.info strong{color:var(--nova-royal)}
+.form-field input:focus,.form-field select:focus,.toolbar input:focus,.toolbar select:focus{outline:2px solid #A7E8CF;border-color:var(--nova-emerald)}
+.toast{background:var(--nova-black);border-left:3px solid var(--nova-emerald)}
+.visual-banner:before{background:linear-gradient(90deg,rgba(8,11,10,.78),rgba(30,58,158,.42))}
+.property-card-top:after{background:rgba(8,11,10,.18)}
+/* Keep progress indicators crisp; avoid decorative gradients. */
+.track i{background:var(--nova-emerald)}
+@media(max-width:760px){.nav.active{box-shadow:inset 3px 0 var(--nova-emerald)}}
