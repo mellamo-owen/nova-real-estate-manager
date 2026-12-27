@@ -1282,3 +1282,177 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
   .auth-card{padding:22px 18px;border-radius:19px}
   .auth-logo-image{width:48px;height:48px;flex-basis:48px}
 }
+
+
+/* Centered Nova authentication identity and polished field/button treatments */
+.auth-card{
+  text-align:left;
+}
+.auth-brand{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  margin:0 auto 34px;
+  text-align:center;
+}
+.auth-logo-image{
+  width:68px;
+  height:68px;
+  flex:0 0 68px;
+  padding:5px;
+  border-radius:19px;
+  object-fit:contain;
+  background:#fff;
+  box-shadow:0 10px 28px rgba(30,58,158,.3),0 0 0 1px rgba(16,185,129,.28);
+}
+.auth-brand>span{
+  display:block;
+  text-align:center;
+}
+.auth-brand b{
+  display:block;
+  font-size:27px;
+  line-height:1.1;
+  letter-spacing:-1.4px;
+}
+.auth-brand small{
+  margin-top:5px;
+  font-size:9px;
+  letter-spacing:2.1px;
+}
+.auth-eyebrow{
+  display:block;
+  text-align:center;
+  margin-bottom:8px;
+}
+.auth-card h1{
+  text-align:center;
+  margin-top:8px;
+}
+.auth-intro{
+  text-align:center;
+  max-width:360px;
+  margin:0 auto 25px;
+}
+.auth-card input,.auth-card select{
+  min-height:51px;
+  padding:0 15px;
+  font-size:14px;
+  letter-spacing:.1px;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.16);
+}
+.auth-card input::placeholder{
+  color:#82938B;
+  opacity:1;
+  font-size:13px;
+}
+.auth-card input:focus::placeholder{
+  color:#A9B9B1;
+}
+.auth-card form button,
+.auth-card form button[type=submit],
+#verifyButton{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:52px;
+  border:1px solid rgba(111,255,203,.25);
+  border-radius:12px;
+  background:linear-gradient(110deg,#10B981 0%,#17C995 48%,#1E3A9E 145%);
+  color:#061B15;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:.15px;
+  box-shadow:0 9px 24px rgba(16,185,129,.2),inset 0 1px rgba(255,255,255,.28);
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;
+}
+.auth-card form button::before,
+#verifyButton::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:-60%;
+  left:-45%;
+  width:34%;
+  height:220%;
+  transform:rotate(24deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+  transition:left .55s ease;
+}
+.auth-card form button:hover::before,
+#verifyButton:hover::before{left:120%}
+.auth-card form button:hover,
+#verifyButton:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.07) saturate(1.05);
+  box-shadow:0 13px 28px rgba(16,185,129,.28),0 4px 14px rgba(30,58,158,.16);
+}
+.auth-card form button:active,
+#verifyButton:active{
+  transform:translateY(0) scale(.99);
+}
+.auth-card form button:focus-visible,
+#verifyButton:focus-visible,
+.auth-google-button:focus-visible,
+.auth-switch button:focus-visible,
+.auth-back:focus-visible{
+  outline:3px solid rgba(16,185,129,.72);
+  outline-offset:3px;
+}
+.auth-google-button{
+  min-height:51px;
+  border-radius:12px;
+  background:linear-gradient(145deg,#17233E,#111A2B);
+  border:1px solid rgba(111,142,230,.42);
+  box-shadow:0 6px 18px rgba(0,0,0,.14),inset 0 1px rgba(255,255,255,.06);
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.auth-google-button:hover{
+  transform:translateY(-2px);
+  background:linear-gradient(110deg,#1E3A9E,#17264E);
+  border-color:#10B981;
+  box-shadow:0 10px 22px rgba(30,58,158,.24);
+}
+.auth-back{
+  min-height:38px;
+  border-radius:9px;
+  transition:background .18s ease,color .18s ease;
+}
+.auth-back:hover,.auth-switch button:hover{
+  color:#8CF0C7;
+  background:rgba(16,185,129,.09);
+}
+.auth-divider{margin:19px 0 14px}
+.auth-switch{
+  text-align:center;
+  margin-top:22px;
+}
+.auth-foot{
+  text-align:center;
+  margin-top:16px;
+}
+.auth-message{text-align:center}
+#registerForm{gap:9px}
+#registerForm .auth-back{background:transparent;border:1px solid rgba(16,185,129,.22)}
+#registerForm .auth-back:hover{background:rgba(16,185,129,.09)}
+#verifyForm h2,#verifyForm>p{text-align:center}
+#verifyForm input{text-align:center;letter-spacing:5px;font-size:17px}
+.verification-hint{
+  color:#9CAD A5;
+  font-size:11px;
+  line-height:1.5;
+}
+@media(max-width:760px){
+  .auth-brand{margin:0 auto 27px}
+  .auth-logo-image{width:62px;height:62px;flex-basis:62px}
+  .auth-eyebrow{margin-bottom:7px}
+  .auth-intro{margin-bottom:21px}
+  .auth-card form button,#verifyButton,.auth-google-button{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-card form button,.auth-card form button::before,#verifyButton,#verifyButton::before,
+  .auth-google-button,.auth-card input,.auth-card select,.auth-back{transition:none!important}
+}
