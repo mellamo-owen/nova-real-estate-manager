@@ -1,21 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
   const $ = (id) => document.getElementById(id);
   const state = {
-    properties: [
-      {name:"Maple Court",location:"Nakuru · Section 58",units:16,occupied:14,caretaker:"John Kamau",tone:"blue"},
-      {name:"Sunrise Apartments",location:"Nakuru · Free Area",units:20,occupied:18,caretaker:"Mary Wambui",tone:"violet"},
-      {name:"Hillview Residences",location:"Njoro · Egerton Road",units:12,occupied:10,caretaker:"John Kamau",tone:"green"}
-    ],
-    units: [
-      {id:"A-01",building:"Maple Court",tenant:"Grace Wanjiku",rent:12500,paid:12500,status:"Paid",phone:"0712 345 678"},
-      {id:"A-02",building:"Maple Court",tenant:"Brian Otieno",rent:12500,paid:5000,status:"Partial",phone:"0722 184 390"},
-      {id:"A-03",building:"Maple Court",tenant:"Vacant",rent:12500,paid:0,status:"Vacant",phone:"—"},
-      {id:"B-01",building:"Sunrise Apartments",tenant:"Mercy Njeri",rent:9500,paid:9500,status:"Paid",phone:"0701 224 890"},
-      {id:"B-02",building:"Sunrise Apartments",tenant:"Peter Mwangi",rent:9500,paid:0,status:"Overdue",phone:"0790 441 235"},
-      {id:"B-03",building:"Sunrise Apartments",tenant:"Ann Chebet",rent:9500,paid:0,status:"Overdue",phone:"0718 664 210"},
-      {id:"C-01",building:"Hillview Residences",tenant:"Samuel Kiptoo",rent:15000,paid:15000,status:"Paid",phone:"0728 115 904"},
-      {id:"C-02",building:"Hillview Residences",tenant:"Lydia Achieng",rent:15000,paid:0,status:"Overdue",phone:"0708 992 011"}
-    ],
+    properties: [],
+    units: [],
     payments: [
       {ref:"NOVA-8421",tenant:"Grace Wanjiku",unit:"A-01",building:"Maple Court",date:"27 Dec 2026",by:"John Kamau",amount:12500,status:"Recorded"},
       {ref:"NOVA-8418",tenant:"Brian Otieno",unit:"A-02",building:"Maple Court",date:"26 Dec 2026",by:"John Kamau",amount:5000,status:"Partial"},
@@ -31,6 +18,43 @@ document.addEventListener("DOMContentLoaded", () => {
   const money = (amount) => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(amount);
   const safe = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   let toastTimer;
+  let portfolioToken = "";
+
+  async function loadPortfolio(token) {
+    portfolioToken = token || portfolioToken;
+    if (!portfolioToken) return;
+    const response = await fetch("/api/portfolio", {
+      headers: { Authorization: "Bearer " + portfolioToken }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not load your saved properties and units.");
+    state.properties = (data.properties || []).map((property) => ({
+      id: property.id,
+      name: property.name,
+      location: [property.address, property.county].filter(Boolean).join(" · "),
+      units: Number(property.units || 0),
+      occupied: Number(property.occupied || 0),
+      caretaker: property.caretaker || "Unassigned",
+      tone: "blue"
+    }));
+    state.units = (data.units || []).map((unit) => ({
+      id: unit.unit_number,
+      recordId: unit.id,
+      propertyId: unit.property_id,
+      building: unit.building,
+      tenant: unit.tenant || "Vacant",
+      rent: Number(unit.monthly_rent || 0),
+      paid: 0,
+      status: unit.status === "vacant" ? "Vacant" : unit.status === "maintenance" ? "Maintenance" : unit.status === "inactive" ? "Inactive" : "Occupied",
+      phone: unit.phone || "—"
+    }));
+    render();
+  }
+
+  window.novaLoadPortfolio = loadPortfolio;
+  if (window.novaPortfolioToken) {
+    loadPortfolio(window.novaPortfolioToken).catch((error) => toast(error.message));
+  }
 
   function toast(message) {
     const box = $("toast");
@@ -145,32 +169,50 @@ document.addEventListener("DOMContentLoaded", () => {
   function addProperty() {
     openForm("Add a property",[
       {name:"name",label:"Property name",placeholder:"e.g. Greenview Apartments"},
-      {name:"location",label:"Location",placeholder:"Town, estate or road"},
-      {name:"units",label:"Number of units",type:"number",min:1},
-      {name:"caretaker",label:"Caretaker",placeholder:"Caretaker name",required:false},
-      {name:"photo",label:"Property photo (optional)",type:"file",accept:"image/*",required:false,hint:"Choose a JPG, PNG or other image from your device. Maximum 5 MB. You can skip this."}
+      {name:"location",label:"Location",placeholder:"Town, estate or road"}
     ],async (data) => {
-      const image = await readPropertyPhoto(data.photo);
-      state.properties.push({name:data.name.trim(),location:data.location.trim(),units:Number(data.units),occupied:0,caretaker:data.caretaker.trim() || "Unassigned",tone:"blue",image});
-      render();
-      toast(image ? "Property and photo added to this demo." : "Property added to this demo.");
+      if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
+      const response = await fetch("/api/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim() })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not save this property.");
+      await loadPortfolio(portfolioToken);
+      toast("Property saved to your Nova account.");
     });
   }
 
   function addUnit() {
     if (!state.properties.length) return toast("Add a property before adding units.");
+    const propertyOptions = state.properties.map((property) => property.name + " — " + property.location);
     openForm("Add a unit",[
-      {name:"id",label:"Unit number",placeholder:"e.g. A-04"},
-      {name:"building",label:"Property",options:state.properties.map((property) => property.name)},
-      {name:"tenant",label:"Tenant name",placeholder:"Full name"},
-      {name:"rent",label:"Monthly rent (KES)",type:"number",min:1}
-    ],(data) => {
-      state.units.push({id:data.id.trim(),building:data.building,tenant:data.tenant.trim(),rent:Number(data.rent),paid:0,status:"Unpaid",phone:"Not provided"});
-      render();
-      toast("Unit added to this demo.");
+      {name:"unitNumber",label:"Unit number",placeholder:"e.g. A-04"},
+      {name:"property",label:"Property",options:propertyOptions},
+      {name:"monthlyRent",label:"Monthly rent (KES)",type:"number",min:1},
+      {name:"bedrooms",label:"Bedrooms (optional)",type:"number",min:0,required:false}
+    ],async (data) => {
+      if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
+      const property = state.properties.find((item) => data.property === item.name + " — " + item.location);
+      if (!property) throw new Error("Choose a valid property from your portfolio.");
+      const response = await fetch("/api/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({
+          type: "unit",
+          propertyId: property.id,
+          unitNumber: data.unitNumber.trim(),
+          monthlyRent: Number(data.monthlyRent),
+          bedrooms: data.bedrooms
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not save this unit.");
+      await loadPortfolio(portfolioToken);
+      toast("Unit saved to your Nova account.");
     });
   }
-
   function recordPayment(unit) {
     const eligible = state.units.filter((item) => item.status !== "Vacant");
     if (!eligible.length) return toast("Add a tenant unit before recording a payment.");
