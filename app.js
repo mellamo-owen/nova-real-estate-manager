@@ -312,8 +312,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute("content", dark ? "#111827" : "#DDE3EC");
   }
-  let savedTheme = "light";
-  try { savedTheme = localStorage.getItem("nova-theme") || "light"; } catch (error) {}
+  let savedTheme = "dark";
+  try { savedTheme = localStorage.getItem("nova-theme") || "dark"; } catch (error) {}
   applyTheme(savedTheme);
   themeToggle?.addEventListener("click", () => {
     const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
