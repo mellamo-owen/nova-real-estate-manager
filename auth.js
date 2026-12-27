@@ -11,6 +11,7 @@ const verifyButton = document.getElementById("verifyButton");
 const resendCodeButton = document.getElementById("resendCodeButton");
 const signInButton = document.getElementById("signInButton");
 const googleSignInButton = document.getElementById("googleSignInButton");
+const googleSignInGroup = document.getElementById("googleSignInGroup");
 const registerButton = document.getElementById("registerButton");
 const message = document.getElementById("authMessage");
 const accountStatus = document.getElementById("accountStatus");
@@ -396,6 +397,7 @@ async function validateSession() {
 
 document.getElementById("showRegister").addEventListener("click", () => {
   signInForm.hidden = true;
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
   accountStatus.hidden = true;
   if (sessionStorage.getItem("novaPendingEmail")) {
     registerForm.hidden = true;
@@ -408,6 +410,7 @@ document.getElementById("showRegister").addEventListener("click", () => {
 });
 document.getElementById("backToSignIn").addEventListener("click", () => {
   registerForm.hidden = true;
+  if (googleSignInGroup) googleSignInGroup.hidden = false;
   verifyForm.hidden = true;
   signInForm.hidden = false;
   showMessage("");
@@ -440,6 +443,7 @@ registerForm.addEventListener("submit", async (event) => {
     sessionStorage.setItem("novaPendingEmail", email);
     registerForm.hidden = true;
     signInForm.hidden = true;
+    if (googleSignInGroup) googleSignInGroup.hidden = true;
     verifyForm.hidden = false;
     verifyForm.classList.add("is-entering");
     window.setTimeout(() => verifyForm.classList.remove("is-entering"), 500);
@@ -479,6 +483,7 @@ verifyForm.addEventListener("submit", async (event) => {
     verifyForm.classList.remove("is-complete");
     signInForm.hidden = false;
     registerForm.hidden = true;
+    if (googleSignInGroup) googleSignInGroup.hidden = false;
     document.querySelector(".auth-switch").hidden = false;
     sessionStorage.removeItem("novaPendingEmail");
     showMessage("Email verified. Please sign in to continue to your Nova account.", true);
@@ -511,6 +516,7 @@ resendCodeButton.addEventListener("click", async () => {
 document.getElementById("verificationBackButton").addEventListener("click", () => {
   verifyForm.hidden = true;
   signInForm.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = false;
   showMessage("You can return to verification after creating your account.", true);
 });
 
@@ -561,6 +567,7 @@ gate.hidden = false;
 if (sessionStorage.getItem("novaPendingEmail")) {
   signInForm.hidden = true;
   registerForm.hidden = true;
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
   verifyForm.hidden = false;
   showMessage("Continue by entering the verification code sent to your email.", true);
 } else if (sessionStorage.getItem("novaGoogleSignInPending") === "true") {
