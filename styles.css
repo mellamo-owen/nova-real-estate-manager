@@ -1137,3 +1137,55 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .auth-google-note{margin:8px 0 0;text-align:center;color:#77849a;font-size:10px;line-height:1.5}
 .auth-google-button:focus-visible{outline:3px solid #10B981;outline-offset:3px}
 @media(max-width:760px){.auth-google-button{min-height:50px;font-size:14px}.auth-google-note{font-size:11px}}
+
+
+/* Mobile authentication: retain the desktop hero as a full-screen backdrop. */
+@media(max-width:760px){
+  .auth-gate{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:center;
+    justify-items:center;
+    padding:14px;
+    overflow-y:auto;
+    isolation:isolate;
+    background:#081321;
+  }
+  .auth-side{
+    display:block;
+    position:absolute;
+    inset:0;
+    z-index:0;
+    min-height:100%;
+    padding:0;
+    background:
+      linear-gradient(180deg,rgba(5,17,34,.48),rgba(5,17,34,.68)),
+      url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85") center/cover;
+  }
+  .auth-side-copy,.auth-side-foot,.auth-photo-caption{display:none}
+  .auth-card{
+    position:relative;
+    z-index:1;
+    grid-column:1;
+    grid-row:1;
+    justify-self:center;
+    align-self:center;
+    width:min(470px,100%);
+    max-height:calc(100dvh - 28px);
+    overflow-y:auto;
+    padding:clamp(22px,6vw,30px) clamp(19px,6vw,27px);
+    border:1px solid rgba(255,255,255,.72);
+    border-radius:20px;
+    background:rgba(255,255,255,.96);
+    box-shadow:0 24px 70px rgba(3,12,25,.34);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+  }
+  .auth-brand{margin-bottom:26px}
+  .auth-card:has(#registerForm:not([hidden])){max-height:calc(100dvh - 28px)}
+}
+@media(max-width:420px){
+  .auth-gate{padding:10px}
+  .auth-card{max-height:calc(100dvh - 20px);padding:22px 18px;border-radius:17px}
+  .auth-brand{margin-bottom:22px}
+}
