@@ -57,6 +57,11 @@ export default async function handler(req, res) {
     if (!updated.length) return res.status(404).json({ error: "Pending application not found." });
     if (status === "approved") {
       await access.sql`UPDATE app_users SET role = 'landlord', is_active = true, updated_at = now() WHERE id = ${updated[0].user_id}`;
+      await access.sql`
+        INSERT INTO landlord_subscriptions (landlord_id, trial_starts_at, trial_ends_at, status)
+        VALUES (${updated[0].user_id}, now(), now() + interval '30 days', 'trialing')
+        ON CONFLICT (landlord_id) DO NOTHING
+      `;
     }
     return res.status(200).json({ reviewed: true, status });
   } catch (error) {
