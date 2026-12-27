@@ -2173,3 +2173,32 @@ body.portal-active{background:#151a1e!important;color:#e9f0f4}
  #regularPortal .portal-referral-section,#regularPortal .vacancy-card{animation:none!important}
  #regularPortal .vacancy-card,#regularPortal .portal-how-steps article,#regularPortal .portal-nav a{transition:none!important}
 }
+
+
+/* Super Admin referral offer editor */
+.admin-referral-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:15px}
+.admin-referral-form label{display:grid;gap:7px;color:var(--ad-heading);font-size:11px;font-weight:750}
+.admin-referral-form input,.admin-referral-form textarea{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid var(--ad-line);border-radius:9px;background:var(--ad-soft);color:var(--ad-heading);font:12px "DM Sans",sans-serif;outline:none}
+.admin-referral-form input:focus,.admin-referral-form textarea:focus{border-color:#10B981;box-shadow:0 0 0 3px #10b98120}
+.admin-referral-wide{grid-column:1/-1}
+.admin-referral-form button{min-height:43px;justify-self:start;padding:0 16px;border-radius:9px}
+.admin-referral-message{min-height:18px;margin:12px 0 0;color:#10B981;font-size:11px}
+.admin-referral-list{display:grid;gap:10px}
+.admin-referral-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px;border:1px solid var(--ad-line);border-radius:12px;background:var(--ad-soft)}
+.admin-referral-row-copy{min-width:0;display:grid;gap:6px}
+.admin-referral-row-copy h4{margin:0;color:var(--ad-heading);font:800 14px Manrope}
+.admin-referral-row-copy p{margin:0;color:var(--ad-muted);font-size:11px;line-height:1.6}
+.admin-referral-row-copy small{color:var(--ad-muted);font-size:10px}
+.admin-referral-code{justify-self:start;padding:5px 8px;border:1px dashed #10B981;border-radius:7px;background:#103b30;color:#8ce7c4;font:800 11px Manrope;letter-spacing:1px}
+.admin-referral-row-actions{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.admin-referral-paused{padding:6px 9px;border-radius:20px;background:#3a3030;color:#f0b2a8;font-size:9px;font-weight:850}
+.admin-portal[data-theme="dark"] .admin-referral-row{background:#172528;border-color:#304441}
+.admin-portal[data-theme="dark"] .admin-referral-form input,.admin-portal[data-theme="dark"] .admin-referral-form textarea{background:#172528;border-color:#304441;color:#edf8f3}
+.admin-portal[data-theme="dark"] .admin-referral-paused{background:#402c2c;color:#ffc1b7}
+@media(max-width:620px){
+ .admin-referral-form{grid-template-columns:1fr}
+ .admin-referral-wide{grid-column:auto}
+ .admin-referral-row{align-items:flex-start;flex-direction:column}
+ .admin-referral-row-actions{width:100%;justify-content:space-between}
+ .admin-referral-row-actions button{flex:1}
+}
