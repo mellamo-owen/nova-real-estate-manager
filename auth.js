@@ -542,7 +542,7 @@ async function loadSuperAdminPortal(token, user) {
       head.className = "admin-landlord-head";
       const identity = document.createElement("div");
       identity.className = "admin-applicant-identity";
-      identity.append(makeText("span","admin-applicant-avatar",(item.full_name || "L").split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase()));
+      identity.append(makeText("span","admin-applicant-avatar",(item.full_name || "L").split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase()));
       const copy = document.createElement("div");
       copy.append(makeText("h4","",item.full_name || "Landlord"),makeText("p","",item.email || "No email supplied"));
       identity.append(copy);
