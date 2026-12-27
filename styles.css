@@ -1456,3 +1456,74 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
   .auth-card form button,.auth-card form button::before,#verifyButton,#verifyButton::before,
   .auth-google-button,.auth-card input,.auth-card select,.auth-back{transition:none!important}
 }
+
+
+/* Compact, balanced authentication card on phones */
+@media(max-width:600px){
+  .auth-gate{
+    min-height:100dvh;
+    box-sizing:border-box;
+    padding:12px;
+    align-items:center;
+    justify-items:center;
+  }
+  .auth-card{
+    box-sizing:border-box;
+    width:min(390px,calc(100vw - 32px));
+    max-width:390px;
+    max-height:calc(100dvh - 24px);
+    padding:21px 20px 18px;
+    border-radius:18px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .auth-brand{
+    gap:7px;
+    margin:0 auto 18px;
+  }
+  .auth-logo-image{
+    width:48px;
+    height:48px;
+    flex-basis:48px;
+    border-radius:14px;
+    padding:4px;
+  }
+  .auth-brand b{font-size:23px;letter-spacing:-1px}
+  .auth-brand small{font-size:8px;letter-spacing:1.7px;margin-top:3px}
+  .auth-eyebrow{font-size:9px;margin-bottom:5px}
+  .auth-card h1{font-size:23px;line-height:1.2;margin:5px 0 7px}
+  .auth-intro{font-size:12px;line-height:1.5;margin:0 auto 16px}
+  .auth-card label{font-size:11px;margin-bottom:5px}
+  .auth-card input,.auth-card select{
+    min-height:45px;
+    padding:0 12px;
+    font-size:14px;
+    border-radius:10px;
+  }
+  .auth-card form{gap:10px}
+  .auth-card form button,#verifyButton,.auth-google-button{
+    min-height:46px;
+    font-size:13px;
+    border-radius:10px;
+  }
+  .auth-divider{margin:13px 0 10px;font-size:9px}
+  .auth-google-note{font-size:10px;margin-top:6px}
+  .auth-switch{font-size:11px;margin-top:15px}
+  .auth-foot{font-size:9px;margin-top:12px}
+}
+@media(max-width:380px){
+  .auth-gate{padding:8px}
+  .auth-card{
+    width:calc(100vw - 24px);
+    max-height:calc(100dvh - 16px);
+    padding:17px 16px 15px;
+    border-radius:16px;
+  }
+  .auth-brand{margin-bottom:14px}
+  .auth-logo-image{width:43px;height:43px;flex-basis:43px}
+  .auth-brand b{font-size:21px}
+  .auth-card h1{font-size:21px}
+  .auth-intro{font-size:11px;margin-bottom:13px}
+  .auth-card input,.auth-card select{min-height:43px}
+  .auth-card form button,#verifyButton,.auth-google-button{min-height:44px}
+}
