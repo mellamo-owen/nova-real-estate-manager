@@ -2059,3 +2059,33 @@ td small{font-size:12px}
 .admin-portal[data-theme="dark"] .admin-billing-banner>strong{color:#7be2b8}
 .admin-portal[data-theme="dark"] .admin-application-card:hover,.admin-portal[data-theme="dark"] .admin-landlord-card:hover{box-shadow:0 12px 30px #0005}
 @media(max-width:620px){.admin-theme-toggle{min-height:36px;padding:0 9px;font-size:9px}.admin-theme-text{display:none}.admin-billing-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-billing-banner{align-items:flex-start;flex-direction:column;padding:16px}.admin-landlord-foot{align-items:flex-start;flex-direction:column}.admin-invoice-button{width:100%}}
+
+
+/* Manual landlord subscription payment gate and Super Admin verification queue */
+.landlord-payment-gate{margin:18px 0;padding:22px;border:1px solid #d9e8e1;border-radius:18px;background:linear-gradient(145deg,#f7fffb,#eef5ff);color:#19382f;box-shadow:0 18px 45px #0d392010}
+.landlord-payment-gate h3{font:800 22px Manrope;margin:0 0 8px;color:#102d25}
+.landlord-payment-gate>p{font-size:13px;line-height:1.6;color:#587167}
+.landlord-payment-summary{display:grid;grid-template-columns:1fr auto;gap:9px;padding:15px;margin:16px 0;border-radius:12px;background:#fff;border:1px solid #e0ece6;font-size:13px;color:#62766d}
+.landlord-payment-summary b{color:#213e34;text-align:right}
+.landlord-payment-summary strong{font:800 23px Manrope;color:#07885f;text-align:right}
+.landlord-bank-instructions{padding:15px;border-radius:12px;background:#102b25;color:#eafff5;line-height:1.65}
+.landlord-bank-instructions b{color:#78e2b6}
+.landlord-bank-instructions p{font-size:12px;overflow-wrap:anywhere;margin:7px 0 0;color:#d0e8dc}
+.landlord-payment-form{display:grid;gap:12px;margin-top:16px}
+.landlord-payment-form label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#35584a}
+.landlord-payment-form input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #d3e2da;border-radius:9px;background:#fff;color:#1c342a}
+.landlord-payment-submit{min-height:48px;border:0;border-radius:10px;background:linear-gradient(100deg,#10b981,#1e3a9e);color:#fff;font-weight:800}
+.landlord-payment-submit:disabled{opacity:.6;cursor:wait}
+.admin-review-count{border-radius:30px;padding:7px 11px;background:#fff4e5;color:#a66a23;font-size:11px;font-weight:800}
+.admin-payment-review-list{display:grid;gap:12px}
+.admin-payment-review-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:14px;padding:16px;border:1px solid #e5ebef;border-radius:13px;background:#fff}
+.admin-payment-review-details h4{margin:0 0 7px;font:800 15px Manrope;color:#20364e}
+.admin-payment-review-details p{margin:5px 0;font-size:12px;line-height:1.5;color:#697c8d;overflow-wrap:anywhere}
+.admin-payment-proof{width:100%;height:180px;object-fit:contain;background:#f3f6f8;border:1px solid #e4eaee;border-radius:9px}
+.admin-payment-review-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px}
+.admin-payment-review-actions button{padding:10px 13px;border-radius:9px}
+.admin-portal[data-theme="dark"] .landlord-payment-gate{background:linear-gradient(145deg,#102c25,#142747);border-color:#275542;color:#e7fff4}
+.admin-portal[data-theme="dark"] .admin-payment-review-card{background:#17251f;border-color:#2b4138}
+.admin-portal[data-theme="dark"] .admin-payment-review-details h4{color:#e9fff5}
+.admin-portal[data-theme="dark"] .admin-payment-review-details p{color:#a7c0b4}
+@media(max-width:620px){.admin-payment-review-card{grid-template-columns:1fr}.admin-payment-proof{height:220px}.admin-payment-review-actions{flex-direction:column}.admin-payment-review-actions button{width:100%}.landlord-payment-gate{padding:16px}}
