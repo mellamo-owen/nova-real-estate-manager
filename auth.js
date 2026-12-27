@@ -397,7 +397,6 @@ async function validateSession() {
 
 document.getElementById("showRegister").addEventListener("click", () => {
   signInForm.hidden = true;
-  if (googleSignInGroup) googleSignInGroup.hidden = true;
   accountStatus.hidden = true;
   if (sessionStorage.getItem("novaPendingEmail")) {
     registerForm.hidden = true;
@@ -415,7 +414,13 @@ document.getElementById("backToSignIn").addEventListener("click", () => {
   signInForm.hidden = false;
   showMessage("");
 });
-accountType.addEventListener("change", () => { landlordFields.hidden = accountType.value !== "landlord"; });
+function syncGoogleRegistrationOption() {
+  const isLandlord = accountType.value === "landlord";
+  landlordFields.hidden = !isLandlord;
+  if (googleSignInGroup) googleSignInGroup.hidden = isLandlord;
+}
+accountType.addEventListener("change", syncGoogleRegistrationOption);
+syncGoogleRegistrationOption();
 
 registerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
