@@ -122,7 +122,7 @@ export default async function handler(req,res) {
     await sql`UPDATE landlord_subscriptions SET status=${status},updated_at=now() WHERE landlord_id=${user.id}`;
     if (req.method==="GET") {
       const pending=await sql`SELECT id,amount_kes,transaction_reference,deposit_date,status,created_at FROM subscription_payment_submissions WHERE landlord_id=${user.id} AND status='pending' ORDER BY created_at DESC LIMIT 1`;
-      return res.status(200).json({subscription:{...subscription,status,access_allowed:status==='trialing'||status==='active',pending_payment:pending[0]||null},payment_instructions:{bank:"Postbank",account_name:"Mickowen Khaseke",account_number:"0025060062865",paybill:"200999",rate_per_unit_kes:100}});
+      return res.status(200).json({subscription:{...subscription,status,access_allowed:status==='trialing'||status==='active'||Number(subscription.unit_count||0)===0,pending_payment:pending[0]||null},payment_instructions:{bank:"Postbank",account_name:"Mickowen Khaseke",account_number:"0025060062865",paybill:"200999",rate_per_unit_kes:100}});
     }
 
     const body=req.body||{};
