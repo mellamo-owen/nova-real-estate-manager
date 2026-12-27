@@ -636,3 +636,5 @@ body.auth-locked .layout,body.auth-locked #modal,body.auth-locked #toast{visibil
 .auth-side-copy p{max-width:420px;color:#B6C4D7;font-size:15px;line-height:1.8}
 .auth-side-foot{position:absolute;bottom:36px;left:clamp(40px,8vw,110px);font-size:9px;letter-spacing:2px;color:#71839D}
 @media(max-width:760px){.auth-gate{grid-template-columns:1fr}.auth-side{display:none}.auth-card{padding:28px 0}.auth-brand{margin-bottom:54px}}
+
+.auth-gate[hidden]{display:none}
