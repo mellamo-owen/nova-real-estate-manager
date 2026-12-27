@@ -2,7 +2,6 @@ import { createAuthClient } from "https://esm.sh/@neon/neon-js@latest/auth";
 
 const AUTH_URL = "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth";
 const auth = createAuthClient(AUTH_URL);
-
 const gate = document.getElementById("authGate");
 const signInForm = document.getElementById("signInForm");
 const registerForm = document.getElementById("registerForm");
@@ -18,39 +17,42 @@ function showMessage(text, success = false) {
   message.classList.toggle("success", success);
 }
 
-function showStatus(title, detail, showSignOut = true) {
+function clearStatus(title, detail) {
   signInForm.hidden = true;
   registerForm.hidden = true;
   document.querySelector(".auth-switch").hidden = true;
   accountStatus.hidden = false;
-  accountStatus.innerHTML = "";
+  accountStatus.replaceChildren();
   const heading = document.createElement("h2");
   heading.textContent = title;
   const paragraph = document.createElement("p");
   paragraph.textContent = detail;
   accountStatus.append(heading, paragraph);
-  if (showSignOut) {
-    const exit = document.createElement("button");
-    exit.type = "button";
-    exit.textContent = "Sign out";
-    exit.addEventListener("click", async () => {
-      await auth.signOut();
-      accountStatus.hidden = true;
-      document.querySelector(".auth-switch").hidden = false;
-      signInForm.hidden = false;
-      showMessage("You have signed out.", true);
-    });
-    accountStatus.append(exit);
-  }
+}
+
+function addSignOut() {
+  const exit = document.createElement("button");
+  exit.type = "button";
+  exit.textContent = "Sign out";
+  exit.addEventListener("click", async () => {
+    await auth.signOut();
+    accountStatus.hidden = true;
+    document.querySelector(".auth-switch").hidden = false;
+    signInForm.hidden = false;
+    showMessage("You have signed out.", true);
+  });
+  accountStatus.append(exit);
+}
+
+async function getToken() {
+  const result = await auth.getSession();
+  return result?.data?.session?.token || "";
 }
 
 async function registerProfile(token, details) {
   const response = await fetch("/api/register", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(details)
   });
   const result = await response.json().catch(() => ({}));
@@ -59,21 +61,161 @@ async function registerProfile(token, details) {
   return result;
 }
 
-async function routeUser(user) {
+async function loadAdminApplications(token) {
+  const response = await fetch("/api/admin-applications", {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Could not load landlord applications.");
+  const intro = document.createElement("p");
+  intro.textContent = "Review landlord applications. Applicant phone numbers are visible only in this administrator area.";
+  accountStatus.append(intro);
+  if (!data.applications?.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "There are no pending landlord applications.";
+    accountStatus.append(empty);
+  }
+  for (const application of data.applications || []) {
+    const card = document.createElement("article");
+    card.className = "portal-card";
+    const title = document.createElement("h3");
+    title.textContent = application.full_name;
+    const details = document.createElement("p");
+    details.textContent = `${application.email || "No email"} · ${application.phone} · ${application.location}`;
+    const portfolio = document.createElement("p");
+    portfolio.textContent = application.property_portfolio || "Portfolio details not provided.";
+    const messageText = document.createElement("p");
+    messageText.textContent = application.message || "";
+    const actions = document.createElement("div");
+    actions.className = "portal-actions";
+    for (const status of ["approved", "rejected"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = status === "approved" ? "Approve landlord" : "Reject";
+      button.className = status === "approved" ? "portal-approve" : "portal-reject";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const review = await fetch("/api/admin-applications", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ applicationId: application.id, status })
+          });
+          const result = await review.json().catch(() => ({}));
+          if (!review.ok) throw new Error(result.error || "Review failed.");
+          card.remove();
+          showMessage(`Application ${status}.`, true);
+        } catch (error) {
+          showMessage(error.message);
+          button.disabled = false;
+        }
+      });
+      actions.append(button);
+    }
+    card.append(title, details, portfolio, messageText, actions);
+    accountStatus.append(card);
+  }
+}
+
+async function loadVacancies(token) {
+  const intro = document.createElement("p");
+  intro.textContent = "Search published vacancies by property, estate, address or county. Only currently vacant units are shown.";
+  accountStatus.append(intro);
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search estate, town or property";
+  search.className = "portal-search";
+  const results = document.createElement("div");
+  results.className = "portal-results";
+  accountStatus.append(search, results);
+
+  async function render() {
+    results.replaceChildren();
+    const response = await fetch(`/api/vacancies?q=${encodeURIComponent(search.value.trim())}`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not load vacancies.");
+    if (!data.vacancies?.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No published vacancies match this search right now.";
+      results.append(empty);
+      return;
+    }
+    for (const vacancy of data.vacancies) {
+      const card = document.createElement("article");
+      card.className = "portal-card";
+      const heading = document.createElement("h3");
+      heading.textContent = vacancy.headline;
+      const location = document.createElement("p");
+      location.textContent = `${vacancy.property_name} · ${vacancy.address} · ${vacancy.county || ""} · Unit ${vacancy.unit_number}`;
+      const rent = document.createElement("p");
+      rent.textContent = `KSh ${Number(vacancy.monthly_rent).toLocaleString("en-KE")} per month`;
+      const description = document.createElement("p");
+      description.textContent = vacancy.description || "Contact the property caretaker for more information.";
+      const form = document.createElement("form");
+      form.className = "enquiry-form";
+      const name = document.createElement("input");
+      name.placeholder = "Your full name";
+      name.required = true;
+      const phone = document.createElement("input");
+      phone.placeholder = "Your phone number";
+      phone.type = "tel";
+      phone.required = true;
+      const note = document.createElement("textarea");
+      note.placeholder = "Your enquiry or preferred viewing details";
+      note.required = true;
+      const submit = document.createElement("button");
+      submit.type = "submit";
+      submit.textContent = "Send enquiry to caretaker";
+      form.append(name, phone, note, submit);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        try {
+          const sent = await fetch("/api/enquiries", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ listingId: vacancy.id, fullName: name.value.trim(), phone: phone.value.trim(), message: note.value.trim() })
+          });
+          const result = await sent.json().catch(() => ({}));
+          if (!sent.ok) throw new Error(result.error || "Could not send enquiry.");
+          form.replaceChildren(document.createTextNode(result.routedToCaretaker ? "Enquiry sent to the property's caretaker." : "Enquiry received. The property has no active caretaker assignment yet."));
+        } catch (error) {
+          showMessage(error.message);
+          submit.disabled = false;
+        }
+      });
+      card.append(heading, location, rent, description, form);
+      results.append(card);
+    }
+  }
+  search.addEventListener("input", () => {
+    clearTimeout(search._timer);
+    search._timer = setTimeout(() => render().catch((error) => showMessage(error.message)), 250);
+  });
+  await render();
+}
+
+async function routeUser(user, token) {
   if (user.role === "landlord" && user.applicationStatus === "pending") {
-    showStatus("Application received", "Your landlord application is pending review. Nova's platform administrator will review your details and contact you using the phone number you submitted. The target review time is within 24 hours. Your landlord workspace remains locked until approval.");
+    clearStatus("Application received", "Your landlord application is pending review. Nova's platform administrator will review your details and contact you using the phone number you submitted. The target review time is within 24 hours. Your landlord workspace remains locked until approval.");
+    addSignOut();
     return;
   }
   if (user.role === "landlord" && user.applicationStatus === "rejected") {
-    showStatus("Application not approved", "Your landlord application was not approved. Please contact Nova support if you need clarification.");
+    clearStatus("Application not approved", "Your landlord application was not approved. Please contact Nova support if you need clarification.");
+    addSignOut();
     return;
   }
   if (user.role === "platform_admin") {
-    showStatus("Super Admin account verified", "Your administrator identity is verified. The Super Admin review workspace is being completed; the landlord dashboard is intentionally not opened for administrator accounts.");
+    clearStatus("Nova Super Admin", "Review landlord applications and manage platform access.");
+    try { await loadAdminApplications(token); } catch (error) { showMessage(error.message); }
+    addSignOut();
     return;
   }
   if (user.role === "regular_user") {
-    showStatus("Your Nova account is ready", "Your account is registered for browsing rental vacancies and sending enquiries. The public rental-search area is being completed; the landlord management workspace is not available to regular-user accounts.");
+    clearStatus("Find a rental", "Browse available homes and send an enquiry directly to the responsible caretaker.");
+    try { await loadVacancies(token); } catch (error) { showMessage(error.message); }
+    addSignOut();
     return;
   }
   if (user.role === "landlord" && user.applicationStatus === "approved") {
@@ -84,42 +226,34 @@ async function routeUser(user) {
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
     return;
   }
-  showStatus("Account status unavailable", "Your Nova account profile needs attention. Please contact the platform administrator.");
+  clearStatus("Account status unavailable", "Your Nova account profile needs attention. Please contact the platform administrator.");
+  addSignOut();
 }
 
 async function validateSession() {
-  const sessionResult = await auth.getSession();
-  const token = sessionResult?.data?.session?.token;
+  const token = await getToken();
   if (!token) return false;
-
-  let response = await fetch("/api/me", {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-
+  let response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 403) {
     const pending = sessionStorage.getItem("novaPendingRegistration");
     if (pending) {
       await registerProfile(token, JSON.parse(pending));
-      response = await fetch("/api/me", {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
     }
   }
-
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 403 && result.code === "email_not_verified") {
+    if (result.code === "email_not_verified") {
       showMessage("Please verify your email address before continuing.");
       return false;
     }
-    if (response.status === 403 && result.code === "profile_not_provisioned") {
-      showMessage("Sign-up is not complete on this account. If you recently registered, use the same browser session after verifying your email.");
+    if (result.code === "profile_not_provisioned") {
+      showMessage("Complete sign-up in the same browser session after verifying your email.");
       return false;
     }
     throw new Error(result.error || "We could not verify your Nova account.");
   }
-
-  await routeUser(result.user);
+  await routeUser(result.user, token);
   return true;
 }
 
@@ -129,16 +263,12 @@ document.getElementById("showRegister").addEventListener("click", () => {
   accountStatus.hidden = true;
   showMessage("");
 });
-
 document.getElementById("backToSignIn").addEventListener("click", () => {
   registerForm.hidden = true;
   signInForm.hidden = false;
   showMessage("");
 });
-
-accountType.addEventListener("change", () => {
-  landlordFields.hidden = accountType.value !== "landlord";
-});
+accountType.addEventListener("change", () => { landlordFields.hidden = accountType.value !== "landlord"; });
 
 registerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -155,22 +285,14 @@ registerForm.addEventListener("submit", async (event) => {
     showMessage("Landlord registration requires a phone number and property location.");
     return;
   }
-
   registerButton.disabled = true;
   registerButton.textContent = "Creating account…";
   showMessage("");
   try {
     sessionStorage.setItem("novaPendingRegistration", JSON.stringify(details));
-    const signup = await auth.signUp.email({
-      name: details.fullName,
-      email,
-      password
-    });
-    const signupError = signup?.error;
-    if (signupError) throw new Error(signupError.message || "Could not create your account.");
-
-    const sessionResult = await auth.getSession();
-    const token = sessionResult?.data?.session?.token;
+    const signup = await auth.signUp.email({ name: details.fullName, email, password });
+    if (signup?.error) throw new Error(signup.error.message || "Could not create your account.");
+    const token = await getToken();
     if (!token) {
       showMessage("Account created. Check your email and complete verification, then return to this tab and sign in to finish registration.", true);
       registerForm.hidden = true;
@@ -191,8 +313,6 @@ signInForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
-  if (!email || !password) return;
-
   signInButton.disabled = true;
   signInButton.textContent = "Signing in…";
   showMessage("");
