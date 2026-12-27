@@ -51,9 +51,21 @@ function addSignOut() {
   accountStatus.append(exit);
 }
 
-async function getToken() {
-  const result = await auth.getSession();
-  return result?.data?.session?.token || "";
+async function getToken({ waitForSession = false } = {}) {
+  const attempts = waitForSession ? 12 : 1;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const result = await auth.getSession();
+      const token = result?.data?.session?.token || "";
+      if (token) return token;
+    } catch (error) {
+      if (attempt === attempts - 1) throw error;
+    }
+    if (attempt < attempts - 1) {
+      await new Promise(resolve => window.setTimeout(resolve, 500));
+    }
+  }
+  return "";
 }
 
 async function registerProfile(token, details) {
@@ -358,9 +370,14 @@ async function routeUser(user, token) {
 }
 
 async function validateSession() {
-  const token = await getToken();
-  if (!token) return false;
   const googleFlow = sessionStorage.getItem("novaGoogleSignInPending") === "true";
+  const token = await getToken({ waitForSession: googleFlow });
+  if (!token) {
+    showMessage(googleFlow
+      ? "Google returned to Nova, but the sign-in session was not ready. Please try Continue with Google again."
+      : "Your session could not be found. Please sign in again.");
+    return false;
+  }
   let response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 403) {
     const pending = sessionStorage.getItem("novaPendingRegistration");
@@ -579,9 +596,15 @@ if (sessionStorage.getItem("novaPendingEmail")) {
   showMessage("Continue by entering the verification code sent to your email.", true);
 } else if (sessionStorage.getItem("novaGoogleSignInPending") === "true") {
   validateSession().then((accepted) => {
-    if (!accepted) sessionStorage.removeItem("novaGoogleSignInPending");
+    if (!accepted) {
+      sessionStorage.removeItem("novaGoogleSignInPending");
+      googleSignInButton.disabled = false;
+      googleSignInButton.innerHTML = '<span class="google-mark" aria-hidden="true">G</span> Continue with Google';
+    }
   }).catch((error) => {
     sessionStorage.removeItem("novaGoogleSignInPending");
+    googleSignInButton.disabled = false;
+    googleSignInButton.innerHTML = '<span class="google-mark" aria-hidden="true">G</span> Continue with Google';
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
 } else {
