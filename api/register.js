@@ -26,14 +26,16 @@ export default async function handler(req, res) {
     const fullName = String(body.fullName || authUser.name || "").trim().slice(0,160);
     const phone = String(body.phone || "").trim().slice(0,40);
     if (!fullName) return res.status(400).json({error:"Enter your full name."});
+    const location = String(body.location || "").trim().slice(0,160);
     if (accountType === "landlord" && !/^\+?[0-9\s()-]{9,18}$/.test(phone)) return res.status(400).json({error:"Enter a valid phone number for landlord verification."});
+    if (accountType === "landlord" && !location) return res.status(400).json({error:"Enter the town or estate where your properties are located."});
     const inserted = await sql`
       INSERT INTO app_users (auth_subject, full_name, email, phone, role, is_active)
       VALUES (${payload.sub},${fullName},${authUser.email},${phone || null},${accountType}::account_role,true)
       RETURNING id, role
     `;
     if (accountType === "landlord") {
-      await sql`INSERT INTO landlord_applications (user_id, phone, property_portfolio, location, message) VALUES (${inserted[0].id},${phone},${String(body.propertyPortfolio || "").trim().slice(0,500) || null},${String(body.location || "").trim().slice(0,160)},${String(body.message || "").trim().slice(0,1200) || null})`;
+      await sql`INSERT INTO landlord_applications (user_id, phone, property_portfolio, location, message) VALUES (${inserted[0].id},${phone},${String(body.propertyPortfolio || "").trim().slice(0,500) || null},${location},${String(body.message || "").trim().slice(0,1200) || null})`;
     }
     return res.status(201).json({registered:true,role:inserted[0].role,applicationStatus:accountType === "landlord" ? "pending" : null});
   } catch (error) {
