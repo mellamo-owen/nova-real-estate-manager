@@ -4,7 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 const getJwks = () => {
   const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
   if (!authBaseUrl) throw new Error("Authentication is not configured");
-  return createRemoteJWKSet(new URL(`${authBaseUrl.replace(/\\/$/, "")}/.well-known/jwks.json`));
+  return createRemoteJWKSet(new URL(\`\${authBaseUrl.replace(/\/$/, "")}/.well-known/jwks.json\`));
 };
 
 export default async function handler(req, res) {
