@@ -39,7 +39,8 @@ export default async function handler(req, res) {
       const details = String(body.details || "").trim().slice(0,500);
       const couponCode = String(body.couponCode || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,32);
       const rewardText = String(body.rewardText || "").trim().slice(0,160);
-      const expiresAt = new Date(body.expiresAt);
+      const rawExpiry = String(body.expiresAt || "");
+      const expiresAt = new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(rawExpiry) ? rawExpiry + "T23:59:59.999Z" : rawExpiry);
       if (title.length < 4 || details.length < 10 || couponCode.length < 4 || rewardText.length < 3 || !Number.isFinite(expiresAt.getTime()) || expiresAt <= new Date()) {
         return res.status(400).json({ error: "Enter a clear offer, coupon code, reward details and a future expiry date." });
       }
