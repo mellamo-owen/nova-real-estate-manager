@@ -133,11 +133,13 @@ async function loadVacancies(token, user) {
   if (!portal || !results || !skeletons || !search) throw new Error("The rental discovery page could not be opened.");
   gate.hidden = true;
   portal.hidden = false;
+  document.body.classList.add("portal-active");
   document.body.classList.remove("auth-locked");
   document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
   document.getElementById("portalSignOut").onclick = async () => {
     await auth.signOut();
     portal.hidden = true;
+    document.body.classList.remove("portal-active");
     gate.hidden = false;
     document.body.classList.add("auth-locked");
     accountStatus.hidden = true;
