@@ -164,3 +164,74 @@ body,main{background:var(--nova-paper);color:var(--nova-charcoal)}
 .property-card-top .property-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .property-card-top:after{z-index:1}
 .property-card-top .building-icon,.property-card-top .pill{z-index:2}
+
+
+/* NOVA UI POLISH — quiet surfaces, confident brand accents */
+:root{
+  --nova-canvas:#F0F3F7;
+  --nova-surface:#FFFFFF;
+  --nova-surface-muted:#F7F9FC;
+  --nova-border:#E1E7EF;
+  --nova-ink:#111827;
+  --nova-muted:#687586;
+  --nova-ease:cubic-bezier(.2,.75,.25,1);
+}
+html{scroll-behavior:smooth}
+body,main{background:var(--nova-canvas)}
+main{min-height:100vh}
+.topbar{background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--nova-border)}
+.content{padding-top:30px}
+.heading h1{color:var(--nova-ink);letter-spacing:-1px}
+.heading p,.panel-head p,.property-card p{color:var(--nova-muted)}
+.stats article,.panel,.property-card{
+  background:var(--nova-surface);
+  border:1px solid var(--nova-border);
+  box-shadow:0 1px 2px rgba(15,23,42,.025),0 7px 22px rgba(15,23,42,.035);
+}
+.stats article{border-radius:14px;transition:transform .22s var(--nova-ease),box-shadow .22s var(--nova-ease),border-color .22s}
+.stats article:hover{transform:translateY(-3px);border-color:#B9C9E8;box-shadow:0 10px 26px rgba(30,58,158,.08)}
+.panel{border-radius:15px;transition:box-shadow .2s var(--nova-ease),border-color .2s}
+.panel:hover{border-color:#D1DAE8;box-shadow:0 9px 26px rgba(15,23,42,.055)}
+.property-card{border-radius:14px;padding:13px;transition:transform .22s var(--nova-ease),box-shadow .22s var(--nova-ease),border-color .22s}
+.property-card:hover{transform:translateY(-4px);border-color:#B8C9EB;box-shadow:0 14px 30px rgba(30,58,158,.10)}
+.property-card-top{border-radius:9px 9px 6px 6px;overflow:hidden}
+.property-card h3{font-size:14px;letter-spacing:-.2px}
+.property-metrics{padding-top:7px}
+.property-bottom{padding-top:10px}
+button,.nav,.table-action,.link,.close{
+  transition:background-color .18s var(--nova-ease),color .18s var(--nova-ease),border-color .18s var(--nova-ease),box-shadow .18s var(--nova-ease),transform .18s var(--nova-ease),opacity .18s;
+}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,.nav:focus-visible,.table-action:focus-visible,.link:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid rgba(30,58,158,.25);outline-offset:2px
+}
+button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+button:disabled{cursor:not-allowed;opacity:.65}
+.primary{background:var(--nova-emerald);border:1px solid var(--nova-emerald);color:#06291D;font-weight:700;box-shadow:0 2px 5px rgba(16,185,129,.12)}
+.primary:hover:not(:disabled){background:#0CA876;border-color:#0CA876;box-shadow:0 6px 16px rgba(16,185,129,.22);transform:translateY(-1px)}
+.secondary{background:#fff;border:1px solid #CBD5E1;color:var(--nova-royal);font-weight:650}
+.secondary:hover:not(:disabled){background:#EEF2FF;border-color:#9BADE0;color:var(--nova-royal-dark);transform:translateY(-1px)}
+.table-action{border-radius:7px;padding:6px 9px;font-weight:700}
+.table-action:hover{background:#EEF2FF;color:var(--nova-royal-dark)}
+.nav{position:relative;border-radius:9px}
+.nav:hover{background:#172D7A;color:#fff;transform:translateX(2px)}
+.nav.active{background:var(--nova-royal);color:#fff;box-shadow:inset 3px 0 var(--nova-emerald),0 4px 12px rgba(30,58,158,.20)}
+.nav.active:hover{background:#2547B5}
+.stats strong,.big-number{font-variant-numeric:tabular-nums}
+.toolbar input,.toolbar select,.form-field input,.form-field select{background:#FBFCFE;border:1px solid #D9E1EC;transition:border-color .18s,box-shadow .18s,background .18s}
+.toolbar input:hover,.toolbar select:hover,.form-field input:hover,.form-field select:hover{border-color:#AEBBD0}
+.toolbar input:focus,.toolbar select:focus,.form-field input:focus,.form-field select:focus{background:#fff;border-color:var(--nova-emerald);box-shadow:0 0 0 3px rgba(16,185,129,.13);outline:0}
+.modal{border:1px solid #E4EAF1}
+.modal .primary{min-width:126px}
+.button-spinner{display:inline-block;width:13px;height:13px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:nova-spin .65s linear infinite}
+@keyframes nova-spin{to{transform:rotate(360deg)}}
+.toast{box-shadow:0 12px 30px rgba(8,11,10,.18)}
+.status{font-weight:700;letter-spacing:.1px}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(max-width:760px){
+  .content{padding-top:22px}
+  .stats article:hover,.property-card:hover{transform:none}
+  .nav:hover{transform:none}
+}
