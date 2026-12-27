@@ -2,11 +2,11 @@ import { neon } from "@neondatabase/serverless";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 async function getUser(req) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) return null;
   const base = process.env.NEON_AUTH_BASE_URL;
   if (!base) throw new Error("Authentication is not configured");
-  const { payload } = await jwtVerify(token, createRemoteJWKSet(new URL(base.replace(/\\/$/, "") + "/.well-known/jwks.json")), { issuer: new URL(base).origin });
+  const { payload } = await jwtVerify(token, createRemoteJWKSet(new URL(base.replace(/\/$/, "") + "/.well-known/jwks.json")), { issuer: new URL(base).origin });
   const sql = neon(process.env.DATABASE_URL);
   const rows = await sql`SELECT id, role, is_active FROM app_users WHERE auth_subject=${payload.sub} LIMIT 1`;
   if (!rows.length || !rows[0].is_active) return null;
