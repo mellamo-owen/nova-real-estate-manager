@@ -574,7 +574,7 @@ async function loadSuperAdminPortal(token, user) {
     landlordRefresh.disabled = true;
     landlordList.replaceChildren(makeText("div","admin-loading","Loading landlord records…"));
     try {
-      const response = await fetch("/api/admin-landlords",{headers:{Authorization:"Bearer "+token}});
+      const response = await fetch("/api/subscriptions",{headers:{Authorization:"Bearer "+token}});
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not load landlord records.");
       landlords = Array.isArray(data.landlords) ? data.landlords : [];
@@ -584,9 +584,60 @@ async function loadSuperAdminPortal(token, user) {
       document.getElementById("adminUnitCount").textContent = totals.units.toLocaleString("en-KE");
       document.getElementById("adminMonthlyTotal").textContent = money(totals.units*100);
       renderLandlords();
+      renderPaymentReviews(Array.isArray(data.submissions) ? data.submissions : []);
     } catch(error) {
       landlordList.replaceChildren(makeText("div","admin-empty-state admin-error-state",error.message || "Landlord records could not be loaded."));
     } finally { landlordRefresh.disabled = false; }
+  }
+  function renderPaymentReviews(submissions) {
+    const target = document.getElementById("adminPaymentReviewList");
+    const count = document.getElementById("adminPaymentReviewCount");
+    if (!target) return;
+    count.textContent = submissions.length + " pending";
+    target.replaceChildren();
+    if (!submissions.length) {
+      target.append(makeText("div","admin-empty-state","No bank deposit submissions are waiting for approval."));
+      return;
+    }
+    submissions.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "admin-payment-review-card";
+      const details = document.createElement("div");
+      details.className = "admin-payment-review-details";
+      details.append(
+        makeText("h4","",item.full_name || "Landlord"),
+        makeText("p","",item.email || "No email"),
+        makeText("p","", "Phone: " + (item.phone || "Not provided")),
+        makeText("p","", "Amount: " + money(item.amount_kes) + " · Reference: " + item.transaction_reference),
+        makeText("p","", "Deposit date: " + dateLabel(item.deposit_date) + " · Submitted: " + dateLabel(item.created_at))
+      );
+      const proof = document.createElement("img");
+      proof.className = "admin-payment-proof";
+      proof.src = item.proof_data_url;
+      proof.alt = "Bank deposit screenshot submitted by " + (item.full_name || "landlord");
+      proof.loading = "lazy";
+      const actions = document.createElement("div");
+      actions.className = "admin-payment-review-actions";
+      ["approved","rejected"].forEach(status => {
+        const button = makeText("button",status==="approved"?"admin-approve-button":"admin-reject-button",status==="approved"?"Approve payment":"Reject payment");
+        button.type = "button";
+        button.onclick = async () => {
+          const note = status==="rejected" ? (window.prompt("Reason for rejecting this deposit (optional):") || "") : "";
+          if (!window.confirm("Confirm " + status + " for " + item.full_name + "'s subscription payment?")) return;
+          button.disabled = true;
+          try {
+            const result = await fetch("/api/subscriptions",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({submissionId:item.id,status,adminNote:note})});
+            const payload = await result.json().catch(()=>({}));
+            if (!result.ok) throw new Error(payload.error || "Could not review this payment.");
+            await refreshLandlords();
+            window.alert(status==="approved"?"Payment approved. One month has been added to the landlord subscription.":"Payment rejected. The landlord can submit a corrected deposit.");
+          } catch(error) { button.disabled=false; window.alert(error.message); }
+        };
+        actions.append(button);
+      });
+      card.append(details,proof,actions);
+      target.append(card);
+    });
   }
   if (landlordRefresh) landlordRefresh.onclick = refreshLandlords;
   if (landlordSearch) landlordSearch.oninput = renderLandlords;
