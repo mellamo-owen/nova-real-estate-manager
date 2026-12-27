@@ -173,18 +173,42 @@ async function loadVacancies(token, user) {
   }
   const portalMenuToggle = document.getElementById("portalMenuToggle");
   const portalNav = portal.querySelector(".portal-nav");
+  const portalHeaderActions = portal.querySelector(".portal-header-actions");
+  let portalSidebarOverlay = document.getElementById("portalSidebarOverlay");
+  if (!portalSidebarOverlay) {
+    portalSidebarOverlay = document.createElement("button");
+    portalSidebarOverlay.type = "button";
+    portalSidebarOverlay.id = "portalSidebarOverlay";
+    portalSidebarOverlay.className = "portal-sidebar-overlay";
+    portalSidebarOverlay.setAttribute("aria-label", "Close navigation");
+    portalSidebarOverlay.hidden = true;
+    portal.querySelector(".portal-header")?.after(portalSidebarOverlay);
+  }
+  if (portalNav && portalHeaderActions && !portalNav.contains(portalHeaderActions)) {
+    portalNav.append(portalHeaderActions);
+  }
+  function closePortalSidebar() {
+    portal.classList.remove("menu-open");
+    portalSidebarOverlay.hidden = true;
+    portalMenuToggle?.setAttribute("aria-expanded", "false");
+    portalMenuToggle?.setAttribute("aria-label", "Open navigation");
+    portalMenuToggle?.setAttribute("title", "Open navigation");
+  }
   if (portalMenuToggle && portalNav) {
     portalMenuToggle.onclick = () => {
-      const open = portal.classList.toggle("menu-open");
+      const open = !portal.classList.contains("menu-open");
+      portal.classList.toggle("menu-open", open);
+      portalSidebarOverlay.hidden = !open;
       portalMenuToggle.setAttribute("aria-expanded", String(open));
       portalMenuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+      portalMenuToggle.setAttribute("title", open ? "Close navigation" : "Open navigation");
     };
+    portalSidebarOverlay.onclick = closePortalSidebar;
     portalNav.querySelectorAll("a").forEach(link => {
-      link.onclick = () => {
-        portal.classList.remove("menu-open");
-        portalMenuToggle.setAttribute("aria-expanded", "false");
-        portalMenuToggle.setAttribute("aria-label", "Open navigation");
-      };
+      link.onclick = closePortalSidebar;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && portal.classList.contains("menu-open")) closePortalSidebar();
     });
   }
   document.getElementById("portalSignOut").onclick = async () => {
