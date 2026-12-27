@@ -80,6 +80,10 @@
       <div class="portal-hero-copy"><span class="portal-kicker">FIND YOUR NEXT HOME</span><h1>A place that feels<br><em>like yours.</em></h1><p>Explore available rentals, compare locations and contact the property caretaker directly.</p></div>
       <div class="portal-search-panel"><label for="vacancySearch">Where would you like to live?</label><div class="portal-search-row"><span aria-hidden="true">⌕</span><input id="vacancySearch" type="search" placeholder="Search town, estate or property"><button id="vacancySearchButton" type="button">Search homes</button></div><div class="portal-quick-locations"><button type="button" data-location="Nakuru">Nakuru</button><button type="button" data-location="Njoro">Njoro</button><button type="button" data-location="Section 58">Section 58</button><button type="button" data-location="Free Area">Free Area</button></div></div>
     </section>
+    <section class="portal-referral-section" id="portalReferralSection" hidden aria-label="Nova referral offers">
+      <div class="portal-referral-heading"><div><span class="portal-kicker">NOVA COMMUNITY PERKS</span><h2>Referral offers</h2><p>Offers officially published by the Nova Super Admin team.</p></div><span class="portal-referral-mark">✦ NOVA REWARDS</span></div>
+      <div id="portalReferralOffers" class="portal-referral-grid"></div>
+    </section>
     <section class="portal-listing-section" id="portalListings"><div class="portal-section-heading"><div><span class="portal-kicker">CURATED FOR YOU</span><h2>Homes to explore</h2><p id="vacancySummary">Browse available rentals in your preferred location.</p></div><span class="portal-live-label"><i></i> Live listings</span></div><div id="vacancySkeletons" class="vacancy-grid" aria-label="Loading rental listings"><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article></div><div id="vacancyResults" class="vacancy-grid" aria-live="polite"></div></section>
     <section class="portal-how" id="portalHowItWorks"><div><span class="portal-kicker">A CLEARER RENTAL SEARCH</span><h2>Find a home in three simple steps.</h2></div><div class="portal-how-steps"><article><b>01</b><h3>Search your location</h3><p>Explore homes by town, estate or property name.</p></article><article><b>02</b><h3>Compare the details</h3><p>Review rent, bedrooms and availability before enquiring.</p></article><article><b>03</b><h3>Contact the caretaker</h3><p>Send an enquiry and arrange the next step directly.</p></article></div></section>
     <footer class="portal-footer" id="portalFooter"><span>© 2026 Nova Real Estate Manager</span><span>Find a home with clarity and confidence.</span></footer>
@@ -95,6 +99,7 @@
       <button class="admin-nav-item active" data-admin-page="overview"><span class="admin-nav-icon">▦</span>Overview</button>
       <button class="admin-nav-item" data-admin-page="applications"><span class="admin-nav-icon">▤</span>Landlord applications<span class="admin-nav-count" id="adminNavPending">0</span></button>
       <button class="admin-nav-item" data-admin-page="subscriptions"><span class="admin-nav-icon">▣</span>Landlord subscriptions</button>
+      <button class="admin-nav-item" data-admin-page="referrals"><span class="admin-nav-icon">✦</span>Referral offers</button>
     </nav>
     <div class="admin-nav-label admin-nav-spaced">PLATFORM</div>
     <nav class="admin-nav" aria-label="Platform management">
@@ -132,7 +137,23 @@
         <div class="admin-panel admin-payment-review-panel"><div class="admin-panel-head"><div><h3>Bank deposit approvals</h3><p>Inspect the uploaded proof and transaction details before approving a subscription.</p></div><span class="admin-review-count" id="adminPaymentReviewCount">0 pending</span></div><div id="adminPaymentReviewList" class="admin-payment-review-list"><div class="admin-empty-state">Loading payment submissions…</div></div></div>
         <div class="admin-panel admin-landlord-panel"><div class="admin-panel-head"><div><h3>Landlord directory</h3><p>Contact information and calculated subscription estimates. Contact details are admin-only.</p></div><label class="admin-search"><span>⌕</span><input id="adminLandlordSearch" type="search" placeholder="Search landlord, email or phone" aria-label="Search landlords"></label></div><div id="adminLandlordList" class="admin-landlord-list"><div class="admin-loading"><span></span> Loading landlord records…</div></div></div>
         <p class="admin-billing-note">Invoice actions open a prefilled email draft for your review. Subscription expiry dates and automatic email delivery are not active yet; no payment is collected by this screen.</p>
-      </section><section class="admin-page" id="adminPage-access"><div class="admin-page-heading"><div><span class="admin-eyebrow">PLATFORM GOVERNANCE</span><h1>Users & access</h1><p>Role-based access management for the Nova platform.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">♙</span><h2>User management is being prepared</h2><p>The current release verifies Super Admin access and supports landlord approval. A searchable user directory, role changes and account suspension controls will be connected in a later phase.</p><span class="admin-coming-tag">Not connected yet</span></div></section>
+      </section><section class="admin-page" id="adminPage-referrals">
+        <div class="admin-page-heading"><div><span class="admin-eyebrow">COMMUNITY GROWTH</span><h1>Referral offers</h1><p>Publish limited-time referral coupons for landlords and property owners.</p></div></div>
+        <div class="admin-panel admin-referral-create-panel">
+          <div class="admin-panel-head"><div><h3>Create a referral offer</h3><p>Only offers you publish and activate will appear on the public rental page.</p></div></div>
+          <form id="adminReferralForm" class="admin-referral-form">
+            <label>Offer title<input name="title" maxlength="100" placeholder="e.g. Nova Landlord Referral Week" required></label>
+            <label>Coupon code<input name="couponCode" maxlength="32" placeholder="e.g. NOVA-REFER" required></label>
+            <label>Reward / benefit details<input name="rewardText" maxlength="160" placeholder="State the exact approved reward or benefit" required></label>
+            <label class="admin-referral-wide">Public description<textarea name="details" maxlength="500" rows="3" placeholder="Explain who can refer, eligibility and how the offer is claimed." required></textarea></label>
+            <label>Offer expiry<input name="expiresAt" type="date" required></label>
+            <button type="submit" class="admin-approve-button">Publish referral offer</button>
+          </form>
+          <p id="adminReferralMessage" class="admin-referral-message" aria-live="polite"></p>
+        </div>
+        <div class="admin-panel admin-referral-list-panel"><div class="admin-panel-head"><div><h3>Published and past offers</h3><p>Pause or reactivate offers. Expired offers remain in this list for reference.</p></div><button type="button" class="admin-outline-button" id="adminReferralRefresh">↻ Refresh</button></div><div id="adminReferralList" class="admin-referral-list"><div class="admin-empty-state">Loading referral offers…</div></div></div>
+      </section>
+      <section class="admin-page" id="adminPage-access"><div class="admin-page-heading"><div><span class="admin-eyebrow">PLATFORM GOVERNANCE</span><h1>Users & access</h1><p>Role-based access management for the Nova platform.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">♙</span><h2>User management is being prepared</h2><p>The current release verifies Super Admin access and supports landlord approval. A searchable user directory, role changes and account suspension controls will be connected in a later phase.</p><span class="admin-coming-tag">Not connected yet</span></div></section>
       <section class="admin-page" id="adminPage-audit"><div class="admin-page-heading"><div><span class="admin-eyebrow">ACCOUNTABILITY</span><h1>Audit trail</h1><p>A clear history of platform administration decisions.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">◷</span><h2>Audit history is not connected yet</h2><p>Application decisions are recorded in the database. A complete searchable activity timeline with actor, action, record and timestamp will be added when the audit API is connected.</p><span class="admin-coming-tag">Audit viewer coming next</span></div></section>
       <footer class="admin-footer"><span>© 2026 Nova Real Estate Manager</span><span>Platform administration · Secure workspace</span></footer>
     </div>
