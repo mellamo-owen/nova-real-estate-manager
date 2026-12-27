@@ -779,8 +779,8 @@ async function loadSuperAdminPortal(token, user) {
   if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
 
   const themeToggle = document.getElementById("adminThemeToggle");
-  const savedTheme = localStorage.getItem("nova-admin-theme");
-  if (savedTheme === "dark") portal.dataset.theme = "dark";
+  const savedTheme = localStorage.getItem("nova-admin-theme") || "dark";
+  portal.dataset.theme = savedTheme;
   function syncThemeButton() {
     const dark = portal.dataset.theme === "dark";
     themeToggle.querySelector(".admin-theme-icon").textContent = dark ? "☀" : "☾";
