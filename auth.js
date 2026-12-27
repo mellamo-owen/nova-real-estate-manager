@@ -136,6 +136,26 @@ async function loadVacancies(token, user) {
   document.body.classList.add("portal-active");
   document.body.classList.remove("auth-locked");
   document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
+  const portalThemeToggle = document.getElementById("portalThemeToggle");
+  function syncPortalTheme() {
+    const dark = document.body.dataset.theme === "dark";
+    if (!portalThemeToggle) return;
+    portalThemeToggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    portalThemeToggle.setAttribute("title", dark ? "Switch to light theme" : "Switch to dark theme");
+    const icon = portalThemeToggle.querySelector(".theme-icon");
+    const label = portalThemeToggle.querySelector(".theme-text");
+    if (icon) icon.textContent = dark ? "☀" : "☾";
+    if (label) label.textContent = dark ? "Light mode" : "Dark mode";
+  }
+  syncPortalTheme();
+  if (portalThemeToggle) {
+    portalThemeToggle.onclick = () => {
+      const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+      document.body.dataset.theme = nextTheme;
+      try { localStorage.setItem("nova-theme", nextTheme); } catch (error) {}
+      syncPortalTheme();
+    };
+  }
   const portalMenuToggle = document.getElementById("portalMenuToggle");
   const portalNav = portal.querySelector(".portal-nav");
   if (portalMenuToggle && portalNav) {
@@ -180,12 +200,12 @@ async function loadVacancies(token, user) {
       if (currentRequest !== requestNumber) return;
       skeletons.hidden = true;
       results.replaceChildren();
-      const vacancies = data.vacancies || [];
-      summary.textContent = vacancies.length ? vacancies.length + " available " + (vacancies.length === 1 ? "home" : "homes") + (query ? " matching “" + query + "”" : " to explore") : "No available homes match this search yet.";
+      const vacancies = (data.vacancies || []).filter(vacancy => vacancy.availability_status === "available_now" && vacancy.id);
+      summary.textContent = vacancies.length ? vacancies.length + " verified vacant " + (vacancies.length === 1 ? "home" : "homes") + (query ? " matching “" + query + "”" : " ready for a new tenancy") : "No vacant rentals are published here yet.";
       if (!vacancies.length) {
         const empty = document.createElement("div");
         empty.className = "portal-empty";
-        empty.innerHTML = '<div class="portal-empty-icon">⌂</div><h3>No matching homes yet</h3><p>Try another town or estate. New listings will appear here when a landlord publishes them.</p>';
+        empty.innerHTML = '<div class="portal-empty-art" aria-hidden="true"><span>⌂</span><i></i><i></i><i></i></div><div class="portal-empty-copy"><span class="portal-empty-kicker">NOVA HOME SEARCH</span><h3>No available rentals just yet</h3><p>There are no published vacant units matching this search. Try another location, or check back when a landlord makes a home available for a new tenancy.</p></div>';
         results.append(empty);
         return;
       }
@@ -207,7 +227,7 @@ async function loadVacancies(token, user) {
         image.onerror = () => { imageWrap.classList.add("vacancy-photo-fallback"); image.removeAttribute("src"); };
         const badge = document.createElement("span");
         badge.className = "vacancy-status";
-        badge.textContent = vacancy.availability_status === "available_soon" ? "Available soon" : "Available now";
+        badge.textContent = "Available for tenancy";
         const photoNote = document.createElement("span");
         photoNote.className = "vacancy-photo-note";
         photoNote.textContent = "Illustrative photo";
@@ -275,7 +295,7 @@ async function loadVacancies(token, user) {
             }
           });
         });
-        if (vacancy.availability_status === "available_soon" && vacancy.expected_available_date) { const availability = document.createElement("p"); availability.className = "vacancy-availability"; availability.textContent = "Expected from " + new Date(vacancy.expected_available_date + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }); body.append(title, place, facts, price, availability, description, enquire); } else { body.append(title, place, facts, price, description, enquire); }
+        body.append(title, place, facts, price, description, enquire);
         card.append(imageWrap, body);
         results.append(card);
       });
