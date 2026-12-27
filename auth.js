@@ -136,6 +136,22 @@ async function loadVacancies(token, user) {
   document.body.classList.add("portal-active");
   document.body.classList.remove("auth-locked");
   document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
+  const portalMenuToggle = document.getElementById("portalMenuToggle");
+  const portalNav = portal.querySelector(".portal-nav");
+  if (portalMenuToggle && portalNav) {
+    portalMenuToggle.onclick = () => {
+      const open = portal.classList.toggle("menu-open");
+      portalMenuToggle.setAttribute("aria-expanded", String(open));
+      portalMenuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    };
+    portalNav.querySelectorAll("a").forEach(link => {
+      link.onclick = () => {
+        portal.classList.remove("menu-open");
+        portalMenuToggle.setAttribute("aria-expanded", "false");
+        portalMenuToggle.setAttribute("aria-label", "Open navigation");
+      };
+    });
+  }
   document.getElementById("portalSignOut").onclick = async () => {
     await auth.signOut();
     portal.hidden = true;
