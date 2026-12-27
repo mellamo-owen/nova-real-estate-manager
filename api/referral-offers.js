@@ -1,16 +1,8 @@
 import { neon } from "@neondatabase/serverless";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { requireUser, optionalUser, sendAuthError } from "./_lib/auth.js";
 
 async function getUser(req) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
-  if (!token) return null;
-  const base = process.env.NEON_AUTH_BASE_URL;
-  if (!base) throw new Error("Authentication is not configured");
-  const { payload } = await jwtVerify(token, createRemoteJWKSet(new URL(base.replace(/\/$/, "") + "/.well-known/jwks.json")), { issuer: new URL(base).origin });
-  const sql = neon(process.env.DATABASE_URL);
-  const rows = await sql`SELECT id, role, is_active FROM app_users WHERE auth_subject=${payload.sub} LIMIT 1`;
-  if (!rows.length || !rows[0].is_active) return null;
-  return { sql, user: rows[0] };
+  return requireUser(req);
 }
 
 export default async function handler(req, res) {
@@ -20,7 +12,7 @@ export default async function handler(req, res) {
   }
   if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured" });
   try {
-    const access = req.headers.authorization ? await getUser(req) : null;
+    const access = await optionalUser(req);
     if (req.headers.authorization && !access) return res.status(401).json({ error: "Sign in again to continue." });
     if (req.method === "GET") {
       if (access?.user.role === "platform_admin") {
@@ -55,7 +47,7 @@ export default async function handler(req, res) {
     if (!rows.length) return res.status(404).json({ error: "Referral offer not found." });
     return res.status(200).json({ offer: rows[0] });
   } catch (error) {
-    if (error.code && String(error.code).startsWith("ERR_JWT")) return res.status(401).json({ error: "Invalid or expired session." });
+    if (sendAuthError(res, error)) return;
     if (error.code === "23505") return res.status(409).json({ error: "That coupon code is already in use." });
     console.error("Referral offer request failed:", error.message);
     return res.status(500).json({ error: "Could not process referral offer." });
