@@ -123,82 +123,160 @@ async function loadAdminApplications(token) {
   }
 }
 
-async function loadVacancies(token) {
-  const intro = document.createElement("p");
-  intro.textContent = "Search published vacancies by property, estate, address or county. Only currently vacant units are shown.";
-  accountStatus.append(intro);
-  const search = document.createElement("input");
-  search.type = "search";
-  search.placeholder = "Search estate, town or property";
-  search.className = "portal-search";
-  const results = document.createElement("div");
-  results.className = "portal-results";
-  accountStatus.append(search, results);
-
-  async function render() {
+async function loadVacancies(token, user) {
+  const portal = document.getElementById("regularPortal");
+  const results = document.getElementById("vacancyResults");
+  const skeletons = document.getElementById("vacancySkeletons");
+  const search = document.getElementById("vacancySearch");
+  const searchButton = document.getElementById("vacancySearchButton");
+  const summary = document.getElementById("vacancySummary");
+  if (!portal || !results || !skeletons || !search) throw new Error("The rental discovery page could not be opened.");
+  gate.hidden = true;
+  portal.hidden = false;
+  document.body.classList.remove("auth-locked");
+  document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
+  document.getElementById("portalSignOut").onclick = async () => {
+    await auth.signOut();
+    portal.hidden = true;
+    gate.hidden = false;
+    document.body.classList.add("auth-locked");
+    signInForm.hidden = false;
+    registerForm.hidden = true;
+    verifyForm.hidden = true;
+    document.querySelector(".auth-switch").hidden = false;
+    showMessage("You have signed out.", true);
+  };
+  let requestNumber = 0;
+  async function renderVacancies() {
+    const currentRequest = ++requestNumber;
+    const query = search.value.trim();
     results.replaceChildren();
-    const response = await fetch(`/api/vacancies?q=${encodeURIComponent(search.value.trim())}`);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Could not load vacancies.");
-    if (!data.vacancies?.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "No published vacancies match this search right now.";
-      results.append(empty);
-      return;
-    }
-    for (const vacancy of data.vacancies) {
-      const card = document.createElement("article");
-      card.className = "portal-card";
-      const heading = document.createElement("h3");
-      heading.textContent = vacancy.headline;
-      const location = document.createElement("p");
-      location.textContent = `${vacancy.property_name} · ${vacancy.address} · ${vacancy.county || ""} · Unit ${vacancy.unit_number}`;
-      const rent = document.createElement("p");
-      rent.textContent = `KSh ${Number(vacancy.monthly_rent).toLocaleString("en-KE")} per month`;
-      const description = document.createElement("p");
-      description.textContent = vacancy.description || "Contact the property caretaker for more information.";
-      const form = document.createElement("form");
-      form.className = "enquiry-form";
-      const name = document.createElement("input");
-      name.placeholder = "Your full name";
-      name.required = true;
-      const phone = document.createElement("input");
-      phone.placeholder = "Your phone number";
-      phone.type = "tel";
-      phone.required = true;
-      const note = document.createElement("textarea");
-      note.placeholder = "Your enquiry or preferred viewing details";
-      note.required = true;
-      const submit = document.createElement("button");
-      submit.type = "submit";
-      submit.textContent = "Send enquiry to caretaker";
-      form.append(name, phone, note, submit);
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        submit.disabled = true;
-        try {
-          const sent = await fetch("/api/enquiries", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ listingId: vacancy.id, fullName: name.value.trim(), phone: phone.value.trim(), message: note.value.trim() })
+    skeletons.hidden = false;
+    skeletons.innerHTML = '<article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article>';
+    summary.textContent = query ? "Searching available homes in " + query + "…" : "Finding available homes for you…";
+    try {
+      const response = await fetch("/api/vacancies?q=" + encodeURIComponent(query));
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load vacancies.");
+      if (currentRequest !== requestNumber) return;
+      skeletons.hidden = true;
+      results.replaceChildren();
+      const vacancies = data.vacancies || [];
+      summary.textContent = vacancies.length ? vacancies.length + " available " + (vacancies.length === 1 ? "home" : "homes") + (query ? " matching “" + query + "”" : " to explore") : "No available homes match this search yet.";
+      if (!vacancies.length) {
+        const empty = document.createElement("div");
+        empty.className = "portal-empty";
+        empty.innerHTML = '<div class="portal-empty-icon">⌂</div><h3>No matching homes yet</h3><p>Try another town or estate. New listings will appear here when a landlord publishes them.</p>';
+        results.append(empty);
+        return;
+      }
+      const photos = [
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=85",
+        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85",
+        "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1000&q=85",
+        "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1000&q=85"
+      ];
+      vacancies.forEach((vacancy, index) => {
+        const card = document.createElement("article");
+        card.className = "vacancy-card";
+        const imageWrap = document.createElement("div");
+        imageWrap.className = "vacancy-photo-wrap";
+        const image = document.createElement("img");
+        image.src = photos[index % photos.length];
+        image.alt = "Rental property exterior and home";
+        image.loading = "lazy";
+        image.onerror = () => { imageWrap.classList.add("vacancy-photo-fallback"); image.removeAttribute("src"); };
+        const badge = document.createElement("span");
+        badge.className = "vacancy-status";
+        badge.textContent = "Available now";
+        imageWrap.append(image, badge);
+        const body = document.createElement("div");
+        body.className = "vacancy-card-body";
+        const title = document.createElement("h3");
+        title.textContent = vacancy.headline || vacancy.property_name || "Available rental";
+        const place = document.createElement("p");
+        place.className = "vacancy-location";
+        place.textContent = [vacancy.property_name, vacancy.address, vacancy.county].filter(Boolean).join(" · ");
+        const facts = document.createElement("div");
+        facts.className = "vacancy-facts";
+        const unit = document.createElement("span");
+        unit.textContent = "Unit " + (vacancy.unit_number || "—");
+        const bedrooms = document.createElement("span");
+        bedrooms.textContent = vacancy.bedrooms ? vacancy.bedrooms + (Number(vacancy.bedrooms) === 1 ? " bedroom" : " bedrooms") : "Details on request";
+        facts.append(unit, bedrooms);
+        const price = document.createElement("strong");
+        price.className = "vacancy-price";
+        price.textContent = "KSh " + Number(vacancy.monthly_rent || 0).toLocaleString("en-KE") + " <small>/ month</small>";
+        const description = document.createElement("p");
+        description.className = "vacancy-description";
+        description.textContent = vacancy.description || "Contact the caretaker for more information or to arrange a viewing.";
+        const enquire = document.createElement("button");
+        enquire.type = "button";
+        enquire.className = "vacancy-enquire";
+        enquire.textContent = "Enquire about this home";
+        enquire.addEventListener("click", () => {
+          const form = document.createElement("form");
+          form.className = "enquiry-form vacancy-enquiry-form";
+          const name = document.createElement("input");
+          name.placeholder = "Your full name";
+          name.required = true;
+          name.value = user?.fullName || "";
+          const phone = document.createElement("input");
+          phone.placeholder = "Your phone number";
+          phone.type = "tel";
+          phone.required = true;
+          const note = document.createElement("textarea");
+          note.placeholder = "Ask a question or request a viewing";
+          note.required = true;
+          const submit = document.createElement("button");
+          submit.type = "submit";
+          submit.textContent = "Send enquiry";
+          form.append(name, phone, note, submit);
+          enquire.replaceWith(form);
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            submit.textContent = "Sending…";
+            try {
+              const sent = await fetch("/api/enquiries", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+                body: JSON.stringify({ listingId: vacancy.id, fullName: name.value.trim(), phone: phone.value.trim(), message: note.value.trim() })
+              });
+              const result = await sent.json().catch(() => ({}));
+              if (!sent.ok) throw new Error(result.error || "Could not send enquiry.");
+              form.innerHTML = '<div class="enquiry-success"><b>Enquiry sent</b><span>' + (result.routedToCaretaker ? "The property's caretaker will follow up with you." : "Your enquiry is recorded. The property team will follow up.") + '</span></div>';
+            } catch (error) {
+              submit.disabled = false;
+              submit.textContent = "Send enquiry";
+              showMessage(error.message);
+            }
           });
-          const result = await sent.json().catch(() => ({}));
-          if (!sent.ok) throw new Error(result.error || "Could not send enquiry.");
-          form.replaceChildren(document.createTextNode(result.routedToCaretaker ? "Enquiry sent to the property's caretaker." : "Enquiry received. The property has no active caretaker assignment yet."));
-        } catch (error) {
-          showMessage(error.message);
-          submit.disabled = false;
-        }
+        });
+        body.append(title, place, facts, price, description, enquire);
+        card.append(imageWrap, body);
+        results.append(card);
       });
-      card.append(heading, location, rent, description, form);
-      results.append(card);
+    } catch (error) {
+      if (currentRequest !== requestNumber) return;
+      skeletons.hidden = true;
+      const fail = document.createElement("div");
+      fail.className = "portal-empty";
+      fail.textContent = error.message || "Listings are temporarily unavailable. Please try again.";
+      results.append(fail);
+      summary.textContent = "We could not load listings right now.";
     }
   }
+  let debounce;
   search.addEventListener("input", () => {
-    clearTimeout(search._timer);
-    search._timer = setTimeout(() => render().catch((error) => showMessage(error.message)), 250);
+    clearTimeout(debounce);
+    debounce = setTimeout(renderVacancies, 320);
   });
-  await render();
+  searchButton.onclick = renderVacancies;
+  document.querySelectorAll("[data-location]").forEach(button => {
+    button.onclick = () => { search.value = button.dataset.location; renderVacancies(); };
+  });
+  await renderVacancies();
 }
 
 async function routeUser(user, token) {
@@ -220,8 +298,7 @@ async function routeUser(user, token) {
   }
   if (user.role === "regular_user") {
     clearStatus("Find a rental", "Browse available homes and send an enquiry directly to the responsible caretaker.");
-    try { await loadVacancies(token); } catch (error) { showMessage(error.message); }
-    addSignOut();
+    try { await loadVacancies(token, user); } catch (error) { showMessage(error.message); }
     return;
   }
   if (user.role === "landlord" && user.applicationStatus === "approved") {
@@ -299,7 +376,8 @@ registerForm.addEventListener("submit", async (event) => {
     return;
   }
   registerButton.disabled = true;
-  registerButton.textContent = "Creating account…";
+  registerButton.disabled = true;
+  registerButton.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Creating account…';
   showMessage("");
   try {
     sessionStorage.setItem("novaPendingRegistration", JSON.stringify(details));
@@ -309,6 +387,8 @@ registerForm.addEventListener("submit", async (event) => {
     registerForm.hidden = true;
     signInForm.hidden = true;
     verifyForm.hidden = false;
+    verifyForm.classList.add("is-entering");
+    window.setTimeout(() => verifyForm.classList.remove("is-entering"), 500);
     verificationCode.value = "";
     verificationCode.focus();
     showMessage("Account created. Enter the verification code sent to your email.", true);
@@ -329,21 +409,25 @@ verifyForm.addEventListener("submit", async (event) => {
     return;
   }
   verifyButton.disabled = true;
-  verifyButton.textContent = "Verifying…";
+  verifyButton.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Verifying email…';
   showMessage("");
   try {
     const result = await auth.emailOtp.verifyEmail({ email, otp });
     if (result?.error) throw new Error(result.error.message || "The verification code could not be accepted.");
+    verifyForm.classList.add("is-complete");
     const token = await getToken();
     const detailsText = sessionStorage.getItem("novaPendingRegistration");
     if (token && detailsText) {
       await registerProfile(token, JSON.parse(detailsText));
-      await validateSession();
-    } else {
-      verifyForm.hidden = true;
-      signInForm.hidden = false;
-      showMessage("Email verified successfully. Sign in with your email and password to finish setting up your Nova account.", true);
+      await auth.signOut();
     }
+    verifyForm.hidden = true;
+    verifyForm.classList.remove("is-complete");
+    signInForm.hidden = false;
+    registerForm.hidden = true;
+    document.querySelector(".auth-switch").hidden = false;
+    sessionStorage.removeItem("novaPendingEmail");
+    showMessage("Email verified. Please sign in to continue to your Nova account.", true);
   } catch (error) {
     showMessage(error?.message || "Email verification failed. Check the code and try again.");
   } finally {
