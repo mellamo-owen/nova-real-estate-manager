@@ -546,10 +546,10 @@ async function loadSuperAdminPortal(token, user) {
       const copy = document.createElement("div");
       copy.append(makeText("h4","",item.full_name || "Landlord"),makeText("p","",item.email || "No email supplied"));
       identity.append(copy);
-      head.append(identity,makeText("span","admin-landlord-state","Active landlord"));
+      head.append(identity,makeText("span","admin-landlord-state",item.subscription_status === "active" ? "Paid · active" : item.subscription_status === "trialing" ? "Free trial" : "Payment due"));
       const details = document.createElement("div");
       details.className = "admin-applicant-details admin-landlord-details";
-      [["PHONE",item.phone || "Not provided"],["PROPERTIES",String(item.property_count || 0)],["RENTAL UNITS",String(item.unit_count || 0)],["MONTHLY SUBSCRIPTION",money((item.unit_count || 0) * 100)]].forEach(([label,value]) => {
+      [["PHONE",item.phone || "Not provided"],["PROPERTIES",String(item.property_count || 0)],["RENTAL UNITS",String(item.unit_count || 0)],["MONTHLY SUBSCRIPTION",money((item.unit_count || 0) * 100)],["ACCESS ENDS",dateLabel(item.paid_through || item.trial_ends_at)]].forEach(([label,value]) => {
         const cell = document.createElement("div");
         cell.append(makeText("small","",label),makeText("b","",value));
         details.append(cell);
@@ -561,7 +561,7 @@ async function loadSuperAdminPortal(token, user) {
       invoice.type = "button";
       invoice.onclick = () => {
         const subject = "Nova monthly subscription invoice";
-        const body = "Hello "+(item.full_name || "Landlord")+",%0D%0A%0D%0AYour Nova Real Estate Manager monthly subscription estimate:%0D%0ARegistered properties: "+(item.property_count || 0)+"%0D%0ARental units: "+(item.unit_count || 0)+"%0D%0ARate: KSh 100 per unit per month%0D%0AMonthly amount: "+money((item.unit_count || 0)*100)+"%0D%0A%0D%0APlease contact Nova if you have questions.";
+        const body = "Hello "+(item.full_name || "Landlord")+",%0D%0A%0D%0AYour Nova Real Estate Manager subscription notice:%0D%0AAccess status: "+(item.subscription_status || "unknown")+"%0D%0AAccess through: "+dateLabel(item.paid_through || item.trial_ends_at)+"%0D%0ARegistered properties: "+(item.property_count || 0)+"%0D%0ARental units: "+(item.unit_count || 0)+"%0D%0ARate: KSh 100 per unit per month%0D%0AMonthly amount: "+money((item.unit_count || 0)*100)+"%0D%0A%0D%0APlease contact Nova if you have questions.";
         if (!item.email) { window.alert("This landlord has no email address recorded."); return; }
         window.location.href = "mailto:"+encodeURIComponent(item.email)+"?subject="+encodeURIComponent(subject)+"&body="+body;
       };
