@@ -335,6 +335,196 @@ async function loadVacancies(token, user) {
   await renderVacancies();
 }
 
+
+async function loadSuperAdminPortal(token, user) {
+  const portal = document.getElementById("adminPortal");
+  if (!portal) throw new Error("The Super Admin workspace could not be opened.");
+  const gate = document.getElementById("authGate");
+  portal.hidden = false;
+  gate.hidden = true;
+  document.body.classList.remove("auth-locked", "portal-active");
+  document.body.classList.add("admin-active");
+  const name = user?.fullName || "Administrator";
+  document.getElementById("adminWelcomeName").textContent = name.split(" ")[0];
+  document.getElementById("adminProfileName").textContent = name;
+  document.getElementById("adminAvatar").textContent = name.split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase() || "SA";
+  document.getElementById("adminToday").textContent = new Intl.DateTimeFormat("en-KE",{weekday:"long",day:"numeric",month:"short",year:"numeric"}).format(new Date());
+
+  let applications = [];
+  const list = document.getElementById("adminApplicationList");
+  const overviewList = document.getElementById("adminOverviewApplications");
+  const search = document.getElementById("adminApplicationSearch");
+  const navPending = document.getElementById("adminNavPending");
+  const pendingMetric = document.getElementById("adminPendingMetric");
+  const queueCount = document.getElementById("adminQueueCount");
+  const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
+
+  function showPage(page) {
+    const titles = { overview:"Overview", applications:"Landlord applications", access:"Users & access", audit:"Audit trail" };
+    portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
+    portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
+    document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
+  }
+  portal.querySelectorAll("[data-admin-page]").forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.adminPage));
+  });
+
+  function dateLabel(value) {
+    if (!value) return "Date not provided";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date not available";
+    return new Intl.DateTimeFormat("en-KE",{day:"numeric",month:"short",year:"numeric"}).format(date);
+  }
+  function remainingLabel(value) {
+    if (!value) return "Review due within 24 hours";
+    const due = new Date(value).getTime();
+    if (!Number.isFinite(due)) return "Review due within 24 hours";
+    const hours = Math.ceil((due - Date.now()) / 3600000);
+    if (hours < 0) return "Past review target";
+    if (hours === 0) return "Due within an hour";
+    return "Target in " + hours + "h";
+  }
+  function makeText(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = value || "";
+    return node;
+  }
+  function render() {
+    const query = (search?.value || "").trim().toLowerCase();
+    const filtered = applications.filter(item => [item.full_name,item.email,item.location,item.phone].join(" ").toLowerCase().includes(query));
+    navPending.textContent = String(applications.length);
+    pendingMetric.textContent = String(applications.length);
+    queueCount.textContent = applications.length + (applications.length === 1 ? " pending" : " pending");
+    list.replaceChildren();
+    overviewList.replaceChildren();
+
+    if (!filtered.length) {
+      const empty = makeText("div","admin-empty-state",query ? "No applications match your search." : "You're all caught up. There are no pending landlord applications.");
+      list.append(empty);
+    } else {
+      filtered.forEach(application => {
+        const card = document.createElement("article");
+        card.className = "admin-application-card";
+        const top = document.createElement("div");
+        top.className = "admin-application-top";
+        const identity = document.createElement("div");
+        identity.className = "admin-applicant-identity";
+        const initials = makeText("span","admin-applicant-avatar",(application.full_name || "NA").split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase());
+        const identityCopy = document.createElement("div");
+        identityCopy.append(makeText("h4","",application.full_name || "Applicant"),makeText("p","",application.email || "Email not provided"));
+        identity.append(initials,identityCopy);
+        const status = makeText("span","admin-status-pending","Pending review");
+        top.append(identity,status);
+        const details = document.createElement("div");
+        details.className = "admin-applicant-details";
+        [["PHONE",application.phone || "Not provided"],["LOCATION",application.location || "Not provided"],["PORTFOLIO",application.property_portfolio || "Not provided"],["SUBMITTED",dateLabel(application.created_at)]].forEach(([label,value]) => {
+          const item = document.createElement("div");
+          item.append(makeText("small","",label),makeText("b","",value));
+          details.append(item);
+        });
+        card.append(top,details);
+        if (application.message) card.append(makeText("p","admin-applicant-message",application.message));
+        const bottom = document.createElement("div");
+        bottom.className = "admin-application-bottom";
+        bottom.append(makeText("span","admin-due-label","◷ " + remainingLabel(application.due_at)));
+        const actions = document.createElement("div");
+        actions.className = "admin-application-actions";
+        const reject = makeText("button","admin-reject-button","Decline");
+        reject.type = "button";
+        const approve = makeText("button","admin-approve-button","Approve landlord");
+        approve.type = "button";
+        reject.addEventListener("click",() => review(application,"rejected",reject,approve));
+        approve.addEventListener("click",() => review(application,"approved",approve,reject));
+        actions.append(reject,approve);
+        bottom.append(actions);
+        card.append(bottom);
+        list.append(card);
+      });
+    }
+
+    const overviewItems = filtered.slice(0,3);
+    if (!overviewItems.length) {
+      overviewList.append(makeText("div","admin-empty-state compact","No applications are waiting for review."));
+    } else {
+      overviewItems.forEach(application => {
+        const row = document.createElement("div");
+        row.className = "admin-mini-row";
+        const copy = document.createElement("div");
+        copy.append(makeText("b","",application.full_name || "Applicant"),makeText("small","",[application.location || "Location not provided",dateLabel(application.created_at)].join(" · ")));
+        row.append(copy,makeText("span","admin-mini-status","Pending"));
+        overviewList.append(row);
+      });
+    }
+  }
+
+  async function review(application,status,button,otherButton) {
+    const action = status === "approved" ? "approve this landlord application" : "decline this landlord application";
+    if (!window.confirm("Are you sure you want to " + action + " for " + (application.full_name || "this applicant") + "?")) return;
+    let reviewNotes = "";
+    if (status === "rejected") {
+      reviewNotes = window.prompt("Optional note explaining the decision (leave blank to skip):") || "";
+    }
+    button.disabled = true;
+    otherButton.disabled = true;
+    const original = button.textContent;
+    button.textContent = status === "approved" ? "Approving…" : "Declining…";
+    try {
+      const response = await fetch("/api/admin-applications",{
+        method:"PATCH",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer " + token},
+        body:JSON.stringify({applicationId:application.id,status,reviewNotes})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "The application decision could not be saved.");
+      applications = applications.filter(item => item.id !== application.id);
+      render();
+      window.alert(status === "approved" ? "Landlord approved. Their landlord role is now active." : "Application declined. The decision has been recorded.");
+    } catch (error) {
+      button.disabled = false;
+      otherButton.disabled = false;
+      button.textContent = original;
+      window.alert(error.message || "Could not save the application decision.");
+    }
+  }
+
+  async function refresh() {
+    refreshButtons.forEach(button => { if (button) { button.disabled = true; button.classList.add("is-refreshing"); } });
+    list.replaceChildren(makeText("div","admin-loading","Loading landlord applications…"));
+    try {
+      const response = await fetch("/api/admin-applications",{headers:{Authorization:"Bearer " + token}});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load landlord applications.");
+      applications = Array.isArray(data.applications) ? data.applications : [];
+      render();
+    } catch (error) {
+      list.replaceChildren(makeText("div","admin-empty-state admin-error-state",error.message || "Applications could not be loaded."));
+      overviewList.replaceChildren(makeText("div","admin-empty-state compact","Could not load the review queue."));
+      pendingMetric.textContent = "—";
+      queueCount.textContent = "Unavailable";
+    } finally {
+      refreshButtons.forEach(button => { if (button) { button.disabled = false; button.classList.remove("is-refreshing"); } });
+    }
+  }
+  refreshButtons.forEach(button => button?.addEventListener("click",refresh));
+  search?.addEventListener("input",render);
+  document.getElementById("adminSignOut").addEventListener("click",async () => {
+    await auth.signOut();
+    portal.hidden = true;
+    document.body.classList.remove("admin-active");
+    document.body.classList.add("auth-locked");
+    gate.hidden = false;
+    accountStatus.hidden = true;
+    signInForm.hidden = false;
+    registerForm.hidden = true;
+    verifyForm.hidden = true;
+    document.querySelector(".auth-switch").hidden = false;
+    showMessage("You have signed out.",true);
+  });
+  showPage("overview");
+  await refresh();
+}
+
 async function routeUser(user, token) {
   if (user.role === "landlord" && user.applicationStatus === "pending") {
     clearStatus("Application received", "Your landlord application is pending review. Nova's platform administrator will review your details and contact you using the phone number you submitted. The target review time is within 24 hours. Your landlord workspace remains locked until approval.");
@@ -347,9 +537,7 @@ async function routeUser(user, token) {
     return;
   }
   if (user.role === "platform_admin") {
-    clearStatus("Nova Super Admin", "Review landlord applications and manage platform access.");
-    try { await loadAdminApplications(token); } catch (error) { showMessage(error.message); }
-    addSignOut();
+    await loadSuperAdminPortal(token, user);
     return;
   }
   if (user.role === "regular_user") {
