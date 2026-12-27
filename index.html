@@ -22,6 +22,31 @@
       <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
       <button id="signInButton" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </form>
+    <div class="auth-switch"><span>New to Nova?</span> <button type="button" id="showRegister">Create an account</button></div>
+    <form id="registerForm" hidden>
+      <label for="registerName">Full name</label>
+      <input id="registerName" name="name" autocomplete="name" required>
+      <label for="registerEmail">Email address</label>
+      <input id="registerEmail" name="email" type="email" autocomplete="email" required>
+      <label for="registerPassword">Create password</label>
+      <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="accountType">I want to use Nova as</label>
+      <select id="accountType" required>
+        <option value="regular_user">Regular user — find available rentals</option>
+        <option value="landlord">Landlord — manage rental properties</option>
+      </select>
+      <div id="landlordFields" hidden>
+        <label for="registerPhone">Phone number for application review</label>
+        <input id="registerPhone" type="tel" autocomplete="tel" placeholder="+254 7XX XXX XXX">
+        <label for="registerLocation">Town / estate where properties are located</label>
+        <input id="registerLocation" type="text" placeholder="e.g. Njoro, Nakuru">
+        <label for="registerPortfolio">Brief property portfolio (optional)</label>
+        <input id="registerPortfolio" type="text" placeholder="e.g. 2 apartment blocks">
+      </div>
+      <button id="registerButton" type="submit">Create account <span aria-hidden="true">→</span></button>
+      <button type="button" class="auth-back" id="backToSignIn">Back to sign in</button>
+    </form>
+    <section id="accountStatus" class="account-status" hidden aria-live="polite"></section>
     <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
     <div class="auth-foot">Access is available to invited and approved account holders only.</div>
   </section>
