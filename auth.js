@@ -366,7 +366,7 @@ async function loadSuperAdminPortal(token, user) {
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
   }
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
-    button.addEventListener("click", () => showPage(button.dataset.adminPage));
+    button.onclick = () => showPage(button.dataset.adminPage);
   });
 
   function dateLabel(value) {
@@ -395,7 +395,7 @@ async function loadSuperAdminPortal(token, user) {
     const filtered = applications.filter(item => [item.full_name,item.email,item.location,item.phone].join(" ").toLowerCase().includes(query));
     navPending.textContent = String(applications.length);
     pendingMetric.textContent = String(applications.length);
-    queueCount.textContent = applications.length + (applications.length === 1 ? " pending" : " pending");
+    queueCount.textContent = applications.length + " pending";
     list.replaceChildren();
     overviewList.replaceChildren();
 
@@ -506,9 +506,9 @@ async function loadSuperAdminPortal(token, user) {
       refreshButtons.forEach(button => { if (button) { button.disabled = false; button.classList.remove("is-refreshing"); } });
     }
   }
-  refreshButtons.forEach(button => button?.addEventListener("click",refresh));
-  search?.addEventListener("input",render);
-  document.getElementById("adminSignOut").addEventListener("click",async () => {
+  refreshButtons.forEach(button => { if (button) button.onclick = refresh; });
+  if (search) search.oninput = render;
+  document.getElementById("adminSignOut").onclick = async () => {
     await auth.signOut();
     portal.hidden = true;
     document.body.classList.remove("admin-active");
