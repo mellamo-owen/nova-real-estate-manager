@@ -819,6 +819,14 @@ async function routeUser(user, token) {
       addSignOut();
       return;
     }
+    window.novaPortfolioToken = token;
+    try {
+      if (window.novaLoadPortfolio) await window.novaLoadPortfolio(token);
+    } catch (error) {
+      clearStatus("Portfolio data unavailable", error.message || "Nova could not load your saved properties and units.");
+      addSignOut();
+      return;
+    }
     const name = user.fullName || user.email || "Nova account";
     document.querySelectorAll(".workspace b, .user b").forEach((node) => node.textContent = name);
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
