@@ -10,6 +10,7 @@ const verificationCode = document.getElementById("verificationCode");
 const verifyButton = document.getElementById("verifyButton");
 const resendCodeButton = document.getElementById("resendCodeButton");
 const signInButton = document.getElementById("signInButton");
+const googleSignInButton = document.getElementById("googleSignInButton");
 const registerButton = document.getElementById("registerButton");
 const message = document.getElementById("authMessage");
 const accountStatus = document.getElementById("accountStatus");
@@ -358,11 +359,15 @@ async function routeUser(user, token) {
 async function validateSession() {
   const token = await getToken();
   if (!token) return false;
+  const googleFlow = sessionStorage.getItem("novaGoogleSignInPending") === "true";
   let response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 403) {
     const pending = sessionStorage.getItem("novaPendingRegistration");
     if (pending) {
       await registerProfile(token, JSON.parse(pending));
+      response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
+    } else if (googleFlow) {
+      await registerProfile(token, { accountType: "regular_user" });
       response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
     }
   }
@@ -373,12 +378,19 @@ async function validateSession() {
       return false;
     }
     if (result.code === "profile_not_provisioned") {
-      showMessage("Complete sign-up in the same browser session after verifying your email.");
+      showMessage("Complete sign-up before accessing your Nova account.");
       return false;
     }
     throw new Error(result.error || "We could not verify your Nova account.");
   }
+  if (googleFlow && result.user?.role !== "regular_user") {
+    await auth.signOut();
+    sessionStorage.removeItem("novaGoogleSignInPending");
+    showMessage("Google sign-in is available for regular-user accounts. Landlords and team members should use email and password.");
+    return false;
+  }
   await routeUser(result.user, token);
+  if (googleFlow) sessionStorage.removeItem("novaGoogleSignInPending");
   return true;
 }
 
@@ -510,7 +522,7 @@ signInForm.addEventListener("submit", async (event) => {
   signInButton.textContent = "Signing in…";
   showMessage("");
   try {
-    const result = await auth.signIn.email({ email, password });
+    const result = await auth.signIn.email({ email, password, rememberMe: false });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
     const accepted = await validateSession();
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
@@ -522,6 +534,28 @@ signInForm.addEventListener("submit", async (event) => {
   }
 });
 
+
+if (googleSignInButton) {
+  googleSignInButton.addEventListener("click", async () => {
+    googleSignInButton.disabled = true;
+    googleSignInButton.textContent = "Connecting to Google…";
+    showMessage("");
+    sessionStorage.setItem("novaGoogleSignInPending", "true");
+    try {
+      const result = await auth.signIn.social({
+        provider: "google",
+        callbackURL: window.location.origin + window.location.pathname
+      });
+      if (result?.error) throw new Error(result.error.message || "Google sign-in could not be started.");
+    } catch (error) {
+      sessionStorage.removeItem("novaGoogleSignInPending");
+      showMessage(error?.message || "Google sign-in is temporarily unavailable.");
+      googleSignInButton.disabled = false;
+      googleSignInButton.innerHTML = '<span class="google-mark" aria-hidden="true">G</span> Continue with Google';
+    }
+  });
+}
+
 document.body.classList.add("auth-locked");
 gate.hidden = false;
 if (sessionStorage.getItem("novaPendingEmail")) {
@@ -529,6 +563,17 @@ if (sessionStorage.getItem("novaPendingEmail")) {
   registerForm.hidden = true;
   verifyForm.hidden = false;
   showMessage("Continue by entering the verification code sent to your email.", true);
+} else if (sessionStorage.getItem("novaGoogleSignInPending") === "true") {
+  validateSession().then((accepted) => {
+    if (!accepted) sessionStorage.removeItem("novaGoogleSignInPending");
+  }).catch((error) => {
+    sessionStorage.removeItem("novaGoogleSignInPending");
+    showMessage(error?.message || "Google sign-in could not be completed.");
+  });
 } else {
-  validateSession().catch((error) => showMessage(error?.message || "Secure sign-in is temporarily unavailable."));
+  signInForm.hidden = false;
+  registerForm.hidden = true;
+  verifyForm.hidden = true;
+  document.querySelector(".auth-switch").hidden = false;
+  showMessage("");
 }
