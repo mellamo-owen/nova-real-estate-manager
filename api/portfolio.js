@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { requireUser, sendAuthError } from "./_lib/auth.js";
 
 function authConfig() {
   const base = process.env.NEON_AUTH_BASE_URL;
@@ -11,21 +11,13 @@ function authConfig() {
 }
 
 async function requireLandlord(req) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
-  if (!token) return null;
-  const config = authConfig();
-  const { payload } = await jwtVerify(token, config.jwks, { issuer: config.issuer });
-  const sql = neon(process.env.DATABASE_URL);
-  const users = await sql`SELECT id, role, is_active FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
-  if (!users.length || !users[0].is_active || users[0].role !== "landlord") return null;
-
-  const applications = await sql`SELECT status FROM landlord_applications WHERE user_id = ${users[0].id} ORDER BY created_at DESC LIMIT 1`;
+  const { sql, user } = await requireUser(req, ["landlord"]);
+  const applications = await sql`SELECT status FROM landlord_applications WHERE user_id = ${user.id} ORDER BY created_at DESC LIMIT 1`;
   if (applications[0]?.status !== "approved") return null;
-
   const subscriptions = await sql`
     SELECT s.trial_ends_at, s.paid_through,
       (SELECT COUNT(*) FROM units u JOIN properties p ON p.id=u.property_id WHERE p.landlord_id=s.landlord_id)::int AS unit_count
-    FROM landlord_subscriptions s WHERE s.landlord_id=${users[0].id} LIMIT 1
+    FROM landlord_subscriptions s WHERE s.landlord_id=${user.id} LIMIT 1
   `;
   const subscription = subscriptions[0];
   const now = Date.now();
@@ -34,8 +26,8 @@ async function requireLandlord(req) {
     (subscription.paid_through && new Date(subscription.paid_through).getTime() > now) ||
     Number(subscription.unit_count || 0) === 0
   );
-  if (!accessAllowed) return { sql, user: users[0], locked: true };
-  return { sql, user: users[0], locked: false };
+  if (!accessAllowed) return { sql, user, locked: true };
+  return { sql, user, locked: false };
 }
 
 export default async function handler(req, res) {
@@ -122,7 +114,7 @@ export default async function handler(req, res) {
 
     return res.status(400).json({ error: "Choose a supported portfolio record type." });
   } catch (error) {
-    if (error.code && String(error.code).startsWith("ERR_JWT")) return res.status(401).json({ error: "Invalid or expired session." });
+    if (sendAuthError(res, error)) return;
     if (error.code === "23505") return res.status(409).json({ error: "That unit number already exists for this property." });
     console.error("Portfolio request failed:", error.message);
     return res.status(500).json({ error: "Could not process the portfolio request." });
