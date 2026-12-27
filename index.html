@@ -49,8 +49,9 @@
     <form id="verifyForm" hidden>
       <h2>Verify your email</h2>
       <p>Enter the verification code sent to your email address.</p>
-      <label for="verificationCode">Email verification code</label>
-      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>
+      <label for="verificationCode">6-digit verification code</label>
+      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="• • • • • •" aria-describedby="verificationHint" required>
+      <small class="verification-hint" id="verificationHint">Check your inbox and enter the code exactly as received.</small>
       <button id="verifyButton" type="submit">Verify email</button>
       <button type="button" class="auth-back" id="resendCodeButton">Resend code</button>
       <button type="button" class="auth-back" id="verificationBackButton">Back to sign in</button>
@@ -59,14 +60,14 @@
     <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
     <div class="auth-foot">Create a free regular-user account to explore vacancies, or apply as a landlord for administrator approval.</div>
   </section>
-  <div class="auth-side"><div class="auth-side-copy"><span>PROPERTY OPERATIONS, SIMPLIFIED</span><h2>Your properties.<br>One clear workspace.</h2><p>Keep property records, rent activity and caretaker reporting organised with clear account permissions.</p></div><div class="auth-side-foot">NOVA REAL ESTATE MANAGER · KENYA</div></div>
+  <div class="auth-side"><div class="auth-side-copy"><span>PROPERTY OPERATIONS, SIMPLIFIED</span><h2>Every property.<br><em>One clear view.</em></h2><p>Bring rental records, tenant activity and caretaker updates together in one organised workspace.</p><div class="auth-feature-row"><span>Property records</span><span>Rent tracking</span><span>Team updates</span></div></div><div class="auth-side-foot">NOVA REAL ESTATE MANAGER · KENYA</div><div class="auth-photo-caption"><span class="auth-photo-dot"></span> A clearer way to manage property</div></div>
 </div>
 
 
 <section id="regularPortal" class="rental-portal" hidden>
   <header class="portal-header">
     <a class="portal-brand" href="#"><span class="portal-brand-mark">N</span><span><b>nova<span>.</span></b><small>HOMES & RENTALS</small></span></a>
-    <nav class="portal-nav" aria-label="Main navigation"><a href="#portalListings">Browse homes</a><a href="#portalHowItWorks">How it works</a><a href="#portalFooter">About Nova</a></nav>
+    <button class="portal-menu-toggle" id="portalMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button><nav class="portal-nav" aria-label="Main navigation"><a href="#portalListings">Browse homes</a><a href="#portalHowItWorks">How it works</a><a href="#portalFooter">About Nova</a></nav>
     <div class="portal-header-actions"><span class="portal-user-label" id="portalUserLabel"></span><button id="portalSignOut" class="portal-signout" type="button">Sign out</button></div>
   </header>
   <main class="portal-main">
