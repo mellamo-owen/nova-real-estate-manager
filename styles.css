@@ -653,3 +653,16 @@ body.auth-locked .layout,body.auth-locked #modal,body.auth-locked #toast{visibil
 .account-status button{margin-top:12px;padding:10px 14px;border:0;border-radius:8px;background:#10B981;color:#06271D;font-weight:800}
 .auth-card:has(#registerForm:not([hidden])) .auth-brand{margin-bottom:28px}
 @media(max-width:760px){#registerForm{max-height:62vh}}
+
+
+.portal-card{margin:14px 0;padding:16px;border:1px solid #344154;border-radius:11px;background:#0D1622}
+.portal-card h3{margin:0 0 8px;color:#F3F7FC;font:700 15px Manrope,sans-serif}
+.portal-card p{color:#B6C4D7;font-size:12px;line-height:1.6;margin:6px 0}
+.portal-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.portal-actions button,.enquiry-form button{padding:10px 13px;border:0;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+.portal-approve,.enquiry-form button{background:#10B981;color:#06271D}
+.portal-reject{background:#3A2025;color:#FFB8B8}
+.portal-search,.enquiry-form input,.enquiry-form textarea{width:100%;margin:8px 0;padding:11px 12px;border:1px solid #344154;border-radius:8px;background:#111A27;color:#F3F7FC;font:13px "DM Sans",sans-serif}
+.enquiry-form textarea{min-height:78px;resize:vertical}
+.enquiry-form{margin-top:12px;padding-top:10px;border-top:1px solid #344154}
+.portal-card button:disabled{opacity:.55;cursor:wait}
