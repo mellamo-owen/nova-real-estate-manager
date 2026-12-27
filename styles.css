@@ -1441,7 +1441,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 #verifyForm h2,#verifyForm>p{text-align:center}
 #verifyForm input{text-align:center;letter-spacing:5px;font-size:17px}
 .verification-hint{
-  color:#9CAD A5;
+  color:#9CAEA5;
   font-size:11px;
   line-height:1.5;
 }
