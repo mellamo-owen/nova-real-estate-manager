@@ -618,6 +618,127 @@ async function loadSuperAdminPortal(token, user) {
   await refresh();
 }
 
+
+async function loadLandlordSubscription(token) {
+  clearStatus("Your Nova subscription", "Your landlord workspace is protected by a subscription access check.");
+  const response = await fetch("/api/subscriptions", { headers: { Authorization: "Bearer " + token } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Your subscription status could not be checked.");
+  const sub = data.subscription;
+  if (sub.access_allowed) {
+    document.body.classList.remove("auth-locked");
+    gate.hidden = true;
+    return true;
+  }
+
+  const instructions = data.payment_instructions || {};
+  const panel = document.createElement("div");
+  panel.className = "landlord-payment-gate";
+  const amount = Number(sub.amount_due || 0);
+  const money = value => "KSh " + Number(value || 0).toLocaleString("en-KE");
+  const pending = sub.pending_payment;
+  const title = document.createElement("h3");
+  title.textContent = pending ? "Payment submitted for review" : "Activate your landlord workspace";
+  const copy = document.createElement("p");
+  copy.textContent = pending
+    ? "Your bank deposit details are awaiting Super Admin verification. Your landlord dashboard remains locked until approval."
+    : "Your 30-day free trial has ended. Make a manual bank deposit and submit the transaction details and screenshot below. Your dashboard unlocks after administrator approval.";
+  const summary = document.createElement("div");
+  summary.className = "landlord-payment-summary";
+  summary.innerHTML = '<span>Registered units</span><b>' + Number(sub.unit_count || 0) + '</b><span>Rate per unit / month</span><b>' + money(instructions.rate_per_unit_kes || 100) + '</b><span>Amount due</span><strong>' + money(amount) + '</strong>';
+  const bank = document.createElement("div");
+  bank.className = "landlord-bank-instructions";
+  const bankTitle = document.createElement("b");
+  bankTitle.textContent = "Bank deposit instructions";
+  const bankText = document.createElement("p");
+  bankText.textContent = "Bank: " + (instructions.bank || "Postbank") + " · Account name: " + (instructions.account_name || "") + " · Account number: " + (instructions.account_number || "");
+  const paybill = document.createElement("p");
+  paybill.textContent = instructions.paybill ? "PayBill: " + instructions.paybill : "Postbank PayBill: awaiting confirmed PayBill number.";
+  bank.append(bankTitle, bankText, paybill);
+  panel.append(title, copy, summary, bank);
+
+  if (pending) {
+    const ref = document.createElement("p");
+    ref.textContent = "Reference: " + pending.transaction_reference + " · Amount: " + money(pending.amount_kes) + " · Submitted: " + new Date(pending.created_at).toLocaleString("en-KE");
+    panel.append(ref);
+  } else {
+    const form = document.createElement("form");
+    form.className = "landlord-payment-form";
+    const fields = [
+      ["Deposit amount (KSh)", "number", "amountKes"],
+      ["Bank transaction / deposit reference", "text", "transactionReference"],
+      ["Deposit date", "date", "depositDate"]
+    ];
+    const inputs = {};
+    fields.forEach(([label,type,name]) => {
+      const wrap = document.createElement("label");
+      wrap.textContent = label;
+      const input = document.createElement("input");
+      input.type = type;
+      input.name = name;
+      input.required = true;
+      if (name === "amountKes") { input.min = "1"; input.step = "1"; input.value = String(amount); }
+      inputs[name] = input;
+      wrap.append(input);
+      form.append(wrap);
+    });
+    const proofLabel = document.createElement("label");
+    proofLabel.textContent = "Upload bank deposit screenshot (PNG, JPG or WebP; under 2 MB)";
+    const proofInput = document.createElement("input");
+    proofInput.type = "file";
+    proofInput.accept = "image/png,image/jpeg,image/webp";
+    proofInput.required = true;
+    proofLabel.append(proofInput);
+    form.append(proofLabel);
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "landlord-payment-submit";
+    submit.textContent = "Submit deposit for approval";
+    form.append(submit);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const file = proofInput.files?.[0];
+      if (!file || file.size > 2 * 1024 * 1024) {
+        showMessage("Choose a valid deposit screenshot smaller than 2 MB.");
+        return;
+      }
+      submit.disabled = true;
+      submit.textContent = "Submitting for review…";
+      try {
+        const proofDataUrl = await new Promise((resolve,reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Could not read the screenshot."));
+          reader.readAsDataURL(file);
+        });
+        const result = await fetch("/api/subscriptions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({
+            amountKes: Number(inputs.amountKes.value),
+            transactionReference: inputs.transactionReference.value.trim(),
+            depositDate: inputs.depositDate.value,
+            proofDataUrl
+          })
+        });
+        const body = await result.json().catch(() => ({}));
+        if (!result.ok) throw new Error(body.error || "Payment submission failed.");
+        await loadLandlordSubscription(token);
+      } catch (error) {
+        showMessage(error.message || "Payment submission failed.");
+        submit.disabled = false;
+        submit.textContent = "Submit deposit for approval";
+      }
+    });
+    panel.append(form);
+  }
+  accountStatus.append(panel);
+  addSignOut();
+  document.body.classList.add("auth-locked");
+  gate.hidden = false;
+  return false;
+}
+
 async function routeUser(user, token) {
   if (user.role === "landlord" && user.applicationStatus === "pending") {
     clearStatus("Application received", "Your landlord application is pending review. Nova's platform administrator will review your details and contact you using the phone number you submitted. The target review time is within 24 hours. Your landlord workspace remains locked until approval.");
@@ -639,8 +760,14 @@ async function routeUser(user, token) {
     return;
   }
   if (user.role === "landlord" && user.applicationStatus === "approved") {
-    document.body.classList.remove("auth-locked");
-    gate.hidden = true;
+    try {
+      const canEnter = await loadLandlordSubscription(token);
+      if (!canEnter) return;
+    } catch (error) {
+      clearStatus("Subscription verification required", error.message || "Nova could not verify your subscription. Your landlord workspace remains locked for safety.");
+      addSignOut();
+      return;
+    }
     const name = user.fullName || user.email || "Nova account";
     document.querySelectorAll(".workspace b, .user b").forEach((node) => node.textContent = name);
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
