@@ -1,9 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { requireUser, optionalUser, sendAuthError } from "./_lib/auth.js";
-
-async function getUser(req) {
-  return requireUser(req);
-}
+import { optionalUser, sendAuthError } from "./_lib/auth.js";
 
 export default async function handler(req, res) {
   if (!["GET", "POST", "PATCH"].includes(req.method)) {
@@ -13,7 +9,6 @@ export default async function handler(req, res) {
   if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured" });
   try {
     const access = await optionalUser(req);
-    if (req.headers.authorization && !access) return res.status(401).json({ error: "Sign in again to continue." });
     if (req.method === "GET") {
       if (access?.user.role === "platform_admin") {
         const offers = await access.sql`SELECT id,title,details,coupon_code,reward_text,starts_at,expires_at,is_active,created_at FROM referral_offers ORDER BY created_at DESC`;
