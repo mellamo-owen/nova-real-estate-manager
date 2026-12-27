@@ -1,4 +1,3 @@
-import { neon } from "@neondatabase/serverless";
 import { requireUser, sendAuthError } from "../lib/auth.js";
 
 export default async function handler(req, res) {
@@ -6,6 +5,8 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
   try {
     const { sql, user } = await requireUser(req, ["caretaker"]);
     const enquiries = await sql`
