@@ -109,10 +109,22 @@ document.addEventListener("DOMContentLoaded", () => {
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form).entries());
+      const submitButton = form.querySelector('button[type="submit"]');
+      const originalButtonText = submitButton ? submitButton.innerHTML : "";
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.classList.add("is-loading");
+        submitButton.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Saving…';
+      }
       try {
         await onSave(data);
         closeModal();
       } catch (error) {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.classList.remove("is-loading");
+          submitButton.innerHTML = originalButtonText;
+        }
         toast(error.message || "Could not save this record.");
       }
     });
