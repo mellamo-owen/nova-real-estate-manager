@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function propertyCard(property) {
     const occupancy = property.units ? Math.round(property.occupied / property.units * 100) : 0;
-    return '<article class="property-card"><div class="property-card-top"><span class="building-icon ' + safe(property.tone) + '">⌂</span><span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div></article>';
+    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + property.image + '" alt="' + safe(property.name) + ' property photo">' : '') + '<span class="building-icon ' + safe(property.tone) + '">⌂</span><span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div></article>';
   }
 
   function unitRow(unit) {
@@ -99,18 +99,34 @@ document.addEventListener("DOMContentLoaded", () => {
       const required = field.required === false ? "" : "required";
       const control = field.options
         ? '<select id="' + safe(field.name) + '" name="' + safe(field.name) + '" ' + required + '>' + field.options.map((option) => '<option value="' + safe(option) + '">' + safe(option) + '</option>').join("") + '</select>'
-        : '<input id="' + safe(field.name) + '" name="' + safe(field.name) + '" type="' + safe(field.type || "text") + '" placeholder="' + safe(field.placeholder || "") + '" ' + (field.min ? 'min="' + field.min + '"' : "") + ' ' + required + '>';
+        : '<input id="' + safe(field.name) + '" name="' + safe(field.name) + '" type="' + safe(field.type || "text") + '" placeholder="' + safe(field.placeholder || "") + '" ' + (field.type === "file" ? 'accept="' + safe(field.accept || "") + '"' : (field.min ? 'min="' + field.min + '"' : "")) + ' ' + required + '>' + (field.type === "file" ? '<small class="field-hint">' + safe(field.hint || "Optional. You can add this later.") + '</small>' : '');
       return '<div class="form-field"><label for="' + safe(field.name) + '">' + safe(field.label) + '</label>' + control + '</div>';
     }).join("") + '<div class="form-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Save record</button></div></form>';
     modal.classList.add("open");
     $("cancelModal").addEventListener("click", closeModal);
-    $("recordForm").addEventListener("submit", (event) => {
+    $("recordForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form).entries());
-      onSave(data);
-      closeModal();
+      try {
+        await onSave(data);
+        closeModal();
+      } catch (error) {
+        toast(error.message || "Could not save this record.");
+      }
+    });
+  }
+
+  function readPropertyPhoto(file) {
+    if (!file || !file.size) return Promise.resolve("");
+    if (!file.type.startsWith("image/")) return Promise.reject(new Error("Please choose an image file."));
+    if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error("Please choose an image smaller than 5 MB."));
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("The selected photo could not be read. Please try another image."));
+      reader.readAsDataURL(file);
     });
   }
 
@@ -119,11 +135,13 @@ document.addEventListener("DOMContentLoaded", () => {
       {name:"name",label:"Property name",placeholder:"e.g. Greenview Apartments"},
       {name:"location",label:"Location",placeholder:"Town, estate or road"},
       {name:"units",label:"Number of units",type:"number",min:1},
-      {name:"caretaker",label:"Caretaker",placeholder:"Caretaker name",required:false}
-    ],(data) => {
-      state.properties.push({name:data.name.trim(),location:data.location.trim(),units:Number(data.units),occupied:0,caretaker:data.caretaker.trim() || "Unassigned",tone:"blue"});
+      {name:"caretaker",label:"Caretaker",placeholder:"Caretaker name",required:false},
+      {name:"photo",label:"Property photo (optional)",type:"file",accept:"image/*",required:false,hint:"Choose a JPG, PNG or other image from your device. Maximum 5 MB. You can skip this."}
+    ],async (data) => {
+      const image = await readPropertyPhoto(data.photo);
+      state.properties.push({name:data.name.trim(),location:data.location.trim(),units:Number(data.units),occupied:0,caretaker:data.caretaker.trim() || "Unassigned",tone:"blue",image});
       render();
-      toast("Property added to this demo.");
+      toast(image ? "Property and photo added to this demo." : "Property added to this demo.");
     });
   }
 
