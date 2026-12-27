@@ -54,7 +54,7 @@ export default async function handler(req,res) {
                  COALESCE(x.property_count,0)::int AS property_count,
                  COALESCE(x.unit_count,0)::int AS unit_count,
                  COALESCE(x.unit_count,0)*100 AS amount_due,
-                 s.status AS subscription_status,s.trial_starts_at,s.trial_ends_at,s.paid_through,
+                 CASE WHEN s.paid_through>now() THEN 'active' WHEN s.trial_ends_at>now() THEN 'trialing' ELSE 'payment_required' END AS subscription_status,s.trial_starts_at,s.trial_ends_at,s.paid_through,
                  (SELECT COUNT(*) FROM subscription_payment_submissions ps WHERE ps.landlord_id=au.id AND ps.status='pending')::int AS pending_submissions
           FROM app_users au
           LEFT JOIN landlord_applications la ON la.user_id=au.id AND la.status='approved'
