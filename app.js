@@ -246,5 +246,29 @@ document.addEventListener("DOMContentLoaded", () => {
   $("modal")?.addEventListener("click",(event) => { if (event.target === $("modal")) closeModal(); });
   $("notifyBtn")?.addEventListener("click",() => toast("You have 2 remittances and 1 move-out request to review."));
 
+  const themeToggle = $("themeToggle");
+  function applyTheme(theme) {
+    const dark = theme === "dark";
+    document.body.dataset.theme = dark ? "dark" : "light";
+    if (themeToggle) {
+      themeToggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      themeToggle.setAttribute("title", dark ? "Switch to light theme" : "Switch to dark theme");
+      const icon = themeToggle.querySelector(".theme-icon");
+      const label = themeToggle.querySelector(".theme-text");
+      if (icon) icon.textContent = dark ? "☀" : "☾";
+      if (label) label.textContent = dark ? "Light mode" : "Dark mode";
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", dark ? "#111827" : "#DDE3EC");
+  }
+  let savedTheme = "light";
+  try { savedTheme = localStorage.getItem("nova-theme") || "light"; } catch (error) {}
+  applyTheme(savedTheme);
+  themeToggle?.addEventListener("click", () => {
+    const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+    try { localStorage.setItem("nova-theme", nextTheme); } catch (error) {}
+  });
+
   render();
 });
