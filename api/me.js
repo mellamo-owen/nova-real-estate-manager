@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       LIMIT 1
     `;
 
-    if (!rows.length && adminEmail && email === adminEmail) {
+    if (adminEmail && email === adminEmail) {
       rows = await sql`
         INSERT INTO app_users (auth_subject, full_name, email, role, is_active)
         VALUES (${payload.sub}, ${authUser.name || "Nova Super Admin"}, ${email}, 'platform_admin', true)
