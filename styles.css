@@ -1993,3 +1993,69 @@ td small{font-size:12px}
  .admin-footer{flex-direction:column;text-align:center;align-items:center}
 }
 @media(prefers-reduced-motion:reduce){.admin-page.active,.admin-application-card,.admin-nav-item{animation:none;transition:none}}
+
+
+/* Super Admin enhancements: theme switch, vibrant workspace and landlord billing */
+.admin-theme-toggle{display:inline-flex;align-items:center;gap:8px;min-height:39px;padding:0 12px;border:1px solid #dce4e9;border-radius:10px;background:#f7f9fc;color:#26384d;font-size:11px;font-weight:800;transition:transform .18s,background .18s,border-color .18s}
+.admin-theme-toggle:hover{transform:translateY(-2px);border-color:#10b981;background:#eafaf3}
+.admin-theme-icon{font-size:16px;color:#1E3A9E}
+.admin-billing-banner{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:5px 0 15px;padding:20px 22px;border:1px solid #b8efda;border-radius:16px;background:linear-gradient(110deg,#eafff5,#eef2ff);box-shadow:0 12px 28px #10b98112}
+.admin-billing-banner>div{display:flex;align-items:center;gap:12px}
+.admin-billing-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:14px;background:#10b981;color:#05281d;font-size:14px;font-weight:900;box-shadow:0 8px 20px #10b98130}
+.admin-billing-banner b,.admin-billing-banner small{display:block}
+.admin-billing-banner b{color:#142d25;font-size:14px}.admin-billing-banner small{margin-top:4px;color:#58766b;font-size:11px}
+.admin-billing-banner>strong{color:#087b58;font:900 23px Manrope;white-space:nowrap}
+.admin-billing-banner>strong small{display:inline;color:#668277;font:700 10px "DM Sans",sans-serif}
+.admin-billing-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.admin-billing-summary article{padding:16px;border:1px solid var(--ad-line);border-radius:13px;background:var(--ad-card);box-shadow:0 5px 18px #10233f08}
+.admin-billing-summary span,.admin-billing-summary b{display:block}.admin-billing-summary span{color:var(--ad-muted);font-size:10px;font-weight:700}.admin-billing-summary b{margin-top:8px;color:var(--ad-heading);font:850 22px Manrope;overflow-wrap:anywhere}
+.admin-landlord-list{display:grid;gap:12px}
+.admin-landlord-card{padding:17px;border:1px solid var(--ad-line);border-radius:14px;background:var(--ad-card);transition:transform .2s,border-color .2s,box-shadow .2s}
+.admin-landlord-card:hover{transform:translateY(-2px);border-color:#10b98170;box-shadow:0 12px 30px #10233f12}
+.admin-landlord-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-landlord-state{padding:6px 9px;border-radius:30px;background:#e7f9f0;color:#087b58;font-size:9px;font-weight:850;white-space:nowrap}
+.admin-landlord-details{background:var(--ad-soft)}
+.admin-landlord-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:var(--ad-muted);font-size:11px}
+.admin-invoice-button{min-height:38px;padding:0 13px;border:0;border-radius:10px;background:linear-gradient(110deg,#10b981,#1E3A9E);color:white;font-size:10px;font-weight:850;box-shadow:0 7px 18px #1E3A9E20}
+.admin-invoice-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.admin-billing-note{margin:12px 2px;color:var(--ad-muted);font-size:10px;line-height:1.7}
+.admin-portal{--ad-canvas:#f4f6fa;--ad-card:#fff;--ad-heading:#172235;--ad-muted:#8490a0;--ad-line:#e4e9ef;--ad-soft:#f7f9fb;color:var(--ad-heading);transition:background .25s,color .25s}
+.admin-portal .admin-main{background:var(--ad-canvas)}
+.admin-portal .admin-topbar{background:color-mix(in srgb,var(--ad-card) 92%,transparent);border-color:var(--ad-line)}
+.admin-portal .admin-breadcrumb b,.admin-portal .admin-welcome h1,.admin-portal .admin-page-heading h1,.admin-portal .admin-section-title h2,.admin-portal .admin-panel-head h3,.admin-portal .admin-coming-panel h2{color:var(--ad-heading)}
+.admin-portal .admin-welcome p,.admin-portal .admin-page-heading p,.admin-portal .admin-section-title p{color:var(--ad-muted)}
+.admin-portal .admin-kpi,.admin-portal .admin-panel,.admin-portal .admin-coming-panel,.admin-portal .admin-billing-summary article{background:var(--ad-card);border-color:var(--ad-line)}
+.admin-portal .admin-kpi>strong,.admin-portal .admin-mini-row b,.admin-portal .admin-quick-link b{color:var(--ad-heading)}
+.admin-portal .admin-kpi-top,.admin-portal .admin-kpi>small,.admin-portal .admin-kpi-foot,.admin-portal .admin-panel-head p,.admin-portal .admin-mini-row small,.admin-portal .admin-quick-link small,.admin-portal .admin-coming-panel p{color:var(--ad-muted)}
+.admin-portal .admin-applicant-details{background:var(--ad-soft)}
+.admin-portal .admin-application-card{background:var(--ad-card);border-color:var(--ad-line)}
+.admin-portal .admin-applicant-identity h4,.admin-portal .admin-applicant-details b{color:var(--ad-heading)}
+.admin-portal .admin-search{background:var(--ad-soft);border-color:var(--ad-line)}
+.admin-portal .admin-search input{color:var(--ad-heading)}
+.admin-portal .admin-date-chip,.admin-portal .admin-refresh,.admin-portal .admin-signout,.admin-portal .admin-outline-button{background:var(--ad-card);border-color:var(--ad-line);color:var(--ad-heading)}
+.admin-portal .admin-footer{border-color:var(--ad-line);color:var(--ad-muted)}
+.admin-portal .admin-queue-summary{background:var(--ad-soft);border-color:var(--ad-line)}
+.admin-portal .admin-empty-state{background:var(--ad-soft);border-color:var(--ad-line);color:var(--ad-muted)}
+.admin-portal[data-theme="dark"]{--ad-canvas:#080f12;--ad-card:#111c20;--ad-heading:#edf8f3;--ad-muted:#9aaca8;--ad-line:#263b3a;--ad-soft:#172528}
+.admin-portal[data-theme="dark"] .admin-topbar{background:#101a1deF}
+.admin-portal[data-theme="dark"] .admin-breadcrumb{color:#9aaca8}
+.admin-portal[data-theme="dark"] .admin-breadcrumb b,.admin-portal[data-theme="dark"] .admin-welcome h1,.admin-portal[data-theme="dark"] .admin-page-heading h1{color:#f1faf6}
+.admin-portal[data-theme="dark"] .admin-welcome h1 span{color:#6be0b5}
+.admin-portal[data-theme="dark"] .admin-date-chip,.admin-portal[data-theme="dark"] .admin-refresh,.admin-portal[data-theme="dark"] .admin-signout,.admin-portal[data-theme="dark"] .admin-outline-button,.admin-portal[data-theme="dark"] .admin-theme-toggle{background:#172528;border-color:#304441;color:#e4f1eb}
+.admin-portal[data-theme="dark"] .admin-theme-toggle:hover{background:#1d3932;border-color:#10b981}
+.admin-portal[data-theme="dark"] .admin-theme-icon{color:#75e3ba}
+.admin-portal[data-theme="dark"] .admin-kpi-primary{background:linear-gradient(145deg,#14242a,#17223b);border-color:#294d50}
+.admin-portal[data-theme="dark"] .admin-queue-summary{background:linear-gradient(100deg,#14242a,#19233b);border-color:#2b4549}
+.admin-portal[data-theme="dark"] .admin-queue-summary b{color:#edf8f3}
+.admin-portal[data-theme="dark"] .admin-applicant-details{background:#172528}
+.admin-portal[data-theme="dark"] .admin-applicant-identity h4,.admin-portal[data-theme="dark"] .admin-applicant-details b,.admin-portal[data-theme="dark"] .admin-mini-row b,.admin-portal[data-theme="dark"] .admin-quick-link b{color:#e6f2ed}
+.admin-portal[data-theme="dark"] .admin-search{background:#172528;border-color:#304441}
+.admin-portal[data-theme="dark"] .admin-search input{color:#edf8f3}
+.admin-portal[data-theme="dark"] .admin-search input::placeholder{color:#829893}
+.admin-portal[data-theme="dark"] .admin-landlord-state{background:#123a2d;color:#7be2b8}
+.admin-portal[data-theme="dark"] .admin-billing-banner{background:linear-gradient(110deg,#12352b,#172546);border-color:#245a49}
+.admin-portal[data-theme="dark"] .admin-billing-banner b{color:#e9fff5}
+.admin-portal[data-theme="dark"] .admin-billing-banner small,.admin-portal[data-theme="dark"] .admin-billing-banner>strong small{color:#a1c5b6}
+.admin-portal[data-theme="dark"] .admin-billing-banner>strong{color:#7be2b8}
+.admin-portal[data-theme="dark"] .admin-application-card:hover,.admin-portal[data-theme="dark"] .admin-landlord-card:hover{box-shadow:0 12px 30px #0005}
+@media(max-width:620px){.admin-theme-toggle{min-height:36px;padding:0 9px;font-size:9px}.admin-theme-text{display:none}.admin-billing-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-billing-banner{align-items:flex-start;flex-direction:column;padding:16px}.admin-landlord-foot{align-items:flex-start;flex-direction:column}.admin-invoice-button{width:100%}}
