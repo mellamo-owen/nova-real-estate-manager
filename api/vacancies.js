@@ -11,19 +11,36 @@ export default async function handler(req, res) {
     const q = String(req.query?.q || "").trim().slice(0, 120);
     const rows = await sql`
       SELECT vl.id, vl.headline, vl.description, vl.monthly_rent, vl.bedrooms,
-             p.name AS property_name, p.address, p.county, u.unit_number
+             p.name AS property_name, p.address, p.county, u.unit_number,
+             CASE WHEN lower(u.status::text) = 'vacant' THEN 'available_now'
+                  ELSE 'available_soon' END AS availability_status,
+             CASE WHEN lower(u.status::text) = 'vacant' THEN NULL
+                  ELSE moveout.requested_move_out_date END AS expected_available_date
       FROM vacancy_listings vl
       JOIN properties p ON p.id = vl.property_id
       JOIN units u ON u.id = vl.unit_id
+      LEFT JOIN LATERAL (
+        SELECT mor.requested_move_out_date, mor.status
+        FROM tenancies t
+        JOIN move_out_requests mor ON mor.tenancy_id = t.id
+        WHERE t.unit_id = u.id
+          AND lower(mor.status::text) IN ('requested', 'inspection_pending', 'under_review')
+        ORDER BY mor.created_at DESC
+        LIMIT 1
+      ) moveout ON true
       WHERE vl.published = true
-        AND lower(u.status::text) = 'vacant'
+        AND (
+          lower(u.status::text) = 'vacant'
+          OR (lower(u.status::text) = 'occupied' AND moveout.status IS NOT NULL)
+        )
         AND (
           ${q} = ''
           OR p.name ILIKE ${'%' + q + '%'}
           OR p.address ILIKE ${'%' + q + '%'}
           OR COALESCE(p.county, '') ILIKE ${'%' + q + '%'}
         )
-      ORDER BY vl.created_at DESC
+      ORDER BY CASE WHEN lower(u.status::text) = 'vacant' THEN 0 ELSE 1 END,
+               vl.created_at DESC
       LIMIT 100
     `;
     return res.status(200).json({ vacancies: rows });
