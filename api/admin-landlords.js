@@ -1,13 +1,4 @@
-import { neon } from "@neondatabase/serverless";
 import { requireUser, sendAuthError } from "./_lib/auth.js";
-
-function getAuth() {
-  const base = process.env.NEON_AUTH_BASE_URL;
-  if (!base) throw new Error("Authentication is not configured");
-  return { issuer: new URL(base).origin, jwks: createRemoteJWKSet(new URL(base.replace(/\/$/, "") + "/.well-known/jwks.json")) };
-}
-
-
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
