@@ -17,7 +17,7 @@
     <p class="auth-intro">Sign in with the email address assigned to your Nova account.</p>
     <form id="signInForm">
       <label for="authEmail">Email address</label>
-      <input id="authEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+      <input id="authEmail" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
       <label for="authPassword">Password</label>
       <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
       <button id="signInButton" type="submit">Sign in <span aria-hidden="true">→</span></button>
@@ -30,11 +30,11 @@
     <div class="auth-switch"><span>New to Nova?</span> <button type="button" id="showRegister">Create an account</button></div>
     <form id="registerForm" hidden>
       <label for="registerName">Full name</label>
-      <input id="registerName" name="name" autocomplete="name" required>
+      <input id="registerName" name="name" autocomplete="name" placeholder="Your full name" required>
       <label for="registerEmail">Email address</label>
-      <input id="registerEmail" name="email" type="email" autocomplete="email" required>
+      <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
       <label for="registerPassword">Create password</label>
-      <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Create a secure password" required>
       <label for="accountType">I want to use Nova as</label>
       <select id="accountType" required>
         <option value="regular_user">Regular user — find available rentals</option>
@@ -55,7 +55,7 @@
       <h2>Verify your email</h2>
       <p>Enter the verification code sent to your email address.</p>
       <label for="verificationCode">6-digit verification code</label>
-      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="• • • • • •" aria-describedby="verificationHint" required>
+      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Enter your 6-digit code" aria-describedby="verificationHint" required>
       <small class="verification-hint" id="verificationHint">Check your inbox and enter the code exactly as received.</small>
       <button id="verifyButton" type="submit">Verify email</button>
       <button type="button" class="auth-back" id="resendCodeButton">Resend code</button>
