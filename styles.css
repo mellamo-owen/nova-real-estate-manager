@@ -2633,3 +2633,10 @@ body.portal-active #regularPortal{
 .caretaker-inspection-form textarea{width:100%;min-height:78px;resize:vertical;border:1px solid #dce5df;border-radius:8px;padding:10px;font:inherit;font-size:11px}
 .caretaker-key-check{display:flex;align-items:center;gap:8px;font-size:11px;color:#52665c}
 .caretaker-key-check input{width:auto}
+
+.moveout-list{display:grid;gap:12px}
+.moveout-card{background:var(--panel,#fff);border:1px solid var(--line,#e3e9e5);border-radius:14px;padding:18px}
+.moveout-card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.moveout-card-top b,.moveout-card-top small{display:block}.moveout-card-top b{font-size:13px}.moveout-card-top small{font-size:10px;color:var(--muted,#7b8981);margin-top:5px}
+.moveout-card p{font-size:11px;line-height:1.55;color:var(--muted,#718078);margin:10px 0 0}
+.moveout-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
