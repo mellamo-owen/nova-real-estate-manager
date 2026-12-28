@@ -130,6 +130,34 @@
       <div id="caretakerTenantList" class="caretaker-tenant-list"></div>
       <div id="caretakerTenantInvitations" class="caretaker-tenant-list"></div>
     </section>
+    <section class="caretaker-section">
+      <div class="caretaker-section-heading"><div><h2>Rent collection & remittance</h2><p>Record what a tenant pays, then report the collected payments to the landlord.</p></div></div>
+      <div class="caretaker-finance-grid">
+        <form id="caretakerRentForm" class="caretaker-tenant-form caretaker-finance-form">
+          <h3>Record tenant payment</h3>
+          <label>Tenant / tenancy<select id="caretakerRentTenancy" required></select></label>
+          <label>Rent month<input id="caretakerRentMonth" type="month" required></label>
+          <label>Amount received (KSh)<input id="caretakerRentAmount" type="number" min="1" step="1" required></label>
+          <label>Payment method<select id="caretakerRentMethod" required><option value="mpesa">M-Pesa</option><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="other">Other</option></select></label>
+          <label>Date received<input id="caretakerRentDate" type="date" required></label>
+          <label>Payment reference (optional)<input id="caretakerRentReference" maxlength="120"></label>
+          <div class="caretaker-tenant-form-actions"><button type="submit">Save payment record</button></div>
+        </form>
+        <form id="caretakerRemittanceForm" class="caretaker-tenant-form caretaker-finance-form">
+          <h3>Report money to landlord</h3>
+          <label>Property<select id="caretakerRemitProperty" required></select></label>
+          <label>Period from<input id="caretakerRemitStart" type="date" required></label>
+          <label>Period to<input id="caretakerRemitEnd" type="date" required></label>
+          <label>Notes (optional)<input id="caretakerRemitNotes" maxlength="1000"></label>
+          <div id="caretakerRemitPayments" class="caretaker-remit-picks"></div>
+          <div class="caretaker-tenant-form-actions"><button type="submit">Submit remittance report</button></div>
+        </form>
+      </div>
+      <div class="caretaker-finance-register">
+        <h3>Recorded rent payments</h3><div id="caretakerRentPaymentRows" class="caretaker-tenant-list"></div>
+        <h3>Remittance reports</h3><div id="caretakerRemittanceRows" class="caretaker-tenant-list"></div>
+      </div>
+    </section>
     <footer class="caretaker-footer">Nova Real Estate Manager · Keep property records accurate and up to date.</footer>
   </main>
 </section>
