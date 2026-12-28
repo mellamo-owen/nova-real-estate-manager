@@ -103,12 +103,21 @@ export default async function handler(req, res) {
 
     const assignmentId = String(req.body?.assignmentId || "");
     if (assignmentId) {
+      if (!/^[0-9a-f-]{36}$/i.test(assignmentId)) return res.status(400).json({ error: "A valid assignment ID is required." });
       const deactivated = await sql`
-        UPDATE property_caretakers pc SET active=false
-        FROM properties p
-        WHERE pc.id=${assignmentId}::uuid AND pc.property_id=p.id
-          AND p.landlord_id=${user.id} AND pc.active=true
-        RETURNING pc.id
+        WITH changed AS (
+          UPDATE property_caretakers pc SET active=false
+          FROM properties p
+          WHERE pc.id=${assignmentId}::uuid AND pc.property_id=p.id
+            AND p.landlord_id=${user.id} AND pc.active=true
+          RETURNING pc.id
+        ),
+        audit AS (
+          INSERT INTO audit_events(actor_id,entity_type,entity_id,action,details)
+          SELECT ${user.id},'caretaker_assignment',changed.id,'caretaker_access_removed','{}'::jsonb
+          FROM changed RETURNING id
+        )
+        SELECT id FROM changed
       `;
       if (!deactivated.length) return res.status(404).json({ error: "Active caretaker assignment not found." });
       return res.status(200).json({ deactivated: true });
