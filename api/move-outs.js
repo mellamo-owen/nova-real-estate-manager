@@ -42,7 +42,7 @@ export default async function handler(req,res) {
             ORDER BY mi.inspection_date DESC LIMIT 1
           ) inspection ON true
           WHERE pc.caretaker_id=${user.id} AND pc.active=true
-            AND mr.status IN ('requested','inspection_pending')
+            AND (mr.status IN ('requested','inspection_pending') OR (mr.status='under_review' AND inspection.keys_returned=false))
           ORDER BY mr.created_at DESC
         `;
         return res.status(200).json({requests});
@@ -109,7 +109,7 @@ export default async function handler(req,res) {
           SELECT mr.id FROM move_out_requests mr
           JOIN tenancies t ON t.id=mr.tenancy_id JOIN units u ON u.id=t.unit_id
           JOIN property_caretakers pc ON pc.property_id=u.property_id
-          WHERE mr.id=${requestId}::uuid AND mr.status IN ('requested','inspection_pending')
+          WHERE mr.id=${requestId}::uuid AND (mr.status IN ('requested','inspection_pending') OR (mr.status='under_review' AND EXISTS (SELECT 1 FROM move_out_inspections latest WHERE latest.move_out_request_id=mr.id ORDER BY latest.inspection_date DESC LIMIT 1 AND latest.keys_returned=false)))
             AND pc.caretaker_id=${user.id} AND pc.active=true
           FOR UPDATE
         ),
