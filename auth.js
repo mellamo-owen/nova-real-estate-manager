@@ -1598,10 +1598,10 @@ sendResetCodeButton?.addEventListener("click", async () => {
 resetPasswordForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = document.getElementById("resetEmail").value.trim();
-  const otp = document.getElementById("resetCode").value.replace(/\\D/g, "").slice(0, 6);
+  const otp = document.getElementById("resetCode").value.replace(/\D/g, "").slice(0, 6);
   const password = document.getElementById("newPassword").value;
   document.getElementById("resetCode").value = otp;
-  if (!/^\\d{6}$/.test(otp)) { showMessage("Enter the 6-digit reset code from your email."); return; }
+  if (!/^\d{6}$/.test(otp)) { showMessage("Enter the 6-digit reset code from your email."); return; }
   if (password.length < 8) { showMessage("Your new password must be at least 8 characters."); return; }
   resetPasswordButton.disabled = true;
   try {
