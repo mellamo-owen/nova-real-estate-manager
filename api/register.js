@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { profilePhotoKeyBelongsToSubject, verifyProfilePhoto } from "../lib/storage.js";
 import { requireIdentity, sendAuthError } from "../lib/auth.js";
 
 export default async function handler(req, res) {
@@ -12,6 +13,12 @@ export default async function handler(req, res) {
     const existing = await sql`SELECT id, role FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
     const email = String(authUser.email || "").trim().toLowerCase();
     const invitationToken = String(body.invitationToken || "").trim();
+    const profilePhotoKey = String(body.profilePhotoKey || "").trim();
+    const profilePhotoType = String(body.profilePhotoType || "").trim().toLowerCase();
+    if (profilePhotoKey) {
+      if (!profilePhotoKeyBelongsToSubject(profilePhotoKey, payload.sub)) return res.status(400).json({ error: "The profile photo upload is not valid for this account." });
+      await verifyProfilePhoto(profilePhotoKey, profilePhotoType);
+    }
 
     if (invitationToken) {
       const tokenHash = createHash("sha256").update(invitationToken).digest("hex");
@@ -29,8 +36,8 @@ export default async function handler(req, res) {
           FOR UPDATE
         ),
         provisioned AS (
-          INSERT INTO app_users(auth_subject,full_name,email,phone,role,is_active)
-          SELECT ${payload.sub},${fullName},${email},${phone || null},'caretaker'::account_role,true
+          INSERT INTO app_users(auth_subject,full_name,email,phone,role,is_active,profile_photo_key)
+          SELECT ${payload.sub},${fullName},${email},${phone || null},'caretaker'::account_role,true,${profilePhotoKey || null}
           FROM valid_invite
           ON CONFLICT (auth_subject) DO UPDATE
             SET full_name=EXCLUDED.full_name,
@@ -85,7 +92,7 @@ export default async function handler(req, res) {
     if (accountType === "landlord" && !/^\+?[0-9\s()-]{9,18}$/.test(phone)) {
       return res.status(400).json({ error: "Enter a valid phone number for landlord verification." });
     }
-    if (accountType === "landlord" && !location) {
+    if (accountType === "landlord" && !profilePhotoKey) return res.status(400).json({ error: "Upload a profile photo to complete landlord registration." });\n    if (accountType === "landlord" && !location) {
       return res.status(400).json({ error: "Enter the town or estate where your properties are located." });
     }
 
