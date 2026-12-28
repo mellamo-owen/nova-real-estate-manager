@@ -892,6 +892,13 @@ body.portal-active #regularPortal{display:block!important;min-height:100vh;width
 .auth-card input::placeholder{color:#667b70!important;opacity:1}
 #verifyForm #verificationCode{background:#f8fbf9!important;color:#102a20!important;border:2px solid #10B981!important}
 #verifyForm #verificationCode::placeholder{color:#71867b!important;opacity:1}
+.auth-text-button,.auth-secondary-button{display:block;width:100%;min-height:38px;margin-top:9px;border:1px solid rgba(16,185,129,.3);border-radius:9px;background:rgba(16,185,129,.1);color:#8ce6c1;font-size:12px;font-weight:750}
+.auth-text-button{border:0;background:transparent;text-align:right;color:#8ce6c1}
+#resetPasswordForm{display:grid;gap:10px}
+#resetPasswordForm[hidden]{display:none!important}
+#resetPasswordForm h2{margin:0 0 2px}
+#resetPasswordForm>p{margin:0 0 8px}
+#resetPasswordForm .auth-back{min-height:38px;background:transparent;box-shadow:none;color:#d2e0da}
 .property-photo{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .property-card-top:has(.property-photo) .building-icon{display:none!important}
 .landlord-signout{white-space:nowrap}
