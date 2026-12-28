@@ -18,14 +18,18 @@ const accountStatus = document.getElementById("accountStatus");
 const accountType = document.getElementById("accountType");
 const caretakerInviteToken = new URLSearchParams(window.location.search).get("caretakerInvite") || "";
 const caretakerInviteEmail = new URLSearchParams(window.location.search).get("caretakerEmail") || "";
-if (caretakerInviteToken) {
-  const caretakerOption = accountType.querySelector('option[value="caretaker"]');
-  if (caretakerOption) caretakerOption.hidden = false;
-  accountType.value = "caretaker";
+const tenantInviteToken = new URLSearchParams(window.location.search).get("tenantInvite") || "";
+const tenantInviteEmail = new URLSearchParams(window.location.search).get("tenantEmail") || "";
+if (caretakerInviteToken || tenantInviteToken) {
+  const invitedType = caretakerInviteToken ? "caretaker" : "tenant";
+  const invitedOption = accountType.querySelector('option[value="' + invitedType + '"]');
+  if (invitedOption) invitedOption.hidden = false;
+  accountType.value = invitedType;
   accountType.disabled = true;
   const emailInput = document.getElementById("registerEmail");
-  if (emailInput && caretakerInviteEmail) {
-    emailInput.value = caretakerInviteEmail;
+  const invitedEmail = caretakerInviteToken ? caretakerInviteEmail : tenantInviteEmail;
+  if (emailInput && invitedEmail) {
+    emailInput.value = invitedEmail;
     emailInput.readOnly = true;
   }
 }
@@ -189,7 +193,7 @@ async function registerProfile(token, details) {
   if (!response.ok) throw new Error(result.error || "Registration could not be completed.");
   sessionStorage.removeItem("novaPendingRegistration");
   sessionStorage.removeItem("novaPendingEmail");
-  if (details.invitationToken) window.history.replaceState({}, "", window.location.pathname);
+  if (details.invitationToken || details.tenantInvitationToken) window.history.replaceState({}, "", window.location.pathname);
   pendingProfilePhoto = null;
   return result;
 }
@@ -1065,6 +1069,42 @@ async function loadLandlordSubscription(token) {
   return false;
 }
 
+async function loadTenantPortal(token, user) {
+  const response = await fetch("/api/tenant-home", { headers: { Authorization: "Bearer " + token } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    clearStatus("Tenant workspace unavailable", data.error || "Nova could not load your tenancy.");
+    addSignOut();
+    return;
+  }
+  const tenancy = data.tenancy;
+  gate.hidden = true;
+  document.getElementById("regularPortal").hidden = true;
+  document.getElementById("caretakerPortal").hidden = true;
+  document.getElementById("adminPortal").hidden = true;
+  document.querySelector(".layout").hidden = true;
+  const portal = document.getElementById("tenantPortal");
+  portal.hidden = false;
+  document.body.classList.remove("auth-locked");
+  const name = user.fullName || user.email || "Tenant";
+  document.getElementById("tenantProfileName").textContent = name;
+  document.getElementById("tenantProfileEmail").textContent = user.email || "";
+  document.getElementById("tenantWelcomeName").textContent = name.split(/\s+/)[0];
+  document.getElementById("tenantPropertyName").textContent = tenancy.property_name || "Your property";
+  document.getElementById("tenantPropertyAddress").textContent = [tenancy.address,tenancy.county].filter(Boolean).join(" · ");
+  document.getElementById("tenantUnitNumber").textContent = tenancy.unit_number || "—";
+  const money = value => "KSh " + Number(value || 0).toLocaleString("en-KE");
+  document.getElementById("tenantMonthlyRent").textContent = money(tenancy.monthly_rent);
+  document.getElementById("tenantDeposit").textContent = money(tenancy.deposit_amount);
+  document.getElementById("tenantStartDate").textContent = new Date(tenancy.start_date + "T00:00:00").toLocaleDateString("en-KE");
+  document.getElementById("tenantStatus").textContent = String(tenancy.status || "active").replace(/_/g," ");
+  document.getElementById("tenantLandlordName").textContent = tenancy.landlord_name || "Not available";
+  document.getElementById("tenantLandlordContact").textContent = [tenancy.landlord_phone,tenancy.landlord_email].filter(Boolean).join(" · ") || "Contact details not provided";
+  document.getElementById("tenantCaretakerName").textContent = tenancy.caretaker_name || "Not assigned";
+  document.getElementById("tenantCaretakerContact").textContent = [tenancy.caretaker_phone,tenancy.caretaker_email].filter(Boolean).join(" · ") || "No caretaker contact available";
+  document.getElementById("tenantSignOut").onclick = async () => { await auth.signOut(); window.location.reload(); };
+}
+
 async function routeUser(user, token) {
   if (user.role === "landlord" && user.applicationStatus === "pending") {
     clearStatus("Application received", "Your landlord application is pending review. Nova's platform administrator will review your details and contact you using the phone number you submitted. The target review time is within 24 hours. Your landlord workspace remains locked until approval.");
@@ -1136,20 +1176,22 @@ async function validateSession() {
     return false;
   }
   let response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
-  if (caretakerInviteToken) {
+  if (caretakerInviteToken || tenantInviteToken) {
     const currentProfile = await response.clone().json().catch(() => ({}));
+    const allowedRoles = caretakerInviteToken ? ["regular_user", "caretaker"] : ["regular_user", "tenant"];
     const canAccept = response.ok
-      ? ["regular_user", "caretaker"].includes(currentProfile.user?.role)
+      ? allowedRoles.includes(currentProfile.user?.role)
       : currentProfile.code === "profile_not_provisioned";
     if (canAccept) {
       await registerProfile(token, {
         fullName: currentProfile.user?.fullName || "",
-        invitationToken: caretakerInviteToken
+        invitationToken: caretakerInviteToken,
+        tenantInvitationToken: tenantInviteToken
       });
       window.history.replaceState({}, "", window.location.pathname);
       response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
     } else if (response.ok) {
-      throw new Error("This invitation can only be accepted by a regular user account.");
+      throw new Error("This invitation is not valid for the signed-in account.");
     }
   }
   if (response.status === 403) {
@@ -1220,7 +1262,7 @@ function syncGoogleRegistrationOption() {
   const needsPhoto = isLandlord || Boolean(caretakerInviteToken);
   landlordFields.hidden = !isLandlord;
   if (profilePhotoField) profilePhotoField.hidden = !needsPhoto;
-  if (googleSignInGroup) googleSignInGroup.hidden = isLandlord || Boolean(caretakerInviteToken);
+  if (googleSignInGroup) googleSignInGroup.hidden = isLandlord || Boolean(caretakerInviteToken) || Boolean(tenantInviteToken);
 }
 accountType.addEventListener("change", syncGoogleRegistrationOption);
 if (profilePhotoInput) profilePhotoInput.addEventListener("change", () => {
