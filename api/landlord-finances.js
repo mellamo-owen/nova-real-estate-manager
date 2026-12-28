@@ -8,6 +8,13 @@ export default async function handler(req,res) {
     if(application[0]?.status!=="approved") return res.status(403).json({error:"Approved landlord access is required."});
 
     if(req.method==="GET") {
+      await sql`INSERT INTO rent_charges(tenancy_id,period_start,period_end,due_date,amount_due,description,created_by)
+SELECT t.id,date_trunc('month',current_date)::date,(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date,
+  date_trunc('month',current_date)::date,t.monthly_rent,'Monthly rent',${user.id}
+FROM tenancies t JOIN units u ON u.id=t.unit_id JOIN properties p ON p.id=u.property_id
+WHERE p.landlord_id=${user.id} AND t.actual_end_date IS NULL AND t.status IN ('active','notice_given')
+  AND t.start_date<=(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date
+ON CONFLICT (tenancy_id,period_start) DO NOTHING`;
       const [payments,remittances,charges]=await Promise.all([
         sql`
           SELECT rp.id,rp.amount,rp.method,rp.payment_reference,rp.received_on,rp.status,
