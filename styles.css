@@ -2555,3 +2555,37 @@ body.portal-active #regularPortal{
 .avatar.has-profile-photo img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .caretaker-user-avatar{width:36px;height:36px;flex:0 0 36px;object-fit:cover;border-radius:50%;border:2px solid #d1fae5}
 @media(max-width:600px){.profile-photo-picker{align-items:flex-start}.profile-photo-picker-copy input{width:100%}}
+
+/* Tenant resident portal */
+.tenant-portal{min-height:100vh;background:#f3f7f5;color:#17332b}
+.tenant-topbar{height:76px;position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e2ebe5;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1180px)/2))}
+.tenant-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#183b31}
+.tenant-brand img{width:42px;height:42px;object-fit:contain;border-radius:10px}
+.tenant-brand b{display:block;font:800 20px Manrope;letter-spacing:-.7px}
+.tenant-brand b span{color:#10b981}
+.tenant-brand small{display:block;font-size:8px;letter-spacing:1.3px;color:#72867d}
+.tenant-account{display:flex;align-items:center;gap:18px}
+.tenant-account b,.tenant-account small{display:block}
+.tenant-account b{font-size:12px}.tenant-account small{font-size:10px;color:#819188;margin-top:3px}
+.tenant-account button{border:1px solid #dce7e0;border-radius:8px;padding:9px 13px;background:#fff;color:#36574a;font-weight:700;font-size:11px}
+.tenant-main{width:min(1080px,calc(100% - 36px));margin:0 auto;padding:32px 0 20px}
+.tenant-welcome{padding:28px 30px;border-radius:18px;background:linear-gradient(120deg,#102b27,#1e3a9e);color:#fff}
+.tenant-welcome>span,.tenant-card-heading>div>span,.tenant-contact-grid article>span{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#9de8c9}
+.tenant-welcome h1{font:800 clamp(25px,4vw,36px) Manrope;margin:10px 0}
+.tenant-welcome h1 strong{color:#6ee7b7}
+.tenant-welcome p{margin:0;color:#d7e6df;font-size:13px}
+.tenant-details-card{background:#fff;border:1px solid #e2ebe5;border-radius:16px;padding:24px;margin-top:18px;box-shadow:0 10px 30px #173a2b09}
+.tenant-card-heading{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.tenant-card-heading>div>span{color:#16845f}
+.tenant-card-heading h2{font:800 22px Manrope;margin:8px 0 4px;color:#193b31}
+.tenant-card-heading p{margin:0;color:#71837a;font-size:12px}
+.tenant-status{background:#e6f7ee;color:#16845f;border-radius:30px;padding:7px 11px;font-size:10px;font-weight:800;text-transform:capitalize}
+.tenant-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}
+.tenant-facts div{background:#f5f9f6;border:1px solid #eaf0eb;border-radius:10px;padding:14px}
+.tenant-facts small,.tenant-facts b{display:block}.tenant-facts small{font-size:10px;color:#819087}.tenant-facts b{font:800 15px Manrope;color:#24483a;margin-top:7px}
+.tenant-note{border-top:1px solid #edf2ee;margin:18px 0 0;padding-top:14px;color:#78877f;font-size:11px;line-height:1.6}
+.tenant-contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.tenant-contact-grid article{background:#fff;border:1px solid #e2ebe5;border-radius:14px;padding:20px}
+.tenant-contact-grid article>span{color:#16845f}.tenant-contact-grid h3{font:750 16px Manrope;color:#234438;margin:9px 0 6px}.tenant-contact-grid p{font-size:11px;color:#71837a;line-height:1.6;margin:0;overflow-wrap:anywhere}
+.tenant-footer{text-align:center;padding:25px 0 8px;color:#8a9990;font-size:11px}
+@media(max-width:650px){.tenant-topbar{padding:0 14px;height:68px}.tenant-brand img{width:36px;height:36px}.tenant-brand b{font-size:18px}.tenant-account{gap:9px}.tenant-account>div{display:none}.tenant-main{width:calc(100% - 28px);padding-top:20px}.tenant-welcome{padding:23px 20px}.tenant-details-card{padding:18px}.tenant-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-contact-grid{grid-template-columns:1fr}}
