@@ -154,6 +154,35 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("remittanceReported")) $("remittanceReported").textContent = money(reportedAmount);
     if ($("remittanceDifference")) $("remittanceDifference").textContent = money(pendingAmount);
 
+    const now = new Date();
+    const currentMonth = now.toISOString().slice(0,7);
+    const monthCharges = state.rentCharges.filter(item => String(item.period_start).slice(0,7) === currentMonth);
+    const occupied = state.units.filter(unit => unit.status === "Occupied");
+    const expected = occupied.reduce((sum,unit) => sum + unit.rent,0);
+    const collected = monthCharges.reduce((sum,item) => sum + Number(item.amount_paid || 0),0);
+    const outstanding = Math.max(0,expected-collected);
+    const rate = expected ? Math.min(100,Math.round(collected/expected*100)) : 0;
+    const paidFull = occupied.filter(unit => { const charge=monthCharges.find(item=>item.unit_id===unit.recordId); return charge && Number(charge.amount_paid)>=Number(charge.amount_due); }).length;
+    const paidPartial = occupied.filter(unit => { const charge=monthCharges.find(item=>item.unit_id===unit.recordId); return charge && Number(charge.amount_paid)>0 && Number(charge.amount_paid)<Number(charge.amount_due); }).length;
+    const paidUnpaid = Math.max(0,occupied.length-paidFull-paidPartial);
+    if ($("overviewDate")) $("overviewDate").textContent = now.toLocaleDateString("en-KE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase();
+    if ($("occupiedUnits")) $("occupiedUnits").textContent = occupied.length;
+    if ($("totalUnits")) $("totalUnits").textContent = state.units.length;
+    if ($("occupancyRate")) $("occupancyRate").textContent = (state.units.length?Math.round(occupied.length/state.units.length*100):0)+"% occupancy rate";
+    if ($("rentCollected")) $("rentCollected").textContent = money(collected);
+    if ($("rentOutstanding")) $("rentOutstanding").textContent = money(outstanding);
+    if ($("overviewRentCollected")) $("overviewRentCollected").innerHTML = safe(money(collected)) + ' <small>collected this month</small>';
+    if ($("overviewRentTrack")) $("overviewRentTrack").style.width = rate+"%";
+    if ($("overviewRentRate")) $("overviewRentRate").textContent = rate+"% of expected rent";
+    if ($("overviewRentExpected")) $("overviewRentExpected").textContent = money(expected)+" expected";
+    if ($("paidFullCount")) $("paidFullCount").textContent = paidFull;
+    if ($("paidPartialCount")) $("paidPartialCount").textContent = paidPartial;
+    if ($("paidUnpaidCount")) $("paidUnpaidCount").textContent = paidUnpaid;
+    const pendingReports = state.remittances.filter(item=>item.status==="Pending");
+    if ($("overviewPendingRemittance")) $("overviewPendingRemittance").textContent = money(pendingReports.reduce((sum,item)=>sum+item.amount,0));
+    if ($("overviewRemittanceNote")) $("overviewRemittanceNote").textContent = pendingReports.length+" report(s) awaiting receipt confirmation";
+    if ($("overviewRemittanceRows")) $("overviewRemittanceRows").innerHTML = state.remittances.slice(0,2).map(item=>'<div class="person-row"><div class="avatar">↗</div><div><b>'+safe(item.caretaker)+'</b><small>'+safe(item.building)+' · '+safe(item.date)+'</small></div><strong>'+money(item.amount)+'</strong></div>').join("") || '<p class="muted">No remittance reports have been submitted.</p>';
+
     if ($("caretakerRows")) {
       const assigned = state.caretakerAssignments.map((person) => {
         const initials = String(person.full_name || "C").split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase();
