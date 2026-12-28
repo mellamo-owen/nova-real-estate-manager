@@ -103,10 +103,8 @@ export default async function handler(req, res) {
           INSERT INTO property_caretakers(property_id,caretaker_id,assigned_by,active)
           SELECT vi.property_id,pr.id,vi.invited_by,true
           FROM valid_invite vi CROSS JOIN provisioned pr
-          WHERE NOT EXISTS (
-            SELECT 1 FROM property_caretakers pc
-            WHERE pc.property_id=vi.property_id AND pc.caretaker_id=pr.id AND pc.active=true
-          )
+          ON CONFLICT (property_id,caretaker_id) DO UPDATE
+            SET active=true,assigned_by=EXCLUDED.assigned_by,assigned_at=now()
           RETURNING id
         ),
         accepted_invite AS (
