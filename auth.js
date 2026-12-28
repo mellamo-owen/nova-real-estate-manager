@@ -37,7 +37,26 @@ const landlordFields = document.getElementById("landlordFields");
 const profilePhotoField = document.getElementById("profilePhotoField");
 const profilePhotoInput = document.getElementById("registerProfilePhoto");
 const profilePhotoPreview = document.getElementById("profilePhotoPreview");
+const profilePhotoFileName = document.getElementById("profilePhotoFileName");
 let pendingProfilePhoto = null;
+
+document.querySelectorAll(".password-toggle").forEach((toggle) => {
+  toggle.addEventListener("click", () => {
+    const input = document.getElementById(toggle.dataset.passwordTarget);
+    if (!input) return;
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    toggle.setAttribute("aria-pressed", String(reveal));
+    toggle.innerHTML = reveal ? '<span aria-hidden="true">◉̸</span>' : '<span aria-hidden="true">◉</span>';
+  });
+});
+
+document.getElementById("landlordSignOut")?.addEventListener("click", async () => {
+  await auth.signOut();
+  sessionStorage.clear();
+  window.location.href = window.location.pathname;
+});
 
 function showMessage(text, success = false) {
   message.textContent = text;
@@ -437,6 +456,7 @@ async function registerProfile(token, details) {
   sessionStorage.removeItem("novaEmailVerifiedPending");
   if (details.invitationToken || details.tenantInvitationToken) window.history.replaceState({}, "", window.location.pathname);
   pendingProfilePhoto = null;
+  if (profilePhotoFileName) profilePhotoFileName.textContent = "No photo selected";
   return result;
 }
 
@@ -1564,6 +1584,7 @@ function syncGoogleRegistrationOption() {
 accountType.addEventListener("change", syncGoogleRegistrationOption);
 if (profilePhotoInput) profilePhotoInput.addEventListener("change", () => {
   pendingProfilePhoto = profilePhotoInput.files?.[0] || null;
+  if (profilePhotoFileName) profilePhotoFileName.textContent = pendingProfilePhoto?.name || "No photo selected";
   if (!profilePhotoPreview) return;
   profilePhotoPreview.replaceChildren();
   if (!pendingProfilePhoto) { const plus = document.createElement("span"); plus.textContent = "+"; profilePhotoPreview.append(plus); return; }
@@ -1623,7 +1644,13 @@ registerForm.addEventListener("submit", async (event) => {
 verifyForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = sessionStorage.getItem("novaPendingEmail");
-  const otp = verificationCode.value.trim();
+  const otp = verificationCode.value.replace(/\D/g, "").slice(0, 6);
+  verificationCode.value = otp;
+  if (!/^\d{6}$/.test(otp)) {
+    showMessage("Enter the 6-digit verification code from your email.");
+    verificationCode.focus();
+    return;
+  }
   if (!email) {
     showMessage("Your pending registration was not found. Please sign in or create your account again.");
     return;
