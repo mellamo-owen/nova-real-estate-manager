@@ -32,22 +32,32 @@ export default async function handler(req, res) {
     if (!id || !["approved", "rejected"].includes(status)) {
       return res.status(400).json({ error: "Provide an application ID and approved or rejected status." });
     }
-    const updated = await access.sql`
-      UPDATE landlord_applications
-      SET status = ${status}, reviewed_by = ${access.user.id}, reviewed_at = now(), review_notes = ${notes || null}
-      WHERE id = ${id}::uuid AND status = 'pending'
-      RETURNING user_id, status
-    `;
-    if (!updated.length) return res.status(404).json({ error: "Pending application not found." });
-    if (status === "approved") {
-      await access.sql`UPDATE app_users SET role = 'landlord', is_active = true, updated_at = now() WHERE id = ${updated[0].user_id}`;
-      await access.sql`
+    const reviewed = await access.sql`
+      WITH updated AS (
+        UPDATE landlord_applications
+        SET status = ${status}, reviewed_by = ${access.user.id}, reviewed_at = now(), review_notes = ${notes || null}
+        WHERE id = ${id}::uuid AND status = 'pending'
+        RETURNING user_id, status
+      ),
+      activated AS (
+        UPDATE app_users au
+        SET role = 'landlord'::account_role, is_active = true, updated_at = now()
+        FROM updated u
+        WHERE au.id = u.user_id AND u.status = 'approved'
+        RETURNING au.id
+      ),
+      trial AS (
         INSERT INTO landlord_subscriptions (landlord_id, trial_starts_at, trial_ends_at, status)
-        VALUES (${updated[0].user_id}, now(), now() + interval '30 days', 'trialing')
+        SELECT u.user_id, now(), now() + interval '30 days', 'trialing'
+        FROM updated u
+        WHERE u.status = 'approved'
         ON CONFLICT (landlord_id) DO NOTHING
-      `;
-    }
-    return res.status(200).json({ reviewed: true, status });
+        RETURNING landlord_id
+      )
+      SELECT user_id, status FROM updated
+    `;
+    if (!reviewed.length) return res.status(404).json({ error: "Pending application not found." });
+    return res.status(200).json({ reviewed: true, status: reviewed[0].status });
   } catch (error) {
     if (sendAuthError(res, error)) return;
     console.error("Application review failed:", error.message);
