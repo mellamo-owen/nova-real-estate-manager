@@ -533,27 +533,8 @@ async function loadVacancies(token, user) {
   document.body.classList.add("portal-active");
   document.body.classList.remove("auth-locked");
   document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
-  const portalThemeToggle = document.getElementById("portalThemeToggle");
-  try { document.body.dataset.theme = localStorage.getItem("nova-theme") || "dark"; } catch (error) { document.body.dataset.theme = "dark"; }
-  function syncPortalTheme() {
-    const dark = document.body.dataset.theme === "dark";
-    if (!portalThemeToggle) return;
-    portalThemeToggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-    portalThemeToggle.setAttribute("title", dark ? "Switch to light theme" : "Switch to dark theme");
-    const icon = portalThemeToggle.querySelector(".theme-icon");
-    const label = portalThemeToggle.querySelector(".theme-text");
-    if (icon) icon.textContent = dark ? "☀" : "☾";
-    if (label) label.textContent = dark ? "Light mode" : "Dark mode";
-  }
-  syncPortalTheme();
-  if (portalThemeToggle) {
-    portalThemeToggle.onclick = () => {
-      const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
-      document.body.dataset.theme = nextTheme;
-      try { localStorage.setItem("nova-theme", nextTheme); } catch (error) {}
-      syncPortalTheme();
-    };
-  }
+  // The public rental discovery site uses a fixed property-photo background; no theme switcher.
+  document.body.removeAttribute("data-theme");
   const portalMenuToggle = document.getElementById("portalMenuToggle");
   const portalNav = portal.querySelector(".portal-nav");
   let portalSidebarOverlay = document.getElementById("portalSidebarOverlay");
