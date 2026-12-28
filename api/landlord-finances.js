@@ -33,7 +33,7 @@ export default async function handler(req,res) {
           ORDER BY rr.submitted_at DESC LIMIT 150
         `,
         sql`
-          SELECT rc.id,rc.tenancy_id,rc.period_start,rc.period_end,rc.due_date,rc.amount_due,
+          SELECT rc.id,rc.tenancy_id,u.id AS unit_id,rc.period_start,rc.period_end,rc.due_date,rc.amount_due,
             tenant.full_name AS tenant_name,u.unit_number,p.name AS property_name,
             COALESCE(SUM(rp.amount) FILTER (WHERE rp.status='recorded'),0) AS amount_paid
           FROM rent_charges rc JOIN tenancies t ON t.id=rc.tenancy_id
