@@ -324,6 +324,35 @@ async function loadCaretakerPortal(token, user) {
     renderCaretakerFinance(data);
   }
   renderCaretakerFinance(financeData);
+  const moveOutResponse=await fetch("/api/move-outs",{headers:{Authorization:"Bearer "+token}});
+  const moveOutData=await moveOutResponse.json().catch(()=>({}));
+  if(!moveOutResponse.ok){clearStatus("Move-out requests unavailable",moveOutData.error||"Could not load move-out requests.");addSignOut();return;}
+  function renderCaretakerMoveOuts(snapshot){
+    const host=document.getElementById("caretakerMoveOutRequests");host.replaceChildren();
+    (snapshot.requests||[]).forEach(request=>{
+      const card=document.createElement("article");card.className="caretaker-tenant-card";
+      const heading=document.createElement("h3");heading.textContent=request.tenant_name+" · Unit "+request.unit_number;
+      const detail=document.createElement("p");detail.textContent=[request.property_name,"Requested "+new Date(request.requested_move_out_date+"T00:00:00").toLocaleDateString("en-KE"),request.tenant_phone||""].filter(Boolean).join(" · ");
+      const reason=document.createElement("small");reason.textContent=request.reason||"No reason provided";
+      const form=document.createElement("form");form.className="caretaker-inspection-form";
+      const notes=document.createElement("textarea");notes.required=true;notes.minLength=5;notes.maxLength=2000;notes.placeholder="Record the unit condition and inspection notes";
+      const keyLabel=document.createElement("label");keyLabel.className="caretaker-key-check";
+      const keys=document.createElement("input");keys.type="checkbox";keys.checked=request.keys_returned===true;
+      const keyText=document.createElement("span");keyText.textContent="Keys have been returned";
+      keyLabel.append(keys,keyText);
+      const submit=document.createElement("button");submit.type="submit";submit.textContent="Submit inspection";
+      form.append(notes,keyLabel,submit);
+      form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;try{
+        const response=await fetch("/api/move-outs",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({requestId:request.id,conditionNotes:notes.value.trim(),keysReturned:keys.checked})});
+        const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Could not submit inspection.");
+        const refreshed=await fetch("/api/move-outs",{headers:{Authorization:"Bearer "+token}});const next=await refreshed.json().catch(()=>({}));if(refreshed.ok)renderCaretakerMoveOuts(next);
+        showMessage("Inspection submitted for landlord review.",true);
+      }catch(error){showMessage(error.message);submit.disabled=false;}};
+      card.append(heading,detail,reason,form);host.append(card);
+    });
+    if(!host.children.length){const empty=document.createElement("div");empty.className="caretaker-empty";empty.textContent="No move-out requests are awaiting inspection.";host.append(empty);}
+  }
+  renderCaretakerMoveOuts(moveOutData);
 
   document.getElementById("caretakerAddTenant").onclick = () => {
     const wrap = document.getElementById("caretakerTenantFormWrap");
@@ -1290,6 +1319,9 @@ async function loadTenantPortal(token, user) {
     addSignOut();
     return;
   }
+  const moveOutResponse=await fetch("/api/move-outs",{headers:{Authorization:"Bearer "+token}});
+  const moveOutData=await moveOutResponse.json().catch(()=>({}));
+  if(!moveOutResponse.ok) { clearStatus("Move-out records unavailable",moveOutData.error||"Could not load move-out status."); addSignOut(); return; }
   const tenancy = data.tenancy;
   gate.hidden = true;
   document.getElementById("regularPortal").hidden = true;
@@ -1311,6 +1343,31 @@ async function loadTenantPortal(token, user) {
   document.getElementById("tenantDeposit").textContent = money(tenancy.deposit_amount);
   document.getElementById("tenantStartDate").textContent = new Date(tenancy.start_date + "T00:00:00").toLocaleDateString("en-KE");
   document.getElementById("tenantStatus").textContent = String(tenancy.status || "active").replace(/_/g," ");
+  function renderTenantMoveOuts(snapshot) {
+    const section=document.getElementById("tenantMoveOutSection");
+    const form=document.getElementById("tenantMoveOutForm");
+    const status=document.getElementById("tenantMoveOutStatus");
+    const latest=(snapshot.requests||[])[0];
+    const active=["active","notice_given"].includes(tenancy.status);
+    section.hidden=!active && !latest;
+    if(latest) {
+      const labels={requested:"Waiting for caretaker inspection",inspection_pending:"Waiting for caretaker inspection",under_review:"Inspection submitted; waiting for landlord review",cleared:"Move-out cleared and tenancy closed",rejected:"Move-out request was not approved"};
+      status.textContent=labels[latest.status]||("Request status: "+latest.status);
+      if(latest.clearance_notes) status.textContent+=" · "+latest.clearance_notes;
+    } else status.textContent=active?"No move-out request has been submitted.":"This tenancy is closed.";
+    form.hidden=!active || Boolean(latest && ["requested","inspection_pending","under_review"].includes(latest.status));
+    if(latest && latest.status==="rejected" && active) form.hidden=false;
+  }
+  renderTenantMoveOuts(moveOutData);
+  document.getElementById("tenantMoveOutForm").onsubmit=async event=>{
+    event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      const response=await fetch("/api/move-outs",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({requestedMoveOutDate:document.getElementById("tenantMoveOutDate").value,reason:document.getElementById("tenantMoveOutReason").value.trim()})});
+      const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Could not submit move-out request.");
+      const refresh=await fetch("/api/move-outs",{headers:{Authorization:"Bearer "+token}});const next=await refresh.json().catch(()=>({}));if(refresh.ok)renderTenantMoveOuts(next);
+      showMessage("Move-out request submitted for inspection.",true);
+    }catch(error){showMessage(error.message);}finally{button.disabled=false;}
+  };
   const chargeHost=document.getElementById("tenantRentCharges");
   chargeHost.replaceChildren();
   (data.charges||[]).forEach(charge=>{
