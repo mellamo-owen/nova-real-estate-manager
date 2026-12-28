@@ -71,23 +71,33 @@ export default async function handler(req,res) {
       const note=String(body.adminNote||"").trim().slice(0,1000);
       if (!id || !["approved","rejected"].includes(status)) return res.status(400).json({error:"Provide a payment submission and an approval decision."});
       const rows=await sql`
-        UPDATE subscription_payment_submissions
-        SET status=${status},admin_note=${note||null},reviewed_by=${user.id},reviewed_at=now()
-        WHERE id=${id}::uuid AND status='pending'
-        RETURNING landlord_id,amount_kes
+        WITH candidate AS (
+          SELECT ps.id,ps.landlord_id
+          FROM subscription_payment_submissions ps
+          WHERE ps.id=${id}::uuid AND ps.status='pending'
+          FOR UPDATE
+        ),
+        extended AS (
+          UPDATE landlord_subscriptions s
+          SET status='active',
+              paid_through=GREATEST(COALESCE(s.paid_through,now()),now())+interval '1 month',
+              updated_at=now()
+          FROM candidate c
+          WHERE s.landlord_id=c.landlord_id AND ${status}='approved'
+          RETURNING s.landlord_id
+        ),
+        reviewed AS (
+          UPDATE subscription_payment_submissions ps
+          SET status=${status},admin_note=${note||null},reviewed_by=${user.id},reviewed_at=now()
+          FROM candidate c
+          WHERE ps.id=c.id
+            AND (${status}='rejected' OR EXISTS(SELECT 1 FROM extended))
+          RETURNING ps.landlord_id,ps.status
+        )
+        SELECT landlord_id,status FROM reviewed
       `;
-      if (!rows.length) return res.status(404).json({error:"Pending payment submission not found."});
-      if (status==="approved") {
-        const current=await landlordSnapshot(sql,rows[0].landlord_id);
-        if (!current) return res.status(409).json({error:"Landlord subscription record is missing."});
-        const base = current.paid_through && new Date(current.paid_through)>new Date() ? current.paid_through : new Date().toISOString();
-        await sql`
-          UPDATE landlord_subscriptions
-          SET status='active',paid_through=(${base}::timestamptz + interval '1 month'),updated_at=now()
-          WHERE landlord_id=${rows[0].landlord_id}
-        `;
-      }
-      return res.status(200).json({reviewed:true,status});
+      if (!rows.length) return res.status(409).json({error:"This payment is no longer pending, or the landlord subscription record is missing."});
+      return res.status(200).json({reviewed:true,status:rows[0].status});
     }
 
     if (user.role!=="landlord") return res.status(403).json({error:"Landlord access is required."});
