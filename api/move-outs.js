@@ -53,15 +53,15 @@ export default async function handler(req,res) {
           SELECT mr.id,mr.requested_move_out_date,mr.reason,mr.status,mr.created_at,
             mr.final_balance,mr.clearance_notes,tenant.full_name AS tenant_name,tenant.phone AS tenant_phone,
             u.unit_number,p.id AS property_id,p.name AS property_name,
-            caretaker.full_name AS caretaker_name,inspection.condition_notes,inspection.keys_returned,inspection.inspection_date
+            inspection.caretaker_name,inspection.condition_notes,inspection.keys_returned,inspection.inspection_date
           FROM move_out_requests mr
           JOIN tenancies t ON t.id=mr.tenancy_id
           JOIN app_users tenant ON tenant.id=t.tenant_id
           JOIN units u ON u.id=t.unit_id JOIN properties p ON p.id=u.property_id
-          LEFT JOIN app_users caretaker ON caretaker.id=mr.reviewed_by
           LEFT JOIN LATERAL (
-            SELECT mi.condition_notes,mi.keys_returned,mi.inspection_date
-            FROM move_out_inspections mi WHERE mi.move_out_request_id=mr.id
+            SELECT mi.condition_notes,mi.keys_returned,mi.inspection_date,inspector.full_name AS caretaker_name
+            FROM move_out_inspections mi LEFT JOIN app_users inspector ON inspector.id=mi.inspected_by
+            WHERE mi.move_out_request_id=mr.id
             ORDER BY mi.inspection_date DESC LIMIT 1
           ) inspection ON true
           WHERE p.landlord_id=${user.id}
