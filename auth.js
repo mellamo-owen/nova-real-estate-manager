@@ -1307,6 +1307,25 @@ async function loadTenantPortal(token, user) {
   document.getElementById("tenantDeposit").textContent = money(tenancy.deposit_amount);
   document.getElementById("tenantStartDate").textContent = new Date(tenancy.start_date + "T00:00:00").toLocaleDateString("en-KE");
   document.getElementById("tenantStatus").textContent = String(tenancy.status || "active").replace(/_/g," ");
+  const chargeHost=document.getElementById("tenantRentCharges");
+  chargeHost.replaceChildren();
+  (data.charges||[]).forEach(charge=>{
+    const row=document.createElement("div");row.className="tenant-record-row";
+    const copy=document.createElement("div");const title=document.createElement("b");title.textContent=new Date(charge.period_start+"T00:00:00").toLocaleDateString("en-KE",{month:"long",year:"numeric"});
+    const dates=document.createElement("small");dates.textContent="Due "+new Date(charge.due_date+"T00:00:00").toLocaleDateString("en-KE");copy.append(title,dates);
+    const amount=document.createElement("div");const due=document.createElement("b");due.textContent=money(charge.amount_due);const balance=document.createElement("small");const remaining=Math.max(0,Number(charge.amount_due)-Number(charge.amount_paid));balance.textContent=remaining===0?"Paid in full":"Balance "+money(remaining);amount.append(due,balance);
+    row.append(copy,amount);chargeHost.append(row);
+  });
+  if(!chargeHost.children.length){const empty=document.createElement("p");empty.className="tenant-empty-record";empty.textContent="No rent charges have been recorded for this tenancy yet.";chargeHost.append(empty);}
+  const paymentHost=document.getElementById("tenantPaymentHistory");paymentHost.replaceChildren();
+  (data.payments||[]).forEach(payment=>{
+    const row=document.createElement("div");row.className="tenant-record-row";
+    const copy=document.createElement("div");const title=document.createElement("b");title.textContent=money(payment.amount)+" · "+String(payment.method||"").replace(/_/g," ");
+    const detail=document.createElement("small");detail.textContent=new Date(payment.received_on).toLocaleDateString("en-KE")+" · "+(payment.payment_reference||"No reference");copy.append(title,detail);
+    const status=document.createElement("small");status.textContent=payment.status==="recorded"?"Recorded":"Reversed";
+    row.append(copy,status);paymentHost.append(row);
+  });
+  if(!paymentHost.children.length){const empty=document.createElement("p");empty.className="tenant-empty-record";empty.textContent="No payments have been recorded yet.";paymentHost.append(empty);}
   document.getElementById("tenantLandlordName").textContent = tenancy.landlord_name || "Not available";
   document.getElementById("tenantLandlordContact").textContent = [tenancy.landlord_phone,tenancy.landlord_email].filter(Boolean).join(" · ") || "Contact details not provided";
   document.getElementById("tenantCaretakerName").textContent = tenancy.caretaker_name || "Not assigned";
