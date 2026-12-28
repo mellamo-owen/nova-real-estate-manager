@@ -154,7 +154,10 @@ async function loadCaretakerPortal(token, user) {
       document.getElementById("caretakerTenantRent").value = selectedUnit ? String(Number(selectedUnit.monthly_rent)) : "";
     }
     propertySelect.onchange = fillUnits;
-    unitSelect.onchange = fillUnits;
+    unitSelect.onchange = () => {
+      const selectedUnit = (snapshot.units || []).find(unit => unit.id === unitSelect.value);
+      document.getElementById("caretakerTenantRent").value = selectedUnit ? String(Number(selectedUnit.monthly_rent)) : "";
+    };
     fillUnits();
     const form = document.getElementById("caretakerTenantForm");
     form.onsubmit = async event => {
