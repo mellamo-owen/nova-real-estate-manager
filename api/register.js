@@ -12,6 +12,54 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const existing = await sql`SELECT id, role FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
     const email = String(authUser.email || "").trim().toLowerCase();
+    const tenantInvitationToken = String(body.tenantInvitationToken || "").trim();
+    if (tenantInvitationToken) {
+      const tokenHash = createHash("sha256").update(tenantInvitationToken).digest("hex");
+      const accepted = await sql`
+        WITH valid_invite AS (
+          SELECT id, unit_id, invited_by, full_name, email, phone, start_date, monthly_rent, deposit_amount
+          FROM tenant_invitations
+          WHERE token_hash=${tokenHash} AND lower(email)=${email}
+            AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()
+          FOR UPDATE
+        ),
+        provisioned AS (
+          INSERT INTO app_users(auth_subject,full_name,email,phone,role,is_active)
+          SELECT ${payload.sub},vi.full_name,vi.email,vi.phone,'tenant'::account_role,true
+          FROM valid_invite vi
+          ON CONFLICT (auth_subject) DO UPDATE
+            SET full_name=EXCLUDED.full_name,email=EXCLUDED.email,
+                phone=COALESCE(EXCLUDED.phone,app_users.phone),
+                role='tenant'::account_role,updated_at=now()
+            WHERE app_users.role IN ('regular_user'::account_role,'tenant'::account_role)
+              AND app_users.is_active=true
+          RETURNING id
+        ),
+        created_tenancy AS (
+          INSERT INTO tenancies(unit_id,tenant_id,start_date,monthly_rent,deposit_amount,status,created_by)
+          SELECT vi.unit_id,pr.id,vi.start_date,vi.monthly_rent,vi.deposit_amount,'active'::tenancy_status,vi.invited_by
+          FROM valid_invite vi CROSS JOIN provisioned pr
+          RETURNING id,unit_id
+        ),
+        updated_unit AS (
+          UPDATE units SET status='occupied'::unit_status,updated_at=now()
+          WHERE id=(SELECT unit_id FROM created_tenancy)
+          RETURNING id
+        ),
+        accepted_invite AS (
+          UPDATE tenant_invitations SET accepted_at=now(),accepted_by=(SELECT id FROM provisioned)
+          WHERE id=(SELECT id FROM valid_invite) AND EXISTS(SELECT 1 FROM updated_unit)
+          RETURNING id
+        )
+        SELECT pr.id,EXISTS(SELECT 1 FROM accepted_invite) AS accepted
+        FROM provisioned pr
+      `;
+      if (!accepted.length || !accepted[0].accepted) {
+        return res.status(403).json({ error: "This tenant invitation is invalid, expired, already used, or your account is not eligible." });
+      }
+      return res.status(201).json({ registered: true, role: "tenant" });
+    }
+
     const invitationToken = String(body.invitationToken || "").trim();
     const profilePhotoKey = String(body.profilePhotoKey || "").trim();
     const profilePhotoType = String(body.profilePhotoType || "").trim().toLowerCase();
