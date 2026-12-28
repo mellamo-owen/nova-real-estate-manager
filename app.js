@@ -3,6 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const state = {
     properties: [],
     units: [],
+    caretakerAssignments: [],
+    caretakerInvitations: [],
     payments: [
       {ref:"NOVA-8421",tenant:"Grace Wanjiku",unit:"A-01",building:"Maple Court",date:"27 Dec 2026",by:"John Kamau",amount:12500,status:"Recorded"},
       {ref:"NOVA-8418",tenant:"Brian Otieno",unit:"A-02",building:"Maple Court",date:"26 Dec 2026",by:"John Kamau",amount:5000,status:"Partial"},
@@ -48,6 +50,19 @@ document.addEventListener("DOMContentLoaded", () => {
       status: unit.status === "vacant" ? "Vacant" : unit.status === "maintenance" ? "Maintenance" : unit.status === "inactive" ? "Inactive" : "Occupied",
       phone: unit.phone || "—"
     }));
+    render();
+    await loadCaretakers();
+  }
+
+  async function loadCaretakers() {
+    if (!portfolioToken) return;
+    const response = await fetch("/api/caretaker-invitations", {
+      headers: { Authorization: "Bearer " + portfolioToken }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not load caretaker access.");
+    state.caretakerAssignments = data.assignments || [];
+    state.caretakerInvitations = data.invitations || [];
     render();
   }
 
@@ -106,7 +121,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("remittanceRows")) $("remittanceRows").innerHTML = state.remittances.map((item,index) => '<tr><td>' + safe(item.building) + '</td><td>' + safe(item.caretaker) + '</td><td><strong>' + money(item.amount) + '</strong></td><td>' + safe(item.date) + '</td><td>' + safe(item.ref) + '</td><td>' + (item.status === "Pending" ? '<button class="table-action" data-confirm="' + index + '">Confirm received</button>' : statusPill("Confirmed")) + '</td></tr>').join("");
 
     if ($("caretakerRows")) {
-      $("caretakerRows").innerHTML = [["John Kamau","0711 203 884","Maple Court, Hillview Residences"],["Mary Wambui","0720 551 920","Sunrise Apartments"]].map((person) => '<div class="user-row"><div class="avatar">' + person[0].split(" ").map((part) => part[0]).join("") + '</div><div><b>' + safe(person[0]) + '</b><small>' + safe(person[1]) + ' · ' + safe(person[2]) + '</small></div>' + statusPill("Active") + '</div>').join("");
+      const assigned = state.caretakerAssignments.map((person) => {
+        const initials = String(person.full_name || "C").split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase();
+        return '<div class="user-row"><div class="avatar">' + safe(initials) + '</div><div><b>' + safe(person.full_name) + '</b><small>' + safe(person.email) + ' · ' + safe(person.property_name) + '</small></div>' + statusPill("Active") + '</div>';
+      }).join("");
+      const pending = state.caretakerInvitations.map((invite) =>
+        '<div class="user-row"><div class="avatar">IN</div><div><b>' + safe(invite.full_name || invite.email) + '</b><small>' + safe(invite.email) + ' · ' + safe(invite.property_name) + ' · Expires ' + safe(new Date(invite.expires_at).toLocaleDateString()) + '</small></div><button class="table-action" data-revoke-invite="' + safe(invite.id) + '">Revoke</button></div>'
+      ).join("");
+      $("caretakerRows").innerHTML = assigned + pending || '<p class="muted">No caretakers are assigned yet. Invite a trusted caretaker to get started.</p>';
     }
   }
 
@@ -246,6 +268,21 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click",(event) => {
+    const revokeInvite = event.target.closest("[data-revoke-invite]");
+    if (revokeInvite) {
+      if (!window.confirm("Revoke this caretaker invitation? The link will stop working.")) return;
+      fetch("/api/caretaker-invitations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ invitationId: revokeInvite.dataset.revokeInvite })
+      }).then(async (response) => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Could not revoke the invitation.");
+        await loadCaretakers();
+        toast("Caretaker invitation revoked.");
+      }).catch((error) => toast(error.message));
+      return;
+    }
     const nav = event.target.closest("[data-page]");
     if (nav) { go(nav.dataset.page); return; }
     const jump = event.target.closest("[data-go]");
@@ -273,11 +310,34 @@ document.addEventListener("DOMContentLoaded", () => {
   $("recordPayment")?.addEventListener("click",() => recordPayment(null));
   $("unitSearch")?.addEventListener("input",render);
   $("statusFilter")?.addEventListener("change",render);
-  $("inviteCaretaker")?.addEventListener("click",() => openForm("Invite a caretaker",[
-    {name:"name",label:"Full name"},
-    {name:"phone",label:"Phone number",placeholder:"+254 7XX XXX XXX"},
-    {name:"building",label:"Assigned property",options:state.properties.map((property) => property.name)}
-  ],() => toast("Caretaker invitation captured in this demo. No message was sent.")));
+  $("inviteCaretaker")?.addEventListener("click",() => {
+    if (!state.properties.length) return toast("Add a property before inviting a caretaker.");
+    const propertyOptions = state.properties.map((property) => property.name + " — " + property.location);
+    openForm("Invite a caretaker",[
+      {name:"email",label:"Caretaker email address",type:"email",placeholder:"caretaker@example.com"},
+      {name:"name",label:"Caretaker full name (optional)",required:false,placeholder:"Full name"},
+      {name:"property",label:"Assign to property",options:propertyOptions}
+    ],async (data) => {
+      if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
+      const property = state.properties.find((item) => data.property === item.name + " — " + item.location);
+      if (!property) throw new Error("Choose a property in your portfolio.");
+      const response = await fetch("/api/caretaker-invitations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ email: data.email.trim(), fullName: data.name.trim(), propertyId: property.id })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not create the invitation.");
+      const inviteUrl = new URL(result.invitePath, window.location.origin).href;
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        toast("Invitation link copied. Send it to " + data.email.trim() + ".");
+      } catch (error) {
+        window.prompt("Copy this caretaker invitation link:", inviteUrl);
+      }
+      await loadCaretakers();
+    });
+  });
   $("newRemittanceBtn")?.addEventListener("click",() => openForm("Submit remittance report",[
     {name:"building",label:"Property",options:state.properties.map((property) => property.name)},
     {name:"amount",label:"Amount remitted (KES)",type:"number",min:1},
