@@ -59,9 +59,12 @@ export default async function handler(req, res) {
         SELECT u.id, u.unit_number, u.monthly_rent, u.bedrooms, u.floor_label,
           CASE WHEN EXISTS (SELECT 1 FROM tenant_invitations ti WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()) THEN 'reserved' ELSE u.status::text END AS status,
           p.id AS property_id, p.name AS building,
-          CASE WHEN EXISTS (SELECT 1 FROM tenant_invitations ti WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()) THEN 'Invitation pending' ELSE tenant.full_name END AS tenant, tenant.phone
+          CASE WHEN EXISTS (SELECT 1 FROM tenant_invitations ti WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()) THEN 'Invitation pending' ELSE tenant.full_name END AS tenant, tenant.phone,
+          vl.id AS vacancy_listing_id, vl.headline AS vacancy_headline,
+          vl.description AS vacancy_description, COALESCE(vl.published,false) AS vacancy_published
         FROM units u
         JOIN properties p ON p.id=u.property_id
+        LEFT JOIN vacancy_listings vl ON vl.unit_id=u.id
         LEFT JOIN LATERAL (
           SELECT au.full_name, au.phone
           FROM tenancies t JOIN app_users au ON au.id=t.tenant_id
@@ -103,6 +106,58 @@ export default async function handler(req, res) {
         RETURNING id,unit_number,monthly_rent,bedrooms,floor_label,status
       `;
       return res.status(201).json({ unit: { ...rows[0], property_id: propertyId } });
+    }
+
+    if (type === "vacancy") {
+      const unitId = String(body.unitId || "");
+      const headline = String(body.headline || "").trim().slice(0, 140);
+      const description = String(body.description || "").trim().slice(0, 1200);
+      const published = body.published !== false;
+      if (!/^[0-9a-f-]{36}$/i.test(unitId)) return res.status(400).json({ error: "Choose a valid unit." });
+      if (published && (headline.length < 6 || description.length < 20)) {
+        return res.status(400).json({ error: "Add a clear listing headline and at least 20 characters describing the home." });
+      }
+      if (!published) {
+        const hidden = await sql`
+          UPDATE vacancy_listings vl SET published=false,updated_at=now()
+          WHERE vl.unit_id=${unitId}::uuid AND vl.landlord_id=${user.id}
+          RETURNING vl.id
+        `;
+        if (!hidden.length) return res.status(404).json({ error: "No vacancy listing for this unit was found in your portfolio." });
+        return res.status(200).json({ published: false });
+      }
+      const rows = await sql`
+        WITH eligible AS (
+          SELECT u.id,u.property_id,u.monthly_rent,u.bedrooms
+          FROM units u
+          JOIN properties p ON p.id=u.property_id
+          WHERE u.id=${unitId}::uuid
+            AND p.landlord_id=${user.id}
+            AND u.status='vacant'
+            AND NOT EXISTS (
+              SELECT 1 FROM tenancies t
+              WHERE t.unit_id=u.id AND t.actual_end_date IS NULL
+                AND t.status IN ('active','notice_given')
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM tenant_invitations ti
+              WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL
+                AND ti.revoked_at IS NULL AND ti.expires_at>now()
+            )
+          FOR UPDATE OF u
+        )
+        INSERT INTO vacancy_listings(unit_id,property_id,landlord_id,headline,description,monthly_rent,bedrooms,published)
+        SELECT id,property_id,${user.id},${headline},${description},monthly_rent,bedrooms,true
+        FROM eligible
+        ON CONFLICT (unit_id) DO UPDATE
+          SET headline=EXCLUDED.headline,description=EXCLUDED.description,
+              monthly_rent=EXCLUDED.monthly_rent,bedrooms=EXCLUDED.bedrooms,
+              published=true,updated_at=now()
+          WHERE vacancy_listings.landlord_id=EXCLUDED.landlord_id
+        RETURNING id,headline,description,published
+      `;
+      if (!rows.length) return res.status(409).json({ error: "This unit is not available to publish. Check that it is vacant and has no active tenancy or pending tenant invitation." });
+      return res.status(200).json({ listing: rows[0] });
     }
 
     return res.status(400).json({ error: "Choose a supported portfolio record type." });
