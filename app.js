@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if ($("caretakerRows")) {
       const assigned = state.caretakerAssignments.map((person) => {
-        const initials = String(person.full_name || "C").split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase();
+        const initials = String(person.full_name || "C").split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase();
         return '<div class="user-row"><div class="avatar">' + safe(initials) + '</div><div><b>' + safe(person.full_name) + '</b><small>' + safe(person.email) + ' · ' + safe(person.property_name) + '</small></div>' + statusPill("Active") + '</div>';
       }).join("");
       const pending = state.caretakerInvitations.map((invite) =>
