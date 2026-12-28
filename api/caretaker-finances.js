@@ -10,7 +10,10 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       await sql`INSERT INTO rent_charges(tenancy_id,period_start,period_end,due_date,amount_due,description,created_by)
 SELECT t.id,date_trunc('month',current_date)::date,(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date,
-  date_trunc('month',current_date)::date,t.monthly_rent,'Monthly rent',${user.id}
+  GREATEST(date_trunc('month',current_date)::date,t.start_date),
+  ROUND(t.monthly_rent * (((date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date - GREATEST(date_trunc('month',current_date)::date,t.start_date) + 1)::numeric /
+    ((date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date - date_trunc('month',current_date)::date + 1)),2),
+  'Monthly rent',${user.id}
 FROM tenancies t JOIN units u ON u.id=t.unit_id
 JOIN property_caretakers pc ON pc.property_id=u.property_id
 WHERE pc.caretaker_id=${user.id} AND pc.active=true AND t.actual_end_date IS NULL AND t.status IN ('active','notice_given')
@@ -84,7 +87,10 @@ ON CONFLICT (tenancy_id,period_start) DO NOTHING`;
         const inserted=await sql`
           WITH charge AS (
             INSERT INTO rent_charges(tenancy_id,period_start,period_end,due_date,amount_due,description,created_by)
-            VALUES(${tenancyId}::uuid,${periodStart}::date,${periodEnd}::date,${periodStart}::date,${tenancy[0].monthly_rent},'Monthly rent',${user.id})
+            SELECT t.id,${periodStart}::date,${periodEnd}::date,GREATEST(${periodStart}::date,t.start_date),
+              ROUND(t.monthly_rent * ((${periodEnd}::date-GREATEST(${periodStart}::date,t.start_date)+1)::numeric / (${periodEnd}::date-${periodStart}::date+1)),2),
+              'Monthly rent',${user.id}
+            FROM tenancies t WHERE t.id=${tenancyId}::uuid
             ON CONFLICT (tenancy_id,period_start) DO UPDATE SET amount_due=rent_charges.amount_due
             RETURNING id,amount_due
           ),
