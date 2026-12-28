@@ -29,6 +29,7 @@ export default async function handler(req, res) {
           FROM tenancies t
           WHERE t.unit_id = u.id
             AND t.actual_end_date IS NULL
+            AND t.status IN ('active','notice_given')
         )
         AND (
           ${q} = ''
