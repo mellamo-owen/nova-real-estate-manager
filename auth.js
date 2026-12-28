@@ -64,6 +64,90 @@ function addSignOut() {
   accountStatus.append(exit);
 }
 
+async function loadCaretakerPortal(token, user) {
+  const response = await fetch("/api/caretaker-enquiries", {
+    headers: { Authorization: "Bearer " + token }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    clearStatus("Caretaker workspace unavailable", data.error || "Nova could not load your assigned properties.");
+    addSignOut();
+    return;
+  }
+
+  const portal = document.getElementById("caretakerPortal");
+  const gate = document.getElementById("authGate");
+  const regularPortal = document.getElementById("regularPortal");
+  const adminPortal = document.getElementById("adminPortal");
+  const landlordPortal = document.querySelector(".layout");
+  if (gate) gate.hidden = true;
+  if (regularPortal) regularPortal.hidden = true;
+  if (adminPortal) adminPortal.hidden = true;
+  if (landlordPortal) landlordPortal.hidden = true;
+  if (portal) portal.hidden = false;
+  document.body.classList.remove("auth-locked");
+
+  const name = user.fullName || user.email || "Caretaker";
+  document.getElementById("caretakerProfileName").textContent = name;
+  document.getElementById("caretakerWelcomeName").textContent = name.split(/\s+/)[0];
+  document.getElementById("caretakerProfileEmail").textContent = user.email || "";
+
+  const propertyHost = document.getElementById("caretakerPropertyCards");
+  propertyHost.replaceChildren();
+  (data.assignments || []).forEach((property) => {
+    const card = document.createElement("article");
+    card.className = "caretaker-property-card";
+    const mark = document.createElement("div");
+    mark.className = "caretaker-property-mark";
+    mark.textContent = "⌂";
+    const heading = document.createElement("h3");
+    heading.textContent = property.name;
+    const address = document.createElement("p");
+    address.textContent = property.address || "Location not provided";
+    card.append(mark, heading, address);
+    propertyHost.append(card);
+  });
+  if (!propertyHost.children.length) {
+    const empty = document.createElement("div");
+    empty.className = "caretaker-empty";
+    empty.textContent = "No active property assignments are linked to your account. Contact the landlord who invited you.";
+    propertyHost.append(empty);
+  }
+
+  const enquiryHost = document.getElementById("caretakerEnquiryList");
+  enquiryHost.replaceChildren();
+  (data.enquiries || []).forEach((enquiry) => {
+    const card = document.createElement("article");
+    card.className = "caretaker-enquiry-card";
+    const top = document.createElement("div");
+    top.className = "caretaker-enquiry-top";
+    const heading = document.createElement("h3");
+    heading.textContent = enquiry.full_name || "Rental enquiry";
+    const status = document.createElement("span");
+    status.className = "status " + String(enquiry.status || "new").toLowerCase().replace(/[^a-z]/g, "");
+    status.textContent = String(enquiry.status || "New").replace(/_/g, " ");
+    top.append(heading, status);
+    const detail = document.createElement("p");
+    detail.textContent = enquiry.message || "No message supplied.";
+    const meta = document.createElement("div");
+    meta.className = "caretaker-enquiry-meta";
+    meta.textContent = [enquiry.phone, enquiry.headline, enquiry.property_name, enquiry.unit_number ? "Unit " + enquiry.unit_number : "", enquiry.created_at ? new Date(enquiry.created_at).toLocaleString() : ""].filter(Boolean).join(" · ");
+    card.append(top, detail, meta);
+    enquiryHost.append(card);
+  });
+  if (!enquiryHost.children.length) {
+    const empty = document.createElement("div");
+    empty.className = "caretaker-empty";
+    empty.textContent = "There are no rental enquiries for your assigned properties yet.";
+    enquiryHost.append(empty);
+  }
+
+  document.getElementById("caretakerSignOut").onclick = async () => {
+    await auth.signOut();
+    window.location.reload();
+  };
+}
+
 async function getToken({ waitForSession = false } = {}) {
   const attempts = waitForSession ? 12 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -978,6 +1062,10 @@ async function routeUser(user, token) {
   }
   if (user.role === "platform_admin") {
     await loadSuperAdminPortal(token, user);
+    return;
+  }
+  if (user.role === "caretaker") {
+    await loadCaretakerPortal(token, user);
     return;
   }
   if (user.role === "regular_user") {
