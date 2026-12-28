@@ -1853,7 +1853,7 @@ if (sessionStorage.getItem("novaPendingEmail")) {
       backButton.hidden = false;
       backButton.textContent = "Already have a Nova account? Sign in";
     }
-    showMessage("You have been invited to join a Nova property team. Create your account with this email, or sign in if you already have a Nova account. After access is confirmed, you will be taken to the caretaker dashboard.", true);
+    showMessage("You have been invited to join a Nova property team. Create an account with this email, or choose “Already have a Nova account? Sign in”. If you forgot your password, open sign-in and select “Forgot password?” to reset it. After sign-in, Nova will accept the invitation and open the caretaker dashboard.", true);
   }).catch((error) => {
     registerForm.hidden = false;
     showMessage(error.message || "Could not check your current session.");
