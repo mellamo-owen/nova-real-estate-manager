@@ -2605,3 +2605,15 @@ body.portal-active #regularPortal{
 .caretaker-tenant-card small{font-size:10px;color:#829087}
 .caretaker-tenant-card button{display:block;margin-top:10px;border:1px solid #ead6d3;background:#fff8f7;color:#a34f48;border-radius:7px;padding:7px 10px;font-size:10px;font-weight:700}
 @media(max-width:600px){.caretaker-tenant-form{grid-template-columns:1fr}.caretaker-tenant-heading{align-items:flex-start;flex-direction:column}.caretaker-add-tenant{width:100%}}
+
+.caretaker-finance-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.caretaker-finance-form{background:#fff;border:1px solid #e2e9e5;border-radius:15px;padding:18px}
+.caretaker-finance-form h3{grid-column:1/-1;margin:0 0 4px;font:800 16px Manrope;color:#234438}
+.caretaker-remit-picks{grid-column:1/-1;display:grid;gap:8px;border:1px solid #e5ece7;border-radius:10px;padding:12px;max-height:240px;overflow:auto}
+.caretaker-remit-picks>strong{font-size:11px;color:#36574a}
+.caretaker-remit-pick{display:flex!important;grid-template-columns:auto 1fr!important;align-items:flex-start;gap:9px!important;font-size:10px!important;font-weight:500!important;line-height:1.45}
+.caretaker-remit-pick input{width:auto!important;margin-top:2px}
+.caretaker-remit-empty{font-size:10px;color:#7c8b82;margin:0}
+.caretaker-finance-register{margin-top:20px}
+.caretaker-finance-register>h3{font:800 16px Manrope;color:#234438;margin:18px 0 10px}
+@media(max-width:850px){.caretaker-finance-grid{grid-template-columns:1fr}}
