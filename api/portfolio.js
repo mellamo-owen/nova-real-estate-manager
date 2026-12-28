@@ -56,9 +56,10 @@ export default async function handler(req, res) {
         ORDER BY p.created_at DESC
       `;
       const units = await sql`
-        SELECT u.id, u.unit_number, u.monthly_rent, u.bedrooms, u.floor_label, u.status,
+        SELECT u.id, u.unit_number, u.monthly_rent, u.bedrooms, u.floor_label,
+          CASE WHEN EXISTS (SELECT 1 FROM tenant_invitations ti WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()) THEN 'reserved' ELSE u.status::text END AS status,
           p.id AS property_id, p.name AS building,
-          tenant.full_name AS tenant, tenant.phone
+          CASE WHEN EXISTS (SELECT 1 FROM tenant_invitations ti WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()) THEN 'Invitation pending' ELSE tenant.full_name END AS tenant, tenant.phone
         FROM units u
         JOIN properties p ON p.id=u.property_id
         LEFT JOIN LATERAL (
