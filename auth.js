@@ -30,6 +30,10 @@ if (caretakerInviteToken) {
   }
 }
 const landlordFields = document.getElementById("landlordFields");
+const profilePhotoField = document.getElementById("profilePhotoField");
+const profilePhotoInput = document.getElementById("registerProfilePhoto");
+const profilePhotoPreview = document.getElementById("profilePhotoPreview");
+let pendingProfilePhoto = null;
 
 function showMessage(text, success = false) {
   message.textContent = text;
@@ -165,6 +169,16 @@ async function getToken({ waitForSession = false } = {}) {
   return "";
 }
 
+async function uploadProfilePhoto(token, file) {
+  if (!file) throw new Error("Choose a profile photo before continuing.");
+  const request = await fetch("/api/profile-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ contentType: file.type, size: file.size }) });
+  const signed = await request.json().catch(() => ({}));
+  if (!request.ok) throw new Error(signed.error || "Could not prepare the profile photo upload.");
+  const upload = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+  if (!upload.ok) throw new Error("The profile photo could not be uploaded. Please try again.");
+  return { profilePhotoKey: signed.key, profilePhotoType: signed.contentType };
+}
+
 async function registerProfile(token, details) {
   const response = await fetch("/api/register", {
     method: "POST",
@@ -176,6 +190,7 @@ async function registerProfile(token, details) {
   sessionStorage.removeItem("novaPendingRegistration");
   sessionStorage.removeItem("novaPendingEmail");
   if (details.invitationToken) window.history.replaceState({}, "", window.location.pathname);
+  pendingProfilePhoto = null;
   return result;
 }
 
@@ -1100,6 +1115,17 @@ async function routeUser(user, token) {
   addSignOut();
 }
 
+function applyProfilePhoto(url) {
+  document.querySelectorAll(".avatar").forEach((avatar) => {
+    const image = document.createElement("img"); image.src = url; image.alt = "Profile photo"; image.loading = "lazy";
+    avatar.replaceChildren(image); avatar.classList.add("has-profile-photo");
+  });
+  const caretakerAccount = document.querySelector(".caretaker-account");
+  if (caretakerAccount && !caretakerAccount.querySelector(".caretaker-user-avatar")) {
+    const image = document.createElement("img"); image.className = "caretaker-user-avatar"; image.src = url; image.alt = "Profile photo"; caretakerAccount.prepend(image);
+  }
+}
+
 async function validateSession() {
   const googleFlow = sessionStorage.getItem("novaGoogleSignInPending") === "true";
   const token = await getToken({ waitForSession: googleFlow });
@@ -1154,7 +1180,16 @@ async function validateSession() {
     showMessage("Google sign-in is available for regular-user accounts. Landlords and team members should use email and password.");
     return false;
   }
+  if (result.user?.profilePhotoKey) { /* the server retains only the private object key */ }
+  let profilePhotoUrl = "";
+  try {
+    const photoResponse = await fetch("/api/profile-photo", { headers: { Authorization: `Bearer ${token}` } });
+    const photoData = await photoResponse.json().catch(() => ({}));
+    if (photoResponse.ok) profilePhotoUrl = photoData.url || "";
+  } catch (error) {}
   await routeUser(result.user, token);
+  if (profilePhotoUrl) applyProfilePhoto(profilePhotoUrl);
+  if (result.user?.profilePhotoUrl) applyProfilePhoto(result.user.profilePhotoUrl);
   if (googleFlow) sessionStorage.removeItem("novaGoogleSignInPending");
   return true;
 }
@@ -1182,10 +1217,22 @@ document.getElementById("backToSignIn").addEventListener("click", () => {
 });
 function syncGoogleRegistrationOption() {
   const isLandlord = accountType.value === "landlord";
+  const needsPhoto = isLandlord || Boolean(caretakerInviteToken);
   landlordFields.hidden = !isLandlord;
+  if (profilePhotoField) profilePhotoField.hidden = !needsPhoto;
   if (googleSignInGroup) googleSignInGroup.hidden = isLandlord || Boolean(caretakerInviteToken);
 }
 accountType.addEventListener("change", syncGoogleRegistrationOption);
+if (profilePhotoInput) profilePhotoInput.addEventListener("change", () => {
+  pendingProfilePhoto = profilePhotoInput.files?.[0] || null;
+  if (!profilePhotoPreview) return;
+  profilePhotoPreview.replaceChildren();
+  if (!pendingProfilePhoto) { const plus = document.createElement("span"); plus.textContent = "+"; profilePhotoPreview.append(plus); return; }
+  if (pendingProfilePhoto.size > 5 * 1024 * 1024 || !["image/jpeg","image/png","image/webp"].includes(pendingProfilePhoto.type)) {
+    pendingProfilePhoto = null; profilePhotoInput.value = ""; const plus = document.createElement("span"); plus.textContent = "+"; profilePhotoPreview.append(plus); showMessage("Choose a JPG, PNG or WebP photo under 5 MB."); return;
+  }
+  const image = document.createElement("img"); image.alt = "Profile photo preview"; image.src = URL.createObjectURL(pendingProfilePhoto); profilePhotoPreview.append(image);
+});
 syncGoogleRegistrationOption();
 
 registerForm.addEventListener("submit", async (event) => {
@@ -1200,6 +1247,10 @@ registerForm.addEventListener("submit", async (event) => {
   };
   const email = document.getElementById("registerEmail").value.trim();
   const password = document.getElementById("registerPassword").value;
+  if ((details.accountType === "landlord" || caretakerInviteToken) && !pendingProfilePhoto) {
+    showMessage("Upload a profile photo to continue.");
+    return;
+  }
   if (details.accountType === "landlord" && (!details.phone || !details.location)) {
     showMessage("Landlord registration requires a phone number and property location.");
     return;
@@ -1248,7 +1299,11 @@ verifyForm.addEventListener("submit", async (event) => {
     const token = await getToken();
     const detailsText = sessionStorage.getItem("novaPendingRegistration");
     if (token && detailsText) {
-      await registerProfile(token, JSON.parse(detailsText));
+      const details = JSON.parse(detailsText);
+      if (details.accountType === "landlord" || details.invitationToken) {
+        Object.assign(details, await uploadProfilePhoto(token, pendingProfilePhoto));
+      }
+      await registerProfile(token, details);
       await auth.signOut();
     }
     verifyForm.hidden = true;
