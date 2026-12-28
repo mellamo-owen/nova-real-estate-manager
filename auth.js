@@ -82,6 +82,13 @@ async function loadCaretakerPortal(token, user) {
     addSignOut();
     return;
   }
+  const tenantResponse = await fetch("/api/caretaker-tenants", { headers: { Authorization: "Bearer " + token } });
+  const tenantData = await tenantResponse.json().catch(() => ({}));
+  if (!tenantResponse.ok) {
+    clearStatus("Tenant records unavailable", tenantData.error || "Nova could not load tenant records.");
+    addSignOut();
+    return;
+  }
 
   const portal = document.getElementById("caretakerPortal");
   const gate = document.getElementById("authGate");
@@ -121,6 +128,96 @@ async function loadCaretakerPortal(token, user) {
     empty.textContent = "No active property assignments are linked to your account. Contact the landlord who invited you.";
     propertyHost.append(empty);
   }
+
+  function renderCaretakerTenants(snapshot) {
+    const propertySelect = document.getElementById("caretakerTenantProperty");
+    const unitSelect = document.getElementById("caretakerTenantUnit");
+    const tenantList = document.getElementById("caretakerTenantList");
+    const invitationList = document.getElementById("caretakerTenantInvitations");
+    propertySelect.replaceChildren();
+    (snapshot.properties || []).forEach(property => {
+      const option = document.createElement("option");
+      option.value = property.id;
+      option.textContent = property.name + " — " + property.address;
+      propertySelect.append(option);
+    });
+    function fillUnits() {
+      const selectedProperty = propertySelect.value;
+      unitSelect.replaceChildren();
+      (snapshot.units || []).filter(unit => unit.property_id === selectedProperty).forEach(unit => {
+        const option = document.createElement("option");
+        option.value = unit.id;
+        option.textContent = unit.unit_number + " · KSh " + Number(unit.monthly_rent).toLocaleString("en-KE");
+        unitSelect.append(option);
+      });
+      const selectedUnit = (snapshot.units || []).find(unit => unit.id === unitSelect.value);
+      document.getElementById("caretakerTenantRent").value = selectedUnit ? String(Number(selectedUnit.monthly_rent)) : "";
+    }
+    propertySelect.onchange = fillUnits;
+    unitSelect.onchange = fillUnits;
+    fillUnits();
+    const form = document.getElementById("caretakerTenantForm");
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const selectedUnit = (snapshot.units || []).find(unit => unit.id === unitSelect.value);
+      if (!selectedUnit) { showMessage("Choose a vacant unit before sending an invitation."); return; }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const create = await fetch("/api/caretaker-tenants", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({
+            propertyId: propertySelect.value, unitId: selectedUnit.id,
+            fullName: document.getElementById("caretakerTenantName").value.trim(),
+            email: document.getElementById("caretakerTenantEmail").value.trim(),
+            phone: document.getElementById("caretakerTenantPhone").value.trim(),
+            startDate: document.getElementById("caretakerTenantStart").value,
+            monthlyRent: Number(document.getElementById("caretakerTenantRent").value),
+            depositAmount: Number(document.getElementById("caretakerTenantDeposit").value)
+          })
+        });
+        const result = await create.json().catch(() => ({}));
+        if (!create.ok) throw new Error(result.error || "Could not create tenant invitation.");
+        const inviteUrl = new URL(result.invitePath, window.location.origin).href;
+        try { await navigator.clipboard.writeText(inviteUrl); showMessage("Tenant invitation created and link copied to clipboard.", true); }
+        catch (error) { window.prompt("Copy this tenant invitation link:", inviteUrl); }
+        form.reset();
+        document.getElementById("caretakerTenantDeposit").value = "0";
+        document.getElementById("caretakerTenantFormWrap").hidden = true;
+        const refreshed = await fetch("/api/caretaker-tenants", { headers: { Authorization: "Bearer " + token } });
+        const next = await refreshed.json().catch(() => ({}));
+        if (refreshed.ok) renderCaretakerTenants(next);
+      } catch (error) { showMessage(error.message); }
+      finally { submit.disabled = false; }
+    };
+    tenantList.replaceChildren();
+    (snapshot.tenants || []).forEach(tenant => {
+      const card = document.createElement("article"); card.className = "caretaker-tenant-card";
+      const heading = document.createElement("h3"); heading.textContent = tenant.full_name;
+      const detail = document.createElement("p"); detail.textContent = [tenant.property_name, "Unit " + tenant.unit_number, tenant.phone, tenant.email].filter(Boolean).join(" · ");
+      const terms = document.createElement("small"); terms.textContent = "KSh " + Number(tenant.monthly_rent).toLocaleString("en-KE") + " / month · Started " + new Date(tenant.start_date + "T00:00:00").toLocaleDateString("en-KE");
+      card.append(heading,detail,terms); tenantList.append(card);
+    });
+    if (!tenantList.children.length) { const empty=document.createElement("div");empty.className="caretaker-empty";empty.textContent="No active tenant records are linked to your assigned properties.";tenantList.append(empty); }
+    invitationList.replaceChildren();
+    (snapshot.invitations || []).forEach(invite => {
+      const card=document.createElement("article");card.className="caretaker-tenant-card caretaker-pending-tenant";
+      const heading=document.createElement("h3");heading.textContent=invite.full_name+" · Invitation pending";
+      const detail=document.createElement("p");detail.textContent=[invite.property_name,"Unit "+invite.unit_number,invite.email,invite.phone].join(" · ");
+      const terms=document.createElement("small");terms.textContent="Expires "+new Date(invite.expires_at).toLocaleString("en-KE");
+      const revoke=document.createElement("button");revoke.type="button";revoke.textContent="Revoke invitation";
+      revoke.onclick=async()=>{revoke.disabled=true;try{const response=await fetch("/api/caretaker-tenants",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({invitationId:invite.id})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Could not revoke invitation.");const refreshed=await fetch("/api/caretaker-tenants",{headers:{Authorization:"Bearer "+token}});const next=await refreshed.json().catch(()=>({}));if(refreshed.ok)renderCaretakerTenants(next);}catch(error){showMessage(error.message);revoke.disabled=false;}};
+      card.append(heading,detail,terms,revoke);invitationList.append(card);
+    });
+    if (!invitationList.children.length) { const empty=document.createElement("div");empty.className="caretaker-empty";empty.textContent="No pending tenant invitations.";invitationList.append(empty); }
+  }
+  renderCaretakerTenants(tenantData);
+  document.getElementById("caretakerAddTenant").onclick = () => {
+    const wrap = document.getElementById("caretakerTenantFormWrap");
+    wrap.hidden = !wrap.hidden;
+  };
+  document.getElementById("caretakerTenantCancel").onclick = () => { document.getElementById("caretakerTenantFormWrap").hidden = true; };
 
   const enquiryHost = document.getElementById("caretakerEnquiryList");
   enquiryHost.replaceChildren();
