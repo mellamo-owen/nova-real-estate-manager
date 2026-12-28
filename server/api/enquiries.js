@@ -35,6 +35,8 @@ export default async function handler(req, res) {
            LIMIT 1) AS caretaker_id
         FROM vacancy_listings vl
         JOIN units u ON u.id = vl.unit_id
+        JOIN landlord_subscriptions ls ON ls.landlord_id = vl.landlord_id
+          AND (ls.trial_ends_at > now() OR ls.paid_through > now())
         WHERE vl.id = ${listingId}::uuid
           AND vl.published = true
           AND u.status = 'vacant'
