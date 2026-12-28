@@ -10,7 +10,10 @@ export default async function handler(req,res) {
     if(req.method==="GET") {
       await sql`INSERT INTO rent_charges(tenancy_id,period_start,period_end,due_date,amount_due,description,created_by)
 SELECT t.id,date_trunc('month',current_date)::date,(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date,
-  date_trunc('month',current_date)::date,t.monthly_rent,'Monthly rent',${user.id}
+  GREATEST(date_trunc('month',current_date)::date,t.start_date),
+  ROUND(t.monthly_rent * (((date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date - GREATEST(date_trunc('month',current_date)::date,t.start_date) + 1)::numeric /
+    ((date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date - date_trunc('month',current_date)::date + 1)),2),
+  'Monthly rent',${user.id}
 FROM tenancies t JOIN units u ON u.id=t.unit_id JOIN properties p ON p.id=u.property_id
 WHERE p.landlord_id=${user.id} AND t.actual_end_date IS NULL AND t.status IN ('active','notice_given')
   AND t.start_date<=(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date
