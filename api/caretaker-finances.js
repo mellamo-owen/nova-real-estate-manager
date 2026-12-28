@@ -69,7 +69,9 @@ export default async function handler(req, res) {
           LIMIT 1
         `;
         if(!tenancy.length) return res.status(404).json({error:"That tenancy is not in one of your assigned properties."});
-        const startMonth=String(tenancy[0].start_date).slice(0,7);
+        const tenancyStart=String(tenancy[0].start_date).slice(0,10);
+        const startMonth=tenancyStart.slice(0,7);
+        if(receivedOn<tenancyStart) return res.status(400).json({error:"A payment cannot be recorded before the tenancy start date."});
         if(periodMonth<startMonth) return res.status(400).json({error:"The selected rent month is before this tenancy began."});
         const inserted=await sql`
           WITH charge AS (
