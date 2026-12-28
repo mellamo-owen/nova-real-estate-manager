@@ -882,6 +882,21 @@ body.portal-active #regularPortal{display:block!important;min-height:100vh;width
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+/* Final auth and landlord form contrast overrides. */
+.auth-card{background:rgba(8,11,10,.62)!important;border-color:rgba(255,255,255,.38)!important;color:#f4faf7!important;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.auth-card h1,.auth-card h2{color:#f5fbf8!important}
+.auth-card label{color:#e1eee8!important}
+.auth-card .auth-intro,.auth-card p,.auth-card .auth-switch,.auth-card .auth-foot{color:#d2e0da!important}
+.auth-card .auth-foot{border-color:rgba(255,255,255,.18)!important}
+.auth-card input,.auth-card select{background:rgba(255,255,255,.96)!important;color:#14251e!important}
+.auth-card input::placeholder{color:#667b70!important;opacity:1}
+#verifyForm #verificationCode{background:#f8fbf9!important;color:#102a20!important;border:2px solid #10B981!important}
+#verifyForm #verificationCode::placeholder{color:#71867b!important;opacity:1}
+.property-photo{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.property-card-top:has(.property-photo) .building-icon{display:none!important}
+.landlord-signout{white-space:nowrap}
+@media(max-width:760px){.auth-card{background:rgba(8,11,10,.72)!important}}
+
 
 /* Regular-user rental discovery refresh */
 #vacancySkeletons[hidden],#vacancyResults[hidden]{display:none!important}
