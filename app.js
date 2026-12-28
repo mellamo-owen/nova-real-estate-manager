@@ -301,11 +301,20 @@ document.addEventListener("DOMContentLoaded", () => {
     if (jump) { go(jump.dataset.go); return; }
 const confirmButton = event.target.closest("[data-confirm]");
     if (confirmButton) {
-      const item = state.remittances[Number(confirmButton.dataset.confirm)];
+      const item = state.remittances.find(report => report.id === confirmButton.dataset.confirm);
       if (item && item.status === "Pending" && window.confirm("Confirm that you independently received " + money(item.amount) + " from " + item.caretaker + "?")) {
-        item.status = "Confirmed";
-        render();
-        toast("Remittance marked confirmed in this demo.");
+        confirmButton.disabled = true;
+        fetch("/api/landlord-finances", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+          body: JSON.stringify({ reportId: item.id, status: "confirmed" })
+        }).then(async response => {
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || "Could not confirm receipt.");
+          await loadLandlordFinances();
+          render();
+          toast("Receipt confirmation saved.");
+        }).catch(error => { confirmButton.disabled = false; toast(error.message); });
       }
     }
   });
