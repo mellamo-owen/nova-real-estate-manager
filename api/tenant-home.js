@@ -23,8 +23,8 @@ export default async function handler(req, res) {
         WHERE pc.property_id=p.id AND pc.active=true
         ORDER BY pc.assigned_at DESC LIMIT 1
       ) caretaker ON true
-      WHERE t.tenant_id=${user.id} AND t.actual_end_date IS NULL AND t.status IN ('active','notice_given')
-      ORDER BY t.start_date DESC LIMIT 1
+      WHERE t.tenant_id=${user.id}
+      ORDER BY (t.actual_end_date IS NULL) DESC,t.start_date DESC LIMIT 1
     `;
     if (!rows.length) return res.status(404).json({ error: "No active tenancy is linked to this account yet." });
     const [charges,payments] = await Promise.all([
