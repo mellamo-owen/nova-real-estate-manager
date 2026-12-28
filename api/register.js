@@ -82,7 +82,7 @@ export default async function handler(req, res) {
     const phone = String(body.phone || "").trim().slice(0, 40);
     if (!fullName) return res.status(400).json({ error: "Enter your full name." });
     const location = String(body.location || "").trim().slice(0, 160);
-    if (accountType === "landlord" && !/^\\+?[0-9\\s()-]{9,18}$/.test(phone)) {
+    if (accountType === "landlord" && !/^\+?[0-9\s()-]{9,18}$/.test(phone)) {
       return res.status(400).json({ error: "Enter a valid phone number for landlord verification." });
     }
     if (accountType === "landlord" && !location) {
