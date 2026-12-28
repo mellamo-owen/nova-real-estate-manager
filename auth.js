@@ -422,7 +422,7 @@ async function uploadProfilePhoto(token, file) {
 }
 
 async function registerProfile(token, details) {
-  if ((details.accountType === "landlord" || details.invitationToken) && !details.profilePhotoKey) {
+  if ((details.accountType === "landlord" || details.accountType === "caretaker") && !details.profilePhotoKey) {
     Object.assign(details, await uploadProfilePhoto(token, pendingProfilePhoto));
   }
   const response = await fetch("/api/register", {
@@ -1593,7 +1593,6 @@ registerForm.addEventListener("submit", async (event) => {
     showMessage("Landlord registration requires a phone number and property location.");
     return;
   }
-  registerButton.disabled = true;
   registerButton.disabled = true;
   registerButton.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Creating account…';
   showMessage("");
