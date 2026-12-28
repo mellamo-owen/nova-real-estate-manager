@@ -116,7 +116,7 @@ export default async function handler(req, res) {
             JOIN property_caretakers pc ON pc.property_id=p.id
             WHERE rp.id=ANY(${paymentIds}::uuid[]) AND p.id=${propertyId}::uuid
               AND pc.caretaker_id=${user.id} AND pc.active=true
-              AND rp.status='recorded'
+              AND rp.status='recorded' AND rp.received_on::date BETWEEN ${periodStart}::date AND ${periodEnd}::date
               AND NOT EXISTS (SELECT 1 FROM remittance_items ri WHERE ri.rent_payment_id=rp.id)
           ),
           totals AS (SELECT COUNT(*)::int AS payment_count,COALESCE(SUM(amount),0) AS total FROM eligible),
