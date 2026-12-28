@@ -42,7 +42,7 @@ export default async function handler(req,res) {
             ORDER BY mi.inspection_date DESC LIMIT 1
           ) inspection ON true
           WHERE pc.caretaker_id=${user.id} AND pc.active=true
-            AND mr.status IN ('requested','inspection_pending','under_review')
+            AND mr.status IN ('requested','inspection_pending')
           ORDER BY mr.created_at DESC
         `;
         return res.status(200).json({requests});
@@ -140,7 +140,7 @@ export default async function handler(req,res) {
       const requestId=String(body.requestId||"");
       const decision=String(body.decision||"");
       const notes=String(body.notes||"").trim().slice(0,1200);
-      const finalBalance=Number(body.finalBalance);
+      const finalBalance=body.finalBalance===null||body.finalBalance===undefined||body.finalBalance===""?null:Number(body.finalBalance);
       if(!uuidPattern.test(requestId)||!["clear","reject"].includes(decision)||notes.length<3) return res.status(400).json({error:"Choose a decision and provide a clearance note."});
       if(decision==="clear"&&(!Number.isFinite(finalBalance)||finalBalance<0)) return res.status(400).json({error:"Enter a valid final balance."});
 
