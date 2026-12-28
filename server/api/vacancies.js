@@ -19,7 +19,7 @@ export default async function handler(req, res) {
       JOIN landlord_subscriptions ls ON ls.landlord_id = vl.landlord_id
         AND (ls.trial_ends_at > now() OR ls.paid_through > now())
       WHERE vl.published = true
-        AND lower(u.status::text) = 'vacant'
+        AND u.status = 'vacant'::unit_status
         AND NOT EXISTS (
           SELECT 1 FROM tenant_invitations ti
           WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()
