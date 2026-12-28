@@ -2624,3 +2624,12 @@ body.portal-active #regularPortal{
 .tenant-record-row b{font-size:12px;color:#27483b}
 .tenant-record-row small{font-size:10px;color:#819087;margin-top:4px;text-transform:capitalize}
 .tenant-empty-record{font-size:11px;color:#819087;padding:12px 0}
+
+.tenant-moveout-form{display:grid;gap:12px;margin-top:14px}
+.tenant-moveout-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#425b50}
+.tenant-moveout-form input,.tenant-moveout-form textarea{width:100%;border:1px solid #dce5df;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#243c31}
+.tenant-moveout-form button,.caretaker-inspection-form button{justify-self:start;border:0;border-radius:9px;background:#0f946c;color:#fff;padding:11px 15px;font-size:11px;font-weight:800}
+.caretaker-inspection-form{display:grid;gap:10px;margin-top:12px}
+.caretaker-inspection-form textarea{width:100%;min-height:78px;resize:vertical;border:1px solid #dce5df;border-radius:8px;padding:10px;font:inherit;font-size:11px}
+.caretaker-key-check{display:flex;align-items:center;gap:8px;font-size:11px;color:#52665c}
+.caretaker-key-check input{width:auto}
