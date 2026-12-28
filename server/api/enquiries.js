@@ -16,31 +16,53 @@ export default async function handler(req, res) {
     const fullName = String(body.fullName || "").trim().slice(0, 160);
     const phone = String(body.phone || "").trim().slice(0, 40);
     const message = String(body.message || "").trim().slice(0, 1200);
-    const preferredViewing = body.preferredViewing || null;
+    const preferredViewing = body.preferredViewing ? String(body.preferredViewing) : null;
     if (!listingId || !fullName || !phone || !message) {
       return res.status(400).json({ error: "Complete your name, phone number and enquiry message." });
     }
-    const listing = await sql`
-      SELECT vl.id, pc.caretaker_id
-      FROM vacancy_listings vl
-      JOIN units u ON u.id = vl.unit_id
-      LEFT JOIN property_caretakers pc ON pc.property_id = vl.property_id AND pc.active = true
-      WHERE vl.id = ${listingId}::uuid AND vl.published = true
-        AND lower(u.status::text) = 'vacant'
-      ORDER BY pc.assigned_at DESC
-      LIMIT 1
-    `;
-    if (!listing.length) return res.status(404).json({ error: "This vacancy is no longer available." });
+    if (preferredViewing && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(preferredViewing) ||
+      Number.isNaN(new Date(preferredViewing + "T00:00:00Z").getTime()) ||
+      new Date(preferredViewing + "T00:00:00Z").toISOString().slice(0, 10) !== preferredViewing)) {
+      return res.status(400).json({ error: "Choose a valid preferred viewing date." });
+    }
     const inserted = await sql`
+      WITH available AS (
+        SELECT vl.id,
+          (SELECT pc.caretaker_id
+           FROM property_caretakers pc
+           WHERE pc.property_id = vl.property_id AND pc.active = true
+           ORDER BY pc.assigned_at DESC
+           LIMIT 1) AS caretaker_id
+        FROM vacancy_listings vl
+        JOIN units u ON u.id = vl.unit_id
+        WHERE vl.id = ${listingId}::uuid
+          AND vl.published = true
+          AND u.status = 'vacant'
+          AND NOT EXISTS (
+            SELECT 1 FROM tenant_invitations ti
+            WHERE ti.unit_id = u.id
+              AND ti.accepted_at IS NULL
+              AND ti.revoked_at IS NULL
+              AND ti.expires_at > now()
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM tenancies t
+            WHERE t.unit_id = u.id
+              AND t.actual_end_date IS NULL
+              AND t.status IN ('active', 'notice_given')
+          )
+        FOR UPDATE OF u
+      )
       INSERT INTO vacancy_enquiries
         (listing_id, user_id, caretaker_id, full_name, phone, message, preferred_viewing)
-      VALUES
-        (${listingId}::uuid, ${user.id}, ${listing[0].caretaker_id || null}, ${fullName}, ${phone}, ${message}, ${preferredViewing})
-      RETURNING id, status, created_at
+      SELECT id, ${user.id}, caretaker_id, ${fullName}, ${phone}, ${message}, ${preferredViewing}::date
+      FROM available
+      RETURNING id, status, created_at, caretaker_id
     `;
+    if (!inserted.length) return res.status(404).json({ error: "This vacancy is no longer available." });
     return res.status(201).json({
-      enquiry: inserted[0],
-      routedToCaretaker: Boolean(listing[0].caretaker_id)
+      enquiry: { id: inserted[0].id, status: inserted[0].status, created_at: inserted[0].created_at },
+      routedToCaretaker: Boolean(inserted[0].caretaker_id)
     });
   } catch (error) {
     if (sendAuthError(res, error)) return;
