@@ -21,6 +21,7 @@ export default async function handler(req, res) {
     }
 
     if (invitationToken) {
+      if (!existing.length && !profilePhotoKey) return res.status(400).json({ error: "Upload a profile photo to complete caretaker registration." });
       const tokenHash = createHash("sha256").update(invitationToken).digest("hex");
       const fullName = String(body.fullName || authUser.name || "").trim().slice(0, 160);
       if (!fullName) return res.status(400).json({ error: "Enter your full name." });
@@ -93,7 +94,8 @@ export default async function handler(req, res) {
     if (accountType === "landlord" && !/^\+?[0-9\s()-]{9,18}$/.test(phone)) {
       return res.status(400).json({ error: "Enter a valid phone number for landlord verification." });
     }
-    if (accountType === "landlord" && !profilePhotoKey) return res.status(400).json({ error: "Upload a profile photo to complete landlord registration." });\n    if (accountType === "landlord" && !location) {
+    if (accountType === "landlord" && !profilePhotoKey) return res.status(400).json({ error: "Upload a profile photo to complete landlord registration." });
+    if (accountType === "landlord" && !location) {
       return res.status(400).json({ error: "Enter the town or estate where your properties are located." });
     }
 
