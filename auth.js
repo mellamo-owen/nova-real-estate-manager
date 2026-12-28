@@ -441,7 +441,7 @@ async function uploadProfilePhoto(token, file) {
 }
 
 async function registerProfile(token, details) {
-  if ((details.accountType === "landlord" || details.accountType === "caretaker") && !details.profilePhotoKey) {
+  if ((details.accountType === "landlord" || details.accountType === "caretaker") && !details.profilePhotoKey && pendingProfilePhoto) {
     Object.assign(details, await uploadProfilePhoto(token, pendingProfilePhoto));
   }
   const response = await fetch("/api/register", {
@@ -1502,6 +1502,7 @@ async function validateSession() {
       await registerProfile(token, {
         ...pendingRegistration,
         fullName: pendingRegistration.fullName || currentProfile.user?.fullName || "",
+        accountType: pendingRegistration.accountType || "caretaker",
         invitationToken: caretakerInviteToken,
         tenantInvitationToken: tenantInviteToken
       });
@@ -1789,8 +1790,11 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     }
     registerForm.hidden = false;
     const backButton = document.getElementById("backToSignIn");
-    if (backButton) backButton.hidden = true;
-    showMessage("You have been invited to join a Nova property team. Create your account using the invited email address.", true);
+    if (backButton) {
+      backButton.hidden = false;
+      backButton.textContent = "Already have a Nova account? Sign in";
+    }
+    showMessage("You have been invited to join a Nova property team. Create your account with this email, or sign in if you already have a Nova account. After access is confirmed, you will be taken to the caretaker dashboard.", true);
   }).catch((error) => {
     registerForm.hidden = false;
     showMessage(error.message || "Could not check your current session.");
