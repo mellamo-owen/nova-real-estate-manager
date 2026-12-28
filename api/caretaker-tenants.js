@@ -79,6 +79,7 @@ export default async function handler(req, res) {
         const current = await sql`SELECT id FROM tenancies WHERE tenant_id=${existingTenant[0].id} AND actual_end_date IS NULL AND status IN ('active','notice_given') LIMIT 1`;
         if (current.length) return res.status(409).json({ error: "This account already has an active tenancy. Contact the tenant before creating another." });
       }
+      await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE unit_id=${unitId}::uuid AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
       const token = randomBytes(32).toString("base64url");
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const rows = await sql`
