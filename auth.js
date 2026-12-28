@@ -1451,7 +1451,7 @@ async function routeUser(user, token) {
 }
 
 function applyProfilePhoto(url) {
-  document.querySelectorAll(".avatar").forEach((avatar) => {
+  document.querySelectorAll(".workspace > .avatar, .sidebar-bottom > .user > .avatar, .topbar .top-right > .avatar").forEach((avatar) => {
     const image = document.createElement("img"); image.src = url; image.alt = "Profile photo"; image.loading = "lazy";
     avatar.replaceChildren(image); avatar.classList.add("has-profile-photo");
   });
