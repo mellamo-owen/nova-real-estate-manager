@@ -147,8 +147,8 @@ export default async function handler(req, res) {
     }
 
     const inserted = await sql`
-      INSERT INTO app_users (auth_subject, full_name, email, phone, role, is_active)
-      VALUES (${payload.sub}, ${fullName}, ${email}, ${phone || null}, ${accountType}::account_role, true)
+      INSERT INTO app_users (auth_subject, full_name, email, phone, role, is_active, profile_photo_key)
+      VALUES (${payload.sub}, ${fullName}, ${email}, ${phone || null}, ${accountType}::account_role, true, ${profilePhotoKey || null})
       RETURNING id, role
     `;
     if (accountType === "landlord") {
