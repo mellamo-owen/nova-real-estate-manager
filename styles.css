@@ -2541,3 +2541,17 @@ body.portal-active #regularPortal{
 .caretaker-empty{color:#667085;font-size:14px}
 .caretaker-footer{padding:26px 0 10px;color:#98a2b3;font-size:12px;text-align:center}
 @media(max-width:600px){.caretaker-topbar{padding:12px 16px}.caretaker-brand img{width:35px;height:35px}.caretaker-brand b{font-size:18px}.caretaker-account{gap:10px}.caretaker-account div{display:none}.caretaker-account button{padding:9px 12px}.caretaker-main{width:calc(100% - 28px);padding-top:24px}.caretaker-welcome{padding:24px 20px}}
+
+/* Private account profile photo picker and dashboard avatars */
+.profile-photo-field{margin:12px 0 15px;padding:13px;border:1px solid #dce6e0;border-radius:12px;background:#f5faf7}
+.profile-photo-field>label{display:block;font-size:12px;font-weight:700;color:#334b43;margin-bottom:9px}
+.profile-photo-picker{display:flex;align-items:center;gap:13px}
+.profile-photo-preview{width:66px;height:66px;flex:0 0 66px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e2f4eb;border:2px dashed #65b99a;color:#167b61;font-size:26px}
+.profile-photo-preview img{width:100%;height:100%;object-fit:cover}
+.profile-photo-picker-copy{min-width:0;display:grid;gap:6px}
+.profile-photo-picker-copy input{max-width:100%;font-size:11px}
+.profile-photo-picker-copy small{font-size:10px;line-height:1.45;color:#75847d}
+.avatar.has-profile-photo{overflow:hidden;padding:0;background:#e5eee9}
+.avatar.has-profile-photo img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.caretaker-user-avatar{width:36px;height:36px;flex:0 0 36px;object-fit:cover;border-radius:50%;border:2px solid #d1fae5}
+@media(max-width:600px){.profile-photo-picker{align-items:flex-start}.profile-photo-picker-copy input{width:100%}}
