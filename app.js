@@ -352,10 +352,6 @@ const confirmButton = event.target.closest("[data-confirm]");
       await loadCaretakers();
     });
   });
-  $("reviewClearance")?.addEventListener("click",() => openForm("Review tenant clearance",[
-    {name:"decision",label:"Decision",options:["Keep pending — keys not returned","Approve after outstanding items are resolved","Request another inspection"]},
-    {name:"note",label:"Review note",placeholder:"Add a decision note"}
-  ],(data) => toast("Review decision saved in this demo: " + data.decision)));
   $("menuBtn")?.addEventListener("click",() => $("sidebar")?.classList.toggle("open"));
   $("closeModal")?.addEventListener("click",closeModal);
   $("modal")?.addEventListener("click",(event) => { if (event.target === $("modal")) closeModal(); });
