@@ -73,7 +73,8 @@ export default async function handler(req, res) {
       `;
       if (!property.length) return res.status(404).json({ error: "Choose a property in your own portfolio." });
 
-      const existingUser = await sql`SELECT id, role FROM app_users WHERE lower(email)=${email} AND is_active=true LIMIT 1`;
+      const existingUser = await sql`SELECT id, role, is_active FROM app_users WHERE lower(email)=${email} LIMIT 1`;
+      if (existingUser.length && !existingUser[0].is_active) return res.status(403).json({ error: "This Nova account is inactive and cannot accept an invitation." });
       if (existingUser.length && !["regular_user", "caretaker"].includes(existingUser[0].role)) {
         return res.status(409).json({ error: "This email is already assigned to a different Nova account type." });
       }
