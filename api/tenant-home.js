@@ -28,8 +28,8 @@ export default async function handler(req, res) {
     `;
     if (!rows.length) return res.status(404).json({ error: "No active tenancy is linked to this account yet." });
     const [charges,payments] = await Promise.all([
-      sql\`SELECT rc.id,rc.period_start,rc.period_end,rc.due_date,rc.amount_due,COALESCE(SUM(rp.amount) FILTER (WHERE rp.status='recorded'),0) AS amount_paid FROM rent_charges rc LEFT JOIN rent_payments rp ON rp.rent_charge_id=rc.id WHERE rc.tenancy_id=\${rows[0].tenancy_id} GROUP BY rc.id ORDER BY rc.due_date DESC LIMIT 24\`,
-      sql\`SELECT rp.id,rp.amount,rp.method,rp.payment_reference,rp.received_on,rp.status,rc.period_start FROM rent_payments rp LEFT JOIN rent_charges rc ON rc.id=rp.rent_charge_id WHERE rp.tenancy_id=\${rows[0].tenancy_id} ORDER BY rp.received_on DESC LIMIT 50\`
+      sql`SELECT rc.id,rc.period_start,rc.period_end,rc.due_date,rc.amount_due,COALESCE(SUM(rp.amount) FILTER (WHERE rp.status='recorded'),0) AS amount_paid FROM rent_charges rc LEFT JOIN rent_payments rp ON rp.rent_charge_id=rc.id WHERE rc.tenancy_id=${rows[0].tenancy_id} GROUP BY rc.id ORDER BY rc.due_date DESC LIMIT 24`,
+      sql`SELECT rp.id,rp.amount,rp.method,rp.payment_reference,rp.received_on,rp.status,rc.period_start FROM rent_payments rp LEFT JOIN rent_charges rc ON rc.id=rp.rent_charge_id WHERE rp.tenancy_id=${rows[0].tenancy_id} ORDER BY rp.received_on DESC LIMIT 50`
     ]);
     return res.status(200).json({ tenancy: rows[0], charges, payments });
   } catch (error) {
