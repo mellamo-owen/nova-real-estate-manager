@@ -41,7 +41,7 @@ export default async function handler(req,res) {
           JOIN properties p ON p.id=u.property_id
           LEFT JOIN rent_payments rp ON rp.rent_charge_id=rc.id
           WHERE p.landlord_id=${user.id}
-          GROUP BY rc.id,tenant.full_name,u.unit_number,p.name
+          GROUP BY rc.id,u.id,tenant.full_name,u.unit_number,p.name
           ORDER BY rc.due_date DESC LIMIT 250
         `
       ]);
