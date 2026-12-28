@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function unitRow(unit) {
-    return '<tr><td><strong>' + safe(unit.id) + '</strong><small>' + safe(unit.building) + '</small></td><td>' + safe(unit.tenant) + '<small>' + safe(unit.phone || "") + '</small></td><td>' + money(unit.rent) + '</td><td>' + money(unit.paid) + '</td><td>' + statusPill(unit.status) + '</td><td>' + (unit.status === "Reserved" ? statusPill("Invitation pending") : "—") + '</td></tr>';
+    return '<tr><td><strong>' + safe(unit.id) + '</strong><small>' + safe(unit.building) + '</small></td><td>' + safe(unit.tenant) + '<small>' + safe(unit.phone || "") + '</small></td><td>' + money(unit.rent) + '</td><td>' + money(unit.paid) + '</td><td>' + statusPill(unit.status) + '</td><td>' + (unit.status === "Reserved" ? statusPill("Pending") : "—") + '</td></tr>';
   }
 
   function render() {
