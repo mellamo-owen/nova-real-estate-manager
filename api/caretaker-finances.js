@@ -8,6 +8,14 @@ export default async function handler(req, res) {
   try {
     const { sql, user } = await requireUser(req, ["caretaker"]);
     if (req.method === "GET") {
+      await sql`INSERT INTO rent_charges(tenancy_id,period_start,period_end,due_date,amount_due,description,created_by)
+SELECT t.id,date_trunc('month',current_date)::date,(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date,
+  date_trunc('month',current_date)::date,t.monthly_rent,'Monthly rent',${user.id}
+FROM tenancies t JOIN units u ON u.id=t.unit_id
+JOIN property_caretakers pc ON pc.property_id=u.property_id
+WHERE pc.caretaker_id=${user.id} AND pc.active=true AND t.actual_end_date IS NULL AND t.status IN ('active','notice_given')
+  AND t.start_date<=(date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date
+ON CONFLICT (tenancy_id,period_start) DO NOTHING`;
       const [tenancies,payments,remittances] = await Promise.all([
         sql`
           SELECT t.id AS tenancy_id,tenant.full_name AS tenant_name,tenant.phone AS tenant_phone,
