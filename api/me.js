@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     const adminEmail = String(process.env.NOVA_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
 
     let rows = await sql`
-      SELECT id, full_name, email, phone, role, is_active
+      SELECT id, full_name, email, phone, role, is_active, profile_photo_key
       FROM app_users
       WHERE auth_subject = ${payload.sub}
       LIMIT 1
