@@ -29,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: property.name,
       location: [property.address, property.county].filter(Boolean).join(" · "),
       units: Number(property.units || 0),
+      image: property.image_url || "",
       occupied: Number(property.occupied || 0),
       caretaker: property.caretaker || "Unassigned",
       tone: "blue"
@@ -286,14 +287,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function addProperty() {
     openForm("Add a property",[
-      {name:"name",label:"Property name",placeholder:"e.g. Greenview Apartments"},
-      {name:"location",label:"Location",placeholder:"Town, estate or road"}
+      {name:"name",label:"Apartment / property name",placeholder:"e.g. Greenview Apartments"},
+      {name:"location",label:"Location",placeholder:"Town, estate or road"},
+      {name:"unitCount",label:"Number of units in this apartment",type:"number",min:1,placeholder:"e.g. 24"},
+      {name:"propertyPhoto",label:"Apartment photo for the property card",type:"file",accept:"image/jpeg,image/png,image/webp",hint:"Upload the actual apartment/building photo (JPG, PNG or WebP, up to 5 MB). This photo will appear on your property card."}
     ],async (data) => {
       if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
+      const unitCount = Number(data.unitCount);
+      if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) throw new Error("Enter a valid unit count between 1 and 500.");
+      const photo = data.propertyPhoto;
+      if (!photo || !photo.size) throw new Error("Upload a photo of this apartment so it appears on your property card.");
+      if (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP apartment photo under 5 MB.");
+      const uploadRequest = await fetch("/api/profile-photo", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ purpose: "property", contentType: photo.type, size: photo.size })
+      });
+      const uploadDetails = await uploadRequest.json().catch(() => ({}));
+      if (!uploadRequest.ok) throw new Error(uploadDetails.error || "Could not prepare the apartment photo upload.");
+      const upload = await fetch(uploadDetails.uploadUrl, { method: "PUT", headers: { "Content-Type": photo.type }, body: photo });
+      if (!upload.ok) throw new Error("The apartment photo could not be uploaded. Please try again.");
       const response = await fetch("/api/portfolio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
-        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim() })
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim(), unitCount, propertyPhotoKey: uploadDetails.key, propertyPhotoType: uploadDetails.contentType })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Could not save this property.");
