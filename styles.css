@@ -3587,3 +3587,55 @@ table,thead,tbody,tr,th,td{
     background:rgba(8,11,10,.96)!important;
   }
 }
+
+
+/* Final palette lock: no legacy white/grey surfaces or off-brand text. */
+.layout *,
+#regularPortal *,
+#caretakerPortal *,
+#tenantPortal *,
+#adminPortal *{
+  color:var(--nova-text)!important;
+  border-color:var(--nova-line)!important;
+  background-color:transparent!important;
+}
+.layout .sidebar,.layout .topbar,.layout .panel,.layout .stats article,
+.layout .property-card,.layout .modal,.layout .workspace,
+.layout .secure-card,.layout .facts,.layout .info,
+#regularPortal .portal-header,#regularPortal .portal-search-panel,
+#regularPortal .vacancy-card,#regularPortal .vacancy-card-body,
+#regularPortal .portal-how,#regularPortal .portal-how-steps article,
+#regularPortal .portal-nav,#regularPortal .portal-menu-toggle,
+#caretakerPortal .caretaker-topbar,#caretakerPortal .caretaker-property-card,
+#caretakerPortal .caretaker-enquiry-card,#caretakerPortal .caretaker-empty,
+#caretakerPortal .caretaker-tenant-form-wrap,#caretakerPortal .caretaker-tenant-card,
+#caretakerPortal .caretaker-finance-form,#caretakerPortal .caretaker-remit-picks,
+#caretakerPortal .moveout-card,
+#tenantPortal .tenant-topbar,#tenantPortal .tenant-details-card,
+#tenantPortal .tenant-contact-grid article,#tenantPortal .tenant-record-card,
+#tenantPortal .tenant-payment-card,
+#adminPortal .admin-sidebar,#adminPortal .admin-topbar,
+#adminPortal .admin-kpi,#adminPortal .admin-panel,
+#adminPortal .admin-coming-panel,#adminPortal .admin-application-card,
+#adminPortal .admin-payment-review-card,#adminPortal .admin-billing-summary article{
+  background:rgba(8,11,10,.90)!important;
+}
+.layout .nav.active,.layout .primary,.layout .secondary,
+.layout .toolbar select,#regularPortal button,
+#caretakerPortal button,#tenantPortal button,#adminPortal button{
+  background-color:rgba(30,58,158,.76)!important;
+  color:var(--nova-green)!important;
+}
+.layout input,.layout select,.layout textarea,
+#regularPortal input,#regularPortal select,#regularPortal textarea,
+#caretakerPortal input,#caretakerPortal select,#caretakerPortal textarea,
+#tenantPortal input,#tenantPortal select,#tenantPortal textarea,
+#adminPortal input,#adminPortal select,#adminPortal textarea{
+  background:rgba(8,11,10,.94)!important;
+  color:var(--nova-green)!important;
+}
+.layout .theme-toggle,.layout #themeToggle,
+#adminPortal .admin-theme-toggle,#adminPortal #adminThemeToggle,
+#regularPortal .portal-theme-toggle{
+  display:none!important;
+}
