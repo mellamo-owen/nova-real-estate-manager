@@ -3878,3 +3878,220 @@ table,thead,tbody,tr,th,td{
   .layout .stats strong{font-size:18px!important}
   .layout .heading .primary{padding:9px 10px!important;font-size:9px!important}
 }
+
+
+/* Super Admin dashboard — premium dark Nova visual system.
+   Styling and one decorative overview card only; all existing controls and IDs stay intact. */
+#adminPortal{
+  --nova-admin-bg:#080B0A;
+  --nova-admin-panel:#111916;
+  --nova-admin-panel-2:#151F1A;
+  --nova-admin-line:rgba(16,185,129,.20);
+  --nova-admin-muted:#9BAFA5;
+  min-height:100vh!important;
+  color:#EAF5EF!important;
+  background:
+    radial-gradient(ellipse at 82% 4%,rgba(30,58,158,.17),transparent 33%),
+    radial-gradient(ellipse at 50% 90%,rgba(16,185,129,.07),transparent 44%),
+    #080B0A!important;
+}
+#adminPortal .admin-sidebar{
+  width:246px!important;padding:24px 16px 17px!important;
+  background:linear-gradient(180deg,#0D2119 0%,#080B0A 74%)!important;
+  border-right:1px solid var(--nova-admin-line)!important;
+  box-shadow:12px 0 36px rgba(0,0,0,.2);
+}
+#adminPortal .admin-brand{padding:0 8px 24px!important}
+#adminPortal .admin-brand b,#adminPortal .admin-brand small{color:#EAF5EF!important}
+#adminPortal .admin-brand b span{color:#10B981!important}
+#adminPortal .admin-workspace{
+  background:linear-gradient(110deg,rgba(16,185,129,.13),rgba(30,58,158,.19))!important;
+  border:1px solid var(--nova-admin-line)!important;border-radius:12px!important;
+}
+#adminPortal .admin-workspace b,#adminPortal .admin-workspace small{color:#EAF5EF!important}
+#adminPortal .admin-nav-label{color:#10B981!important;letter-spacing:1.5px!important}
+#adminPortal .admin-nav-item{
+  min-height:43px!important;margin:3px 0!important;padding:0 12px!important;
+  border:1px solid transparent!important;border-radius:10px!important;
+  background:transparent!important;color:#B8C9C0!important;
+}
+#adminPortal .admin-nav-item:hover{
+  color:#EAF5EF!important;background:rgba(30,58,158,.22)!important;
+  border-color:rgba(30,58,158,.45)!important;
+}
+#adminPortal .admin-nav-item.active{
+  color:#10B981!important;background:linear-gradient(100deg,rgba(16,185,129,.18),rgba(30,58,158,.30))!important;
+  border-color:rgba(16,185,129,.30)!important;box-shadow:inset 3px 0 #10B981!important;
+}
+#adminPortal .admin-nav-icon{color:inherit!important}
+#adminPortal .admin-nav-count{background:#1E3A9E!important;color:#EAF5EF!important}
+#adminPortal .admin-security-card{
+  background:rgba(16,185,129,.07)!important;border:1px solid var(--nova-admin-line)!important;
+  border-radius:12px!important;color:#EAF5EF!important;
+}
+#adminPortal .admin-security-card b{color:#EAF5EF!important}
+#adminPortal .admin-security-card p{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-profile{border-color:var(--nova-admin-line)!important}
+#adminPortal .admin-profile b{color:#EAF5EF!important}
+#adminPortal .admin-profile small{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-avatar{
+  background:linear-gradient(145deg,#1E3A9E,#10B981)!important;
+  border:1px solid rgba(16,185,129,.4)!important;color:#06130D!important;
+}
+#adminPortal .admin-main{margin-left:246px!important;background:transparent!important}
+#adminPortal .admin-topbar{
+  height:72px!important;padding:0 clamp(20px,3vw,42px)!important;
+  background:rgba(8,11,10,.90)!important;border-color:var(--nova-admin-line)!important;
+  backdrop-filter:blur(18px);
+}
+#adminPortal .admin-breadcrumb,#adminPortal .admin-breadcrumb b{color:#DCEBE3!important}
+#adminPortal .admin-breadcrumb i{color:#10B981!important}
+#adminPortal .admin-secure-label{color:#9BAFA5!important}
+#adminPortal .admin-refresh,#adminPortal .admin-signout,#adminPortal .admin-outline-button{
+  background:rgba(30,58,158,.18)!important;border:1px solid rgba(16,185,129,.25)!important;
+  color:#EAF5EF!important;border-radius:9px!important;
+}
+#adminPortal .admin-refresh:hover,#adminPortal .admin-signout:hover,#adminPortal .admin-outline-button:hover{
+  background:#1E3A9E!important;border-color:#10B981!important;color:#fff!important;
+}
+#adminPortal .admin-content{width:min(1580px,100%)!important;padding:32px clamp(20px,3vw,42px) 26px!important}
+#adminPortal .admin-eyebrow,#adminPortal .admin-hero-kicker{color:#10B981!important}
+#adminPortal .admin-welcome h1,#adminPortal .admin-page-heading h1,
+#adminPortal .admin-section-title h2,#adminPortal .admin-panel-head h3,
+#adminPortal .admin-coming-panel h2{color:#EAF5EF!important}
+#adminPortal .admin-welcome h1 span{color:#10B981!important}
+#adminPortal .admin-welcome p,#adminPortal .admin-page-heading p,
+#adminPortal .admin-section-title p{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-date-chip{
+  background:rgba(30,58,158,.20)!important;border:1px solid rgba(16,185,129,.25)!important;
+  color:#DCEBE3!important;border-radius:10px!important;
+}
+#adminPortal .admin-hero{
+  grid-template-columns:minmax(0,1.2fr) minmax(210px,.8fr)!important;
+  min-height:215px!important;padding:29px 32px!important;
+  background:linear-gradient(110deg,#0C1E17 0%,#10231B 52%,#1E3A9E 140%)!important;
+  border:1px solid rgba(16,185,129,.34)!important;border-radius:17px!important;
+  box-shadow:0 18px 45px rgba(0,0,0,.28)!important;
+}
+#adminPortal .admin-hero h2{color:#F0F8F3!important}
+#adminPortal .admin-hero h2 em{color:#10B981!important}
+#adminPortal .admin-hero p{color:#BDCEC4!important}
+#adminPortal .admin-hero-button{
+  background:#10B981!important;border:1px solid #10B981!important;
+  color:#071810!important;border-radius:9px!important;
+}
+#adminPortal .admin-hero-art{opacity:.9}
+#adminPortal .admin-hero-core{background:linear-gradient(145deg,#1E3A9E,#10B981)!important;color:#06130D!important}
+#adminPortal .admin-float-card{
+  background:#111916!important;border:1px solid rgba(16,185,129,.32)!important;
+  color:#EAF5EF!important;box-shadow:0 14px 35px rgba(0,0,0,.28)!important;
+}
+#adminPortal .admin-float-card b{color:#EAF5EF!important}
+#adminPortal .admin-float-card small{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+#adminPortal .admin-kpi,#adminPortal .admin-panel,#adminPortal .admin-coming-panel,
+#adminPortal .admin-billing-summary article,#adminPortal .admin-application-card,
+#adminPortal .admin-payment-review-card,#adminPortal .admin-empty-state{
+  background:linear-gradient(145deg,#151F1A,#101714)!important;
+  border:1px solid var(--nova-admin-line)!important;border-radius:14px!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22)!important;color:#EAF5EF!important;
+}
+#adminPortal .admin-kpi-primary{
+  background:linear-gradient(125deg,rgba(16,185,129,.16),#111916 78%)!important;
+  border-color:rgba(16,185,129,.36)!important;
+}
+#adminPortal .admin-kpi-top{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-kpi-icon{background:rgba(16,185,129,.13)!important;color:#10B981!important}
+#adminPortal .admin-kpi-icon.blue{background:rgba(30,58,158,.34)!important;color:#8EA9FF!important}
+#adminPortal .admin-kpi-icon.green{background:rgba(16,185,129,.14)!important;color:#10B981!important}
+#adminPortal .admin-kpi>strong{color:#F0F8F3!important}
+#adminPortal .admin-kpi>small,#adminPortal .admin-kpi-foot{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-kpi>button{color:#10B981!important}
+#adminPortal .admin-overview-grid{grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr)!important;gap:15px!important}
+#adminPortal .admin-panel-head h3{color:#EAF5EF!important}
+#adminPortal .admin-panel-head p{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-mini-row{border-color:rgba(16,185,129,.14)!important}
+#adminPortal .admin-mini-row b{color:#EAF5EF!important}
+#adminPortal .admin-mini-row small{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-mini-status{background:rgba(16,185,129,.12)!important;color:#10B981!important}
+#adminPortal .admin-text-link{color:#10B981!important}
+#adminPortal .admin-quick-link{border-color:rgba(16,185,129,.14)!important;color:#EAF5EF!important}
+#adminPortal .admin-quick-link b{color:#EAF5EF!important}
+#adminPortal .admin-quick-link small{color:var(--nova-admin-muted)!important}
+#adminPortal .admin-quick-link:hover{background:rgba(30,58,158,.19)!important}
+#adminPortal .admin-quick-icon{background:rgba(16,185,129,.12)!important;color:#10B981!important}
+#adminPortal .admin-quick-icon.royal{background:rgba(30,58,158,.35)!important;color:#9CB1FF!important}
+#adminPortal .admin-quick-icon.charcoal{background:rgba(16,185,129,.10)!important;color:#10B981!important}
+#adminPortal .admin-live-indicator{color:#10B981!important}
+#adminPortal .admin-feature-card{
+  position:relative;display:flex;align-items:center;min-height:220px;overflow:hidden;
+  margin-top:16px;padding:26px 30px;border:1px solid rgba(16,185,129,.36);
+  border-radius:16px;background:#0D1913;box-shadow:0 16px 38px rgba(0,0,0,.25);
+}
+#adminPortal .admin-feature-photo{
+  position:absolute;inset:0 0 0 auto;width:54%;
+  background-image:linear-gradient(90deg,#0D1913 0%,rgba(13,25,19,.52) 38%,rgba(8,11,10,.08) 100%),url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85");
+  background-size:cover;background-position:center 55%;opacity:.9;
+}
+#adminPortal .admin-feature-copy{position:relative;z-index:1;max-width:440px}
+#adminPortal .admin-feature-copy>span{color:#10B981;font-size:9px;font-weight:850;letter-spacing:2px}
+#adminPortal .admin-feature-copy h3{margin:12px 0 9px;color:#F0F8F3;font:800 clamp(22px,2.5vw,31px)/1.13 Georgia,serif;letter-spacing:-.4px}
+#adminPortal .admin-feature-copy h3 em{color:#10B981;font-style:normal}
+#adminPortal .admin-feature-copy p{max-width:390px;margin:0;color:#C1D0C8;font-size:11px;line-height:1.75}
+#adminPortal .admin-feature-mark{position:absolute;right:25px;bottom:17px;color:rgba(234,245,239,.68);font:900 20px Manrope;letter-spacing:-1px}
+#adminPortal .admin-feature-mark span{color:#10B981}
+#adminPortal .admin-footer{border-color:var(--nova-admin-line)!important;color:var(--nova-admin-muted)!important}
+#adminPortal .admin-queue-summary,#adminPortal .admin-applicant-details,
+#adminPortal .admin-search,#adminPortal .admin-billing-banner{
+  background:rgba(30,58,158,.15)!important;border-color:rgba(16,185,129,.24)!important;color:#EAF5EF!important;
+}
+#adminPortal .admin-search input,#adminPortal input,#adminPortal select,#adminPortal textarea{
+  background:#080B0A!important;color:#EAF5EF!important;border-color:rgba(16,185,129,.25)!important;
+}
+#adminPortal input::placeholder,#adminPortal textarea::placeholder{color:#82978C!important}
+#adminPortal label,#adminPortal .admin-billing-note,#adminPortal .admin-referral-message{color:#B9C9C0!important}
+#adminPortal .admin-approve-button{background:#10B981!important;color:#071810!important;border-color:#10B981!important}
+#adminPortal .admin-page-heading .admin-outline-button{color:#EAF5EF!important}
+#adminPortal .admin-coming-panel p{color:var(--nova-admin-muted)!important}
+@media(max-width:1100px){
+  #adminPortal .admin-sidebar{width:220px!important}
+  #adminPortal .admin-main{margin-left:220px!important}
+  #adminPortal .admin-content{padding-left:22px!important;padding-right:22px!important}
+}
+@media(max-width:760px){
+  #adminPortal .admin-sidebar{width:68px!important;padding:18px 8px 13px!important}
+  #adminPortal .admin-brand{justify-content:center;padding:0 0 20px!important}
+  #adminPortal .admin-brand>span:last-child,#adminPortal .admin-workspace,
+  #adminPortal .admin-nav-label,#adminPortal .admin-nav-item:not(.active) .admin-nav-count,
+  #adminPortal .admin-sidebar-bottom .admin-security-card,#adminPortal .admin-profile div,
+  #adminPortal .admin-online-dot{display:none!important}
+  #adminPortal .admin-nav{width:100%!important}
+  #adminPortal .admin-nav-item{justify-content:center!important;padding:0!important;font-size:0!important}
+  #adminPortal .admin-nav-icon{font-size:18px!important}
+  #adminPortal .admin-profile{justify-content:center;width:100%;padding-top:13px}
+  #adminPortal .admin-avatar{width:38px;height:38px}
+  #adminPortal .admin-main{margin-left:68px!important}
+  #adminPortal .admin-topbar{height:62px!important;padding:0 12px!important}
+  #adminPortal .admin-mobile-label{color:#10B981!important}
+  #adminPortal .admin-content{padding:22px 13px 18px!important}
+  #adminPortal .admin-welcome,#adminPortal .admin-page-heading{align-items:flex-start;flex-direction:column;gap:11px;margin-bottom:18px}
+  #adminPortal .admin-welcome h1,#adminPortal .admin-page-heading h1{font-size:23px!important}
+  #adminPortal .admin-hero{grid-template-columns:1fr!important;min-height:0!important;padding:22px 18px!important}
+  #adminPortal .admin-hero-art{display:none!important}
+  #adminPortal .admin-hero h2{font-size:26px!important}
+  #adminPortal .admin-kpis{grid-template-columns:1fr!important;gap:10px!important}
+  #adminPortal .admin-kpi{padding:15px!important}
+  #adminPortal .admin-overview-grid{grid-template-columns:1fr!important;gap:11px!important}
+  #adminPortal .admin-panel{padding:15px!important}
+  #adminPortal .admin-feature-card{min-height:205px;padding:20px!important}
+  #adminPortal .admin-feature-photo{width:70%;opacity:.62}
+  #adminPortal .admin-feature-copy{max-width:85%}
+}
+@media(max-width:420px){
+  #adminPortal .admin-sidebar{width:58px!important;padding-left:6px!important;padding-right:6px!important}
+  #adminPortal .admin-main{margin-left:58px!important}
+  #adminPortal .admin-content{padding-left:10px!important;padding-right:10px!important}
+  #adminPortal .admin-secure-label{display:none!important}
+  #adminPortal .admin-signout{padding:0 8px!important;font-size:9px!important}
+  #adminPortal .admin-feature-photo{width:82%;opacity:.48}
+}
