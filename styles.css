@@ -2589,3 +2589,19 @@ body.portal-active #regularPortal{
 .tenant-contact-grid article>span{color:#16845f}.tenant-contact-grid h3{font:750 16px Manrope;color:#234438;margin:9px 0 6px}.tenant-contact-grid p{font-size:11px;color:#71837a;line-height:1.6;margin:0;overflow-wrap:anywhere}
 .tenant-footer{text-align:center;padding:25px 0 8px;color:#8a9990;font-size:11px}
 @media(max-width:650px){.tenant-topbar{padding:0 14px;height:68px}.tenant-brand img{width:36px;height:36px}.tenant-brand b{font-size:18px}.tenant-account{gap:9px}.tenant-account>div{display:none}.tenant-main{width:calc(100% - 28px);padding-top:20px}.tenant-welcome{padding:23px 20px}.tenant-details-card{padding:18px}.tenant-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-contact-grid{grid-template-columns:1fr}}
+
+.caretaker-tenant-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.caretaker-add-tenant,.caretaker-tenant-form-actions button{border:1px solid #0f946c;background:#0f946c;color:#fff;border-radius:9px;padding:10px 14px;font-size:12px;font-weight:750}
+.caretaker-tenant-form-wrap{background:#fff;border:1px solid #e2e9e5;border-radius:15px;padding:18px;margin-bottom:14px}
+.caretaker-tenant-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.caretaker-tenant-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#425b50}
+.caretaker-tenant-form input,.caretaker-tenant-form select{width:100%;min-width:0;border:1px solid #dce5df;border-radius:8px;padding:10px;font:inherit;color:#263c32;background:#fff}
+.caretaker-tenant-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px}
+.caretaker-tenant-form-actions button[type=button]{background:#fff;color:#52675d;border-color:#dce5df}
+.caretaker-tenant-list{display:grid;gap:10px;margin-top:12px}
+.caretaker-tenant-card{background:#fff;border:1px solid #e5eaf0;border-radius:13px;padding:16px}
+.caretaker-tenant-card h3{font:750 15px Manrope;margin:0 0 6px;color:#233d33}
+.caretaker-tenant-card p{font-size:11px;color:#718078;margin:0 0 7px;line-height:1.5;overflow-wrap:anywhere}
+.caretaker-tenant-card small{font-size:10px;color:#829087}
+.caretaker-tenant-card button{display:block;margin-top:10px;border:1px solid #ead6d3;background:#fff8f7;color:#a34f48;border-radius:7px;padding:7px 10px;font-size:10px;font-weight:700}
+@media(max-width:600px){.caretaker-tenant-form{grid-template-columns:1fr}.caretaker-tenant-heading{align-items:flex-start;flex-direction:column}.caretaker-add-tenant{width:100%}}
