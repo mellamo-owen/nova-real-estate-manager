@@ -78,7 +78,7 @@ export default async function handler(req, res) {
       `;
       const propertiesWithPhotos = await Promise.all(properties.map(async (property) => {
         if (!property.property_photo_key) return { ...property, image_url: "" };
-        try { return { ...property, image_url: await createProfilePhotoDownload(property.property_photo_key) }; }
+        try { return { ...property, image_url: await createProfilePhotoDownload(property.property_photo_key, 3600) }; }
         catch (error) { return { ...property, image_url: "" }; }
       }));
       return res.status(200).json({ properties: propertiesWithPhotos, units });
