@@ -43,6 +43,7 @@ export default async function handler(req, res) {
             SET full_name=EXCLUDED.full_name,
                 email=EXCLUDED.email,
                 phone=COALESCE(EXCLUDED.phone,app_users.phone),
+                profile_photo_key=COALESCE(EXCLUDED.profile_photo_key,app_users.profile_photo_key),
                 role='caretaker'::account_role,
                 updated_at=now()
             WHERE app_users.role IN ('regular_user'::account_role,'caretaker'::account_role)
