@@ -5,16 +5,9 @@ document.addEventListener("DOMContentLoaded", () => {
     units: [],
     caretakerAssignments: [],
     caretakerInvitations: [],
-    payments: [
-      {ref:"NOVA-8421",tenant:"Grace Wanjiku",unit:"A-01",building:"Maple Court",date:"27 Dec 2026",by:"John Kamau",amount:12500,status:"Recorded"},
-      {ref:"NOVA-8418",tenant:"Brian Otieno",unit:"A-02",building:"Maple Court",date:"26 Dec 2026",by:"John Kamau",amount:5000,status:"Partial"},
-      {ref:"NOVA-8402",tenant:"Mercy Njeri",unit:"B-01",building:"Sunrise Apartments",date:"25 Dec 2026",by:"Mary Wambui",amount:9500,status:"Recorded"}
-    ],
-    remittances: [
-      {building:"Maple Court",caretaker:"John Kamau",amount:52000,date:"27 Dec 2026",ref:"REM-2701",status:"Pending"},
-      {building:"Sunrise Apartments",caretaker:"Mary Wambui",amount:32000,date:"26 Dec 2026",ref:"REM-2602",status:"Pending"},
-      {building:"Hillview Residences",caretaker:"John Kamau",amount:48000,date:"22 Dec 2026",ref:"REM-2203",status:"Confirmed"}
-    ]
+    payments: [],
+    remittances: [],
+    rentCharges: []
   };
 
   const money = (amount) => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(amount);
@@ -50,8 +43,42 @@ document.addEventListener("DOMContentLoaded", () => {
       status: unit.status === "vacant" ? "Vacant" : unit.status === "reserved" ? "Reserved" : unit.status === "maintenance" ? "Maintenance" : unit.status === "inactive" ? "Inactive" : "Occupied",
       phone: unit.phone || "—"
     }));
+    await loadLandlordFinances();
     render();
     await loadCaretakers();
+  }
+
+  async function loadLandlordFinances() {
+    if (!portfolioToken) return;
+    const response = await fetch("/api/landlord-finances", { headers: { Authorization: "Bearer " + portfolioToken } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not load rent and remittance records.");
+    state.rentCharges = data.charges || [];
+    state.payments = (data.payments || []).map(payment => ({
+      id: payment.id,
+      ref: payment.payment_reference || String(payment.id).slice(0,8).toUpperCase(),
+      tenant: payment.tenant_name,
+      unit: payment.unit_number,
+      building: payment.property_name,
+      date: new Date(payment.received_on).toLocaleDateString("en-KE"),
+      by: payment.recorded_by || "Caretaker",
+      amount: Number(payment.amount || 0),
+      status: payment.status === "recorded" ? "Recorded" : "Reversed"
+    }));
+    state.remittances = (data.remittances || []).map(report => ({
+      id: report.id,
+      building: report.property_name,
+      caretaker: report.caretaker_name,
+      amount: Number(report.amount_reported || 0),
+      date: new Date(report.submitted_at).toLocaleDateString("en-KE"),
+      period: new Date(report.period_start + "T00:00:00").toLocaleDateString("en-KE") + " – " + new Date(report.period_end + "T00:00:00").toLocaleDateString("en-KE"),
+      status: report.status === "submitted" ? "Pending" : report.status === "confirmed" ? "Confirmed" : "Rejected"
+    }));
+    const currentMonth = new Date().toISOString().slice(0,7);
+    state.units.forEach(unit => {
+      const charge = state.rentCharges.find(item => item.unit_id === unit.recordId && String(item.period_start).slice(0,7) === currentMonth);
+      unit.paid = Number(charge?.amount_paid || 0);
+    });
   }
 
   async function loadCaretakers() {
@@ -100,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function unitRow(unit) {
-    return '<tr><td><strong>' + safe(unit.id) + '</strong><small>' + safe(unit.building) + '</small></td><td>' + safe(unit.tenant) + '<small>' + safe(unit.phone || "") + '</small></td><td>' + money(unit.rent) + '</td><td>' + money(unit.paid) + '</td><td>' + statusPill(unit.status) + '</td><td><button class="table-action" data-pay="' + safe(unit.id) + '" data-building="' + safe(unit.building) + '">Record</button></td></tr>';
+    return '<tr><td><strong>' + safe(unit.id) + '</strong><small>' + safe(unit.building) + '</small></td><td>' + safe(unit.tenant) + '<small>' + safe(unit.phone || "") + '</small></td><td>' + money(unit.rent) + '</td><td>' + money(unit.paid) + '</td><td>' + statusPill(unit.status) + '</td><td>' + (unit.status === "Reserved" ? statusPill("Invitation pending") : "—") + '</td></tr>';
   }
 
   function render() {
@@ -116,9 +143,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("unitRows")) $("unitRows").innerHTML = rows;
     if ($("recentRows")) $("recentRows").innerHTML = state.units.slice(0,5).map(unitRow).join("");
 
-    if ($("paymentRows")) $("paymentRows").innerHTML = state.payments.map((payment) => '<tr><td><strong>' + safe(payment.ref) + '</strong></td><td>' + safe(payment.tenant) + '<small>' + safe(payment.unit) + ' · ' + safe(payment.building) + '</small></td><td>' + safe(payment.date) + '</td><td>' + safe(payment.by) + '</td><td><strong>' + money(payment.amount) + '</strong></td><td>' + statusPill(payment.status) + '</td></tr>').join("");
+    if ($("paymentRows")) $("paymentRows").innerHTML = state.payments.map((payment) => '<tr><td><strong>' + safe(payment.ref) + '</strong></td><td>' + safe(payment.tenant) + '<small>' + safe(payment.unit) + ' · ' + safe(payment.building) + '</small></td><td>' + safe(payment.date) + '</td><td>' + safe(payment.by) + '</td><td><strong>' + money(payment.amount) + '</strong></td><td>' + statusPill(payment.status) + '</td></tr>').join("") || '<tr><td colspan="6">No rent payments have been recorded yet.</td></tr>';
 
-    if ($("remittanceRows")) $("remittanceRows").innerHTML = state.remittances.map((item,index) => '<tr><td>' + safe(item.building) + '</td><td>' + safe(item.caretaker) + '</td><td><strong>' + money(item.amount) + '</strong></td><td>' + safe(item.date) + '</td><td>' + safe(item.ref) + '</td><td>' + (item.status === "Pending" ? '<button class="table-action" data-confirm="' + index + '">Confirm received</button>' : statusPill("Confirmed")) + '</td></tr>').join("");
+    if ($("remittanceRows")) $("remittanceRows").innerHTML = state.remittances.map((item) => '<tr><td>' + safe(item.building) + '</td><td>' + safe(item.caretaker) + '</td><td><strong>' + money(item.amount) + '</strong></td><td>' + safe(item.date) + '</td><td>' + safe(item.period) + '</td><td>' + (item.status === "Pending" ? '<button class="table-action" data-confirm="' + safe(item.id) + '">Confirm received</button>' : statusPill(item.status)) + '</td></tr>').join("") || '<tr><td colspan="6">No remittance reports have been submitted yet.</td></tr>';
+    const pendingAmount = state.remittances.filter(item => item.status === "Pending").reduce((sum,item) => sum + item.amount,0);
+    const confirmedAmount = state.remittances.filter(item => item.status === "Confirmed").reduce((sum,item) => sum + item.amount,0);
+    const reportedAmount = state.remittances.reduce((sum,item) => sum + item.amount,0);
+    if ($("remittanceAwaiting")) $("remittanceAwaiting").textContent = money(pendingAmount);
+    if ($("remittanceConfirmed")) $("remittanceConfirmed").textContent = money(confirmedAmount);
+    if ($("remittanceReported")) $("remittanceReported").textContent = money(reportedAmount);
+    if ($("remittanceDifference")) $("remittanceDifference").textContent = money(pendingAmount);
 
     if ($("caretakerRows")) {
       const assigned = state.caretakerAssignments.map((person) => {
@@ -244,28 +278,6 @@ document.addEventListener("DOMContentLoaded", () => {
       toast("Unit saved to your Nova account.");
     });
   }
-  function recordPayment(unit) {
-    const eligible = state.units.filter((item) => item.status !== "Vacant");
-    if (!eligible.length) return toast("Add a tenant unit before recording a payment.");
-    const options = eligible.map((item) => item.id + " · " + item.building);
-    openForm("Record rent payment",[
-      {name:"unit",label:"Unit",options},
-      {name:"amount",label:"Amount received (KES)",type:"number",min:1},
-      {name:"method",label:"Payment method",options:["M-Pesa","Bank transfer","Cash","Other"]},
-      {name:"reference",label:"Transaction reference",required:false,placeholder:"Optional reference"}
-    ],(data) => {
-      const [unitId,building] = data.unit.split(" · ");
-      const selected = unit || state.units.find((item) => item.id === unitId && item.building === building);
-      if (!selected) return toast("Unit could not be found.");
-      const amount = Number(data.amount);
-      if (!Number.isFinite(amount) || amount <= 0 || amount > selected.rent - selected.paid) return toast("Enter an amount up to the remaining rent balance.");
-      selected.paid += amount;
-      selected.status = selected.paid >= selected.rent ? "Paid" : "Partial";
-      state.payments.unshift({ref:data.reference || "DEMO-" + Date.now().toString().slice(-6),tenant:selected.tenant,unit:selected.id,building:selected.building,date:new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}),by:"Demo caretaker",amount,status:"Recorded"});
-      render();
-      toast("Payment recorded in this demo. No money was moved.");
-    });
-  }
 
   document.addEventListener("click",(event) => {
     const revokeInvite = event.target.closest("[data-revoke-invite]");
@@ -287,13 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (nav) { go(nav.dataset.page); return; }
     const jump = event.target.closest("[data-go]");
     if (jump) { go(jump.dataset.go); return; }
-    const pay = event.target.closest("[data-pay]");
-    if (pay) {
-      const unit = state.units.find((item) => item.id === pay.dataset.pay && item.building === pay.dataset.building);
-      recordPayment(unit);
-      return;
-    }
-    const confirmButton = event.target.closest("[data-confirm]");
+const confirmButton = event.target.closest("[data-confirm]");
     if (confirmButton) {
       const item = state.remittances[Number(confirmButton.dataset.confirm)];
       if (item && item.status === "Pending" && window.confirm("Confirm that you independently received " + money(item.amount) + " from " + item.caretaker + "?")) {
@@ -307,7 +313,6 @@ document.addEventListener("DOMContentLoaded", () => {
   $("addProperty")?.addEventListener("click",addProperty);
   $("addProperty2")?.addEventListener("click",addProperty);
   $("addUnit")?.addEventListener("click",addUnit);
-  $("recordPayment")?.addEventListener("click",() => recordPayment(null));
   $("unitSearch")?.addEventListener("input",render);
   $("statusFilter")?.addEventListener("change",render);
   $("inviteCaretaker")?.addEventListener("click",() => {
@@ -338,16 +343,6 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadCaretakers();
     });
   });
-  $("newRemittanceBtn")?.addEventListener("click",() => openForm("Submit remittance report",[
-    {name:"building",label:"Property",options:state.properties.map((property) => property.name)},
-    {name:"amount",label:"Amount remitted (KES)",type:"number",min:1},
-    {name:"date",label:"Date",placeholder:"27 Dec 2026"},
-    {name:"reference",label:"Transfer reference"}
-  ],(data) => {
-    state.remittances.unshift({building:data.building,caretaker:"Demo caretaker",amount:Number(data.amount),date:data.date,ref:data.reference,status:"Pending"});
-    render();
-    toast("Remittance report submitted for landlord review.");
-  }));
   $("reviewClearance")?.addEventListener("click",() => openForm("Review tenant clearance",[
     {name:"decision",label:"Decision",options:["Keep pending — keys not returned","Approve after outstanding items are resolved","Request another inspection"]},
     {name:"note",label:"Review note",placeholder:"Add a decision note"}
@@ -355,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("menuBtn")?.addEventListener("click",() => $("sidebar")?.classList.toggle("open"));
   $("closeModal")?.addEventListener("click",closeModal);
   $("modal")?.addEventListener("click",(event) => { if (event.target === $("modal")) closeModal(); });
-  $("notifyBtn")?.addEventListener("click",() => toast("You have 2 remittances and 1 move-out request to review."));
+  $("notifyBtn")?.addEventListener("click",() => toast(state.remittances.filter(item=>item.status==="Pending").length ? "Open the remittance register to review pending receipts." : "There are no pending remittance confirmations."));
 
   const themeToggle = $("themeToggle");
   function applyTheme(theme) {
