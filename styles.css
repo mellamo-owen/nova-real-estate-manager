@@ -2617,3 +2617,10 @@ body.portal-active #regularPortal{
 .caretaker-finance-register{margin-top:20px}
 .caretaker-finance-register>h3{font:800 16px Manrope;color:#234438;margin:18px 0 10px}
 @media(max-width:850px){.caretaker-finance-grid{grid-template-columns:1fr}}
+
+.tenant-record-list{display:grid;gap:0;margin-top:12px}
+.tenant-record-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 2px;border-top:1px solid #edf2ee}
+.tenant-record-row b,.tenant-record-row small{display:block}
+.tenant-record-row b{font-size:12px;color:#27483b}
+.tenant-record-row small{font-size:10px;color:#819087;margin-top:4px;text-transform:capitalize}
+.tenant-empty-record{font-size:11px;color:#819087;padding:12px 0}
