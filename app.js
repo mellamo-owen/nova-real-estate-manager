@@ -187,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("caretakerRows")) {
       const assigned = state.caretakerAssignments.map((person) => {
         const initials = String(person.full_name || "C").split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase();
-        return '<div class="user-row"><div class="avatar">' + safe(initials) + '</div><div><b>' + safe(person.full_name) + '</b><small>' + safe(person.email) + ' · ' + safe(person.property_name) + '</small></div>' + statusPill("Active") + '</div>';
+        return '<div class="user-row"><div class="avatar">' + safe(initials) + '</div><div><b>' + safe(person.full_name) + '</b><small>' + safe(person.email) + ' · ' + safe(person.property_name) + '</small></div>' + statusPill("Active") + '<button class="table-action" data-remove-assignment="' + safe(person.id) + '">Remove access</button></div>';
       }).join("");
       const pending = state.caretakerInvitations.map((invite) =>
         '<div class="user-row"><div class="avatar">IN</div><div><b>' + safe(invite.full_name || invite.email) + '</b><small>' + safe(invite.email) + ' · ' + safe(invite.property_name) + ' · Expires ' + safe(new Date(invite.expires_at).toLocaleDateString()) + '</small></div><button class="table-action" data-revoke-invite="' + safe(invite.id) + '">Revoke</button></div>'
@@ -310,6 +310,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click",(event) => {
+    const removeAssignment = event.target.closest("[data-remove-assignment]");
+    if (removeAssignment) {
+      if (!window.confirm("Remove this caretaker's access to the assigned property?")) return;
+      removeAssignment.disabled = true;
+      fetch("/api/caretaker-invitations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ assignmentId: removeAssignment.dataset.removeAssignment })
+      }).then(async response => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Could not remove caretaker access.");
+        await loadCaretakers();
+        toast("Caretaker access removed.");
+      }).catch(error => { removeAssignment.disabled = false; toast(error.message); });
+      return;
+    }
     const revokeInvite = event.target.closest("[data-revoke-invite]");
     if (revokeInvite) {
       if (!window.confirm("Revoke this caretaker invitation? The link will stop working.")) return;
