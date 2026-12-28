@@ -1613,7 +1613,7 @@ resetPasswordForm?.addEventListener("submit", async (event) => {
     signInForm.hidden = false;
     document.getElementById("authEmail").value = email;
     document.getElementById("authPassword").value = "";
-    if (googleSignInGroup) googleSignInGroup.hidden = false;
+    if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
     showMessage("Password updated. Sign in with your new password to continue and accept your invitation.", true);
   } catch (error) {
     showMessage(error?.message || "Password reset failed. Request a new code and try again.");
@@ -1623,13 +1623,13 @@ resetPasswordForm?.addEventListener("submit", async (event) => {
 document.getElementById("resetBackButton")?.addEventListener("click", () => {
   resetPasswordForm.hidden = true;
   signInForm.hidden = false;
-  if (googleSignInGroup) googleSignInGroup.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
   showMessage("");
 });
 
 document.getElementById("backToSignIn").addEventListener("click", () => {
   registerForm.hidden = true;
-  if (googleSignInGroup) googleSignInGroup.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
   verifyForm.hidden = true;
   signInForm.hidden = false;
   showMessage("");
@@ -1736,7 +1736,7 @@ verifyForm.addEventListener("submit", async (event) => {
     verifyForm.classList.remove("is-complete");
     signInForm.hidden = false;
     registerForm.hidden = true;
-    if (googleSignInGroup) googleSignInGroup.hidden = false;
+    if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
     document.querySelector(".auth-switch").hidden = false;
     sessionStorage.removeItem("novaPendingEmail");
     showMessage("Email verified. Please sign in to continue to your Nova account.", true);
@@ -1769,7 +1769,7 @@ resendCodeButton.addEventListener("click", async () => {
 document.getElementById("verificationBackButton").addEventListener("click", () => {
   verifyForm.hidden = true;
   signInForm.hidden = false;
-  if (googleSignInGroup) googleSignInGroup.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
   showMessage("You can return to verification after creating your account.", true);
 });
 
