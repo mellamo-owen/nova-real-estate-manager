@@ -1360,6 +1360,8 @@ async function routeUser(user, token) {
       return;
     }
     const name = user.fullName || user.email || "Nova account";
+    const greeting = document.getElementById("overviewGreeting");
+    if (greeting) greeting.textContent = "Welcome, " + name.split(/\\s+/)[0];
     document.querySelectorAll(".workspace b, .user b").forEach((node) => node.textContent = name);
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
     return;
