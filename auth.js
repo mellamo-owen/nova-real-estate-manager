@@ -1781,7 +1781,7 @@ signInForm.addEventListener("submit", async (event) => {
   signInButton.textContent = "Signing in…";
   showMessage("");
   try {
-    const result = await auth.signIn.email({ email, password, rememberMe: false });
+    const result = await auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
     const accepted = await validateSession();
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
@@ -1864,4 +1864,14 @@ if (sessionStorage.getItem("novaPendingEmail")) {
   verifyForm.hidden = true;
   document.querySelector(".auth-switch").hidden = false;
   showMessage("");
+
+  // Restore an existing authenticated session after refresh or a return visit.
+  getToken().then((token) => {
+    if (!token) return;
+    validateSession().catch((error) => {
+      showMessage(error?.message || "Your saved session could not be restored. Please sign in again.");
+    });
+  }).catch((error) => {
+    showMessage(error?.message || "Your saved session could not be checked. Please sign in again.");
+  });
 }
