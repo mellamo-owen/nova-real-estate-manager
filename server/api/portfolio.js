@@ -1,4 +1,5 @@
-import { requireUser, sendAuthError } from "../../lib/auth.js";
+import { requireUser, requireIdentity, sendAuthError } from "../../lib/auth.js";
+import { createProfilePhotoDownload, verifyProfilePhoto } from "../../lib/storage.js";
 
 async function requireLandlord(req) {
   const { sql, user } = await requireUser(req, ["landlord"]);
@@ -40,7 +41,8 @@ export default async function handler(req, res) {
         SELECT p.id, p.name, p.address, p.county, p.status, p.created_at,
           COALESCE(u.unit_count,0)::int AS units,
           COALESCE(u.occupied_count,0)::int AS occupied,
-          COALESCE(c.caretaker_names,'Unassigned') AS caretaker
+          COALESCE(c.caretaker_names,'Unassigned') AS caretaker,
+          p.property_photo_key
         FROM properties p
         LEFT JOIN (
           SELECT property_id, COUNT(*) AS unit_count,
@@ -74,7 +76,12 @@ export default async function handler(req, res) {
         WHERE p.landlord_id=${user.id}
         ORDER BY p.name, u.unit_number
       `;
-      return res.status(200).json({ properties, units });
+      const propertiesWithPhotos = await Promise.all(properties.map(async (property) => {
+        if (!property.property_photo_key) return { ...property, image_url: "" };
+        try { return { ...property, image_url: await createProfilePhotoDownload(property.property_photo_key) }; }
+        catch (error) { return { ...property, image_url: "" }; }
+      }));
+      return res.status(200).json({ properties: propertiesWithPhotos, units });
     }
 
     const body = req.body || {};
@@ -82,13 +89,29 @@ export default async function handler(req, res) {
     if (type === "property") {
       const name = String(body.name || "").trim().slice(0,120);
       const address = String(body.location || "").trim().slice(0,240);
+      const unitCount = Number(body.unitCount);
+      const propertyPhotoKey = String(body.propertyPhotoKey || "").trim();
+      const propertyPhotoType = String(body.propertyPhotoType || "").trim().toLowerCase();
       if (name.length < 2 || address.length < 2) return res.status(400).json({ error: "Enter a property name and location." });
+      if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) return res.status(400).json({ error: "Enter a valid unit count between 1 and 500." });
+      const { payload } = await requireIdentity(req);
+      if (!propertyPhotoKey.startsWith(payload.sub + "/properties/") || propertyPhotoKey.includes("..")) return res.status(400).json({ error: "Upload a valid apartment photo before saving this property." });
+      await verifyProfilePhoto(propertyPhotoKey, propertyPhotoType);
       const rows = await sql`
-        INSERT INTO properties(landlord_id,name,address,status)
-        VALUES(${user.id},${name},${address},'active')
-        RETURNING id,name,address,county,status,created_at
+        WITH created_property AS (
+          INSERT INTO properties(landlord_id,name,address,status,property_photo_key)
+          VALUES(${user.id},${name},${address},'active',${propertyPhotoKey})
+          RETURNING id,name,address,county,status,created_at,property_photo_key
+        ),
+        created_units AS (
+          INSERT INTO units(property_id,unit_number,monthly_rent,status)
+          SELECT id,'Unit ' || generate_series,0,'vacant'::unit_status
+          FROM created_property CROSS JOIN generate_series(1,${unitCount})
+          RETURNING id
+        )
+        SELECT cp.*, (SELECT COUNT(*)::int FROM created_units) AS units FROM created_property cp
       `;
-      return res.status(201).json({ property: { ...rows[0], units: 0, occupied: 0, caretaker: "Unassigned" } });
+      return res.status(201).json({ property: { ...rows[0], units: rows[0].units, occupied: 0, caretaker: "Unassigned" } });
     }
 
     if (type === "unit") {
