@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   try {
     const { sql, authUser, payload } = await requireIdentity(req);
     const body = req.body || {};
-    const existing = await sql`SELECT id, role FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
+    const existing = await sql`SELECT id, role, profile_photo_key FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
     const email = String(authUser.email || "").trim().toLowerCase();
     const tenantInvitationToken = String(body.tenantInvitationToken || "").trim();
     if (tenantInvitationToken) {
@@ -69,9 +69,9 @@ export default async function handler(req, res) {
 
     const invitationToken = String(body.invitationToken || "").trim();
     if (invitationToken && tenantInvitationToken) return res.status(400).json({ error: "Only one invitation type can be accepted at a time." });
-    const profilePhotoKey = String(body.profilePhotoKey || "").trim();
+    const profilePhotoKey = String(body.profilePhotoKey || existing[0]?.profile_photo_key || "").trim();
     const profilePhotoType = String(body.profilePhotoType || "").trim().toLowerCase();
-    if (profilePhotoKey) {
+    if (body.profilePhotoKey && profilePhotoKey) {
       if (!profilePhotoKeyBelongsToSubject(profilePhotoKey, payload.sub)) return res.status(400).json({ error: "The profile photo upload is not valid for this account." });
       await verifyProfilePhoto(profilePhotoKey, profilePhotoType);
     }

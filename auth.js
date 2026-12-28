@@ -5,10 +5,14 @@ const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const signInForm = document.getElementById("signInForm");
 const registerForm = document.getElementById("registerForm");
+const resetPasswordForm = document.getElementById("resetPasswordForm");
 const verifyForm = document.getElementById("verifyForm");
 const verificationCode = document.getElementById("verificationCode");
 const verifyButton = document.getElementById("verifyButton");
 const resendCodeButton = document.getElementById("resendCodeButton");
+const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+const sendResetCodeButton = document.getElementById("sendResetCodeButton");
+const resetPasswordButton = document.getElementById("resetPasswordButton");
 const signInButton = document.getElementById("signInButton");
 const googleSignInButton = document.getElementById("googleSignInButton");
 const googleSignInGroup = document.getElementById("googleSignInGroup");
@@ -37,7 +41,26 @@ const landlordFields = document.getElementById("landlordFields");
 const profilePhotoField = document.getElementById("profilePhotoField");
 const profilePhotoInput = document.getElementById("registerProfilePhoto");
 const profilePhotoPreview = document.getElementById("profilePhotoPreview");
+const profilePhotoFileName = document.getElementById("profilePhotoFileName");
 let pendingProfilePhoto = null;
+
+document.querySelectorAll(".password-toggle").forEach((toggle) => {
+  toggle.addEventListener("click", () => {
+    const input = document.getElementById(toggle.dataset.passwordTarget);
+    if (!input) return;
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    toggle.setAttribute("aria-pressed", String(reveal));
+    toggle.innerHTML = reveal ? '<span aria-hidden="true">◉̸</span>' : '<span aria-hidden="true">◉</span>';
+  });
+});
+
+document.getElementById("landlordSignOut")?.addEventListener("click", async () => {
+  await auth.signOut();
+  sessionStorage.clear();
+  window.location.href = window.location.pathname;
+});
 
 function showMessage(text, success = false) {
   message.textContent = text;
@@ -422,7 +445,7 @@ async function uploadProfilePhoto(token, file) {
 }
 
 async function registerProfile(token, details) {
-  if ((details.accountType === "landlord" || details.accountType === "caretaker") && !details.profilePhotoKey) {
+  if ((details.accountType === "landlord" || details.accountType === "caretaker") && !details.profilePhotoKey && pendingProfilePhoto) {
     Object.assign(details, await uploadProfilePhoto(token, pendingProfilePhoto));
   }
   const response = await fetch("/api/register", {
@@ -437,6 +460,7 @@ async function registerProfile(token, details) {
   sessionStorage.removeItem("novaEmailVerifiedPending");
   if (details.invitationToken || details.tenantInvitationToken) window.history.replaceState({}, "", window.location.pathname);
   pendingProfilePhoto = null;
+  if (profilePhotoFileName) profilePhotoFileName.textContent = "No photo selected";
   return result;
 }
 
@@ -1482,6 +1506,7 @@ async function validateSession() {
       await registerProfile(token, {
         ...pendingRegistration,
         fullName: pendingRegistration.fullName || currentProfile.user?.fullName || "",
+        accountType: pendingRegistration.accountType || "caretaker",
         invitationToken: caretakerInviteToken,
         tenantInvitationToken: tenantInviteToken
       });
@@ -1547,9 +1572,64 @@ document.getElementById("showRegister").addEventListener("click", () => {
   }
   showMessage("");
 });
+forgotPasswordButton?.addEventListener("click", () => {
+  signInForm.hidden = true;
+  registerForm.hidden = true;
+  verifyForm.hidden = true;
+  resetPasswordForm.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
+  document.getElementById("resetEmail").value = document.getElementById("authEmail").value.trim() || caretakerInviteEmail;
+  showMessage("Enter your account email and request a reset code. After changing your password, sign in here to accept the caretaker invitation.");
+});
+
+sendResetCodeButton?.addEventListener("click", async () => {
+  const email = document.getElementById("resetEmail").value.trim();
+  if (!email) { showMessage("Enter the email address for your Nova account."); return; }
+  sendResetCodeButton.disabled = true;
+  try {
+    const result = await auth.forgetPassword.emailOtp({ email });
+    if (result?.error) throw new Error(result.error.message || "Could not send the reset code.");
+    showMessage("If the account can receive reset codes, a code has been sent. Check the inbox for " + email + ".", true);
+  } catch (error) {
+    showMessage(error?.message || "Could not send the reset code. Please try again.");
+  } finally { sendResetCodeButton.disabled = false; }
+});
+
+resetPasswordForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = document.getElementById("resetEmail").value.trim();
+  const otp = document.getElementById("resetCode").value.replace(/\D/g, "").slice(0, 6);
+  const password = document.getElementById("newPassword").value;
+  document.getElementById("resetCode").value = otp;
+  if (!/^\d{6}$/.test(otp)) { showMessage("Enter the 6-digit reset code from your email."); return; }
+  if (password.length < 8) { showMessage("Your new password must be at least 8 characters."); return; }
+  resetPasswordButton.disabled = true;
+  try {
+    const checked = await auth.emailOtp.checkVerificationOtp({ email, otp, type: "forget-password" });
+    if (checked?.error || checked?.data?.success === false) throw new Error(checked?.error?.message || "That reset code is invalid or expired. Request a new one.");
+    const result = await auth.emailOtp.resetPassword({ email, otp, password });
+    if (result?.error) throw new Error(result.error.message || "Could not update your password.");
+    resetPasswordForm.hidden = true;
+    signInForm.hidden = false;
+    document.getElementById("authEmail").value = email;
+    document.getElementById("authPassword").value = "";
+    if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
+    showMessage("Password updated. Sign in with your new password to continue and accept your invitation.", true);
+  } catch (error) {
+    showMessage(error?.message || "Password reset failed. Request a new code and try again.");
+  } finally { resetPasswordButton.disabled = false; }
+});
+
+document.getElementById("resetBackButton")?.addEventListener("click", () => {
+  resetPasswordForm.hidden = true;
+  signInForm.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
+  showMessage("");
+});
+
 document.getElementById("backToSignIn").addEventListener("click", () => {
   registerForm.hidden = true;
-  if (googleSignInGroup) googleSignInGroup.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
   verifyForm.hidden = true;
   signInForm.hidden = false;
   showMessage("");
@@ -1564,6 +1644,7 @@ function syncGoogleRegistrationOption() {
 accountType.addEventListener("change", syncGoogleRegistrationOption);
 if (profilePhotoInput) profilePhotoInput.addEventListener("change", () => {
   pendingProfilePhoto = profilePhotoInput.files?.[0] || null;
+  if (profilePhotoFileName) profilePhotoFileName.textContent = pendingProfilePhoto?.name || "No photo selected";
   if (!profilePhotoPreview) return;
   profilePhotoPreview.replaceChildren();
   if (!pendingProfilePhoto) { const plus = document.createElement("span"); plus.textContent = "+"; profilePhotoPreview.append(plus); return; }
@@ -1623,7 +1704,13 @@ registerForm.addEventListener("submit", async (event) => {
 verifyForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = sessionStorage.getItem("novaPendingEmail");
-  const otp = verificationCode.value.trim();
+  const otp = verificationCode.value.replace(/\D/g, "").slice(0, 6);
+  verificationCode.value = otp;
+  if (!/^\d{6}$/.test(otp)) {
+    showMessage("Enter the 6-digit verification code from your email.");
+    verificationCode.focus();
+    return;
+  }
   if (!email) {
     showMessage("Your pending registration was not found. Please sign in or create your account again.");
     return;
@@ -1649,7 +1736,7 @@ verifyForm.addEventListener("submit", async (event) => {
     verifyForm.classList.remove("is-complete");
     signInForm.hidden = false;
     registerForm.hidden = true;
-    if (googleSignInGroup) googleSignInGroup.hidden = false;
+    if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
     document.querySelector(".auth-switch").hidden = false;
     sessionStorage.removeItem("novaPendingEmail");
     showMessage("Email verified. Please sign in to continue to your Nova account.", true);
@@ -1682,7 +1769,7 @@ resendCodeButton.addEventListener("click", async () => {
 document.getElementById("verificationBackButton").addEventListener("click", () => {
   verifyForm.hidden = true;
   signInForm.hidden = false;
-  if (googleSignInGroup) googleSignInGroup.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
   showMessage("You can return to verification after creating your account.", true);
 });
 
@@ -1762,8 +1849,11 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     }
     registerForm.hidden = false;
     const backButton = document.getElementById("backToSignIn");
-    if (backButton) backButton.hidden = true;
-    showMessage("You have been invited to join a Nova property team. Create your account using the invited email address.", true);
+    if (backButton) {
+      backButton.hidden = false;
+      backButton.textContent = "Already have a Nova account? Sign in";
+    }
+    showMessage("You have been invited to join a Nova property team. Create an account with this email, or choose “Already have a Nova account? Sign in”. If you forgot your password, open sign-in and select “Forgot password?” to reset it. After sign-in, Nova will accept the invitation and open the caretaker dashboard.", true);
   }).catch((error) => {
     registerForm.hidden = false;
     showMessage(error.message || "Could not check your current session.");
