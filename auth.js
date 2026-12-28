@@ -556,7 +556,6 @@ async function loadVacancies(token, user) {
   }
   const portalMenuToggle = document.getElementById("portalMenuToggle");
   const portalNav = portal.querySelector(".portal-nav");
-  const portalHeaderActions = portal.querySelector(".portal-header-actions");
   let portalSidebarOverlay = document.getElementById("portalSidebarOverlay");
   if (!portalSidebarOverlay) {
     portalSidebarOverlay = document.createElement("button");
@@ -566,9 +565,6 @@ async function loadVacancies(token, user) {
     portalSidebarOverlay.setAttribute("aria-label", "Close navigation");
     portalSidebarOverlay.hidden = true;
     portal.querySelector(".portal-header")?.after(portalSidebarOverlay);
-  }
-  if (portalNav && portalHeaderActions && !portalNav.contains(portalHeaderActions)) {
-    portalNav.append(portalHeaderActions);
   }
   function closePortalSidebar() {
     portal.classList.remove("menu-open");
