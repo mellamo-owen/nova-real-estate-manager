@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { requireIdentity, sendAuthError } from "../lib/auth.js";
 
 export default async function handler(req, res) {
@@ -7,21 +8,81 @@ export default async function handler(req, res) {
   }
   try {
     const { sql, authUser, payload } = await requireIdentity(req);
+    const body = req.body || {};
     const existing = await sql`SELECT id, role FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
+    const email = String(authUser.email || "").trim().toLowerCase();
+    const invitationToken = String(body.invitationToken || "").trim();
+
+    if (invitationToken) {
+      const tokenHash = createHash("sha256").update(invitationToken).digest("hex");
+      const fullName = String(body.fullName || authUser.name || "").trim().slice(0, 160);
+      if (!fullName) return res.status(400).json({ error: "Enter your full name." });
+      const phone = String(body.phone || "").trim().slice(0, 40);
+      const accepted = await sql`
+        WITH valid_invite AS (
+          SELECT id, property_id, invited_by
+          FROM caretaker_invitations
+          WHERE token_hash=${tokenHash}
+            AND lower(email)=${email}
+            AND accepted_at IS NULL AND revoked_at IS NULL
+            AND expires_at > now()
+          FOR UPDATE
+        ),
+        provisioned AS (
+          INSERT INTO app_users(auth_subject,full_name,email,phone,role,is_active)
+          SELECT ${payload.sub},${fullName},${email},${phone || null},'caretaker'::account_role,true
+          FROM valid_invite
+          ON CONFLICT (auth_subject) DO UPDATE
+            SET full_name=EXCLUDED.full_name,
+                email=EXCLUDED.email,
+                phone=COALESCE(EXCLUDED.phone,app_users.phone),
+                role='caretaker'::account_role,
+                updated_at=now()
+            WHERE app_users.role IN ('regular_user'::account_role,'caretaker'::account_role)
+              AND app_users.is_active=true
+          RETURNING id
+        ),
+        assigned AS (
+          INSERT INTO property_caretakers(property_id,caretaker_id,assigned_by,active)
+          SELECT vi.property_id,pr.id,vi.invited_by,true
+          FROM valid_invite vi CROSS JOIN provisioned pr
+          WHERE NOT EXISTS (
+            SELECT 1 FROM property_caretakers pc
+            WHERE pc.property_id=vi.property_id AND pc.caretaker_id=pr.id AND pc.active=true
+          )
+          RETURNING id
+        ),
+        accepted_invite AS (
+          UPDATE caretaker_invitations
+          SET accepted_at=now(),accepted_by=(SELECT id FROM provisioned)
+          WHERE id=(SELECT id FROM valid_invite)
+            AND EXISTS (SELECT 1 FROM provisioned)
+          RETURNING id
+        )
+        SELECT pr.id, EXISTS(SELECT 1 FROM accepted_invite) AS accepted
+        FROM provisioned pr
+      `;
+      if (!accepted.length || !accepted[0].accepted) {
+        return res.status(403).json({
+          error: "This invitation is invalid, expired, already used, or your account is not eligible for caretaker access."
+        });
+      }
+      return res.status(201).json({ registered: true, role: "caretaker" });
+    }
+
     if (existing.length) return res.status(200).json({ registered: true, role: existing[0].role });
 
-    const body = req.body || {};
-    const isBootstrapAdmin = String(authUser.email).toLowerCase() === String(process.env.NOVA_SUPER_ADMIN_EMAIL || "").toLowerCase();
+    const isBootstrapAdmin = email === String(process.env.NOVA_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
     const accountType = isBootstrapAdmin ? "platform_admin" : body.accountType;
     if (!isBootstrapAdmin && !["landlord", "regular_user"].includes(accountType)) {
-      return res.status(400).json({ error: "Choose Landlord or Regular User." });
+      return res.status(400).json({ error: "Choose Landlord or Regular User, or use a valid caretaker invitation." });
     }
 
     const fullName = String(body.fullName || authUser.name || "").trim().slice(0, 160);
     const phone = String(body.phone || "").trim().slice(0, 40);
     if (!fullName) return res.status(400).json({ error: "Enter your full name." });
     const location = String(body.location || "").trim().slice(0, 160);
-    if (accountType === "landlord" && !/^\+?[0-9\s()-]{9,18}$/.test(phone)) {
+    if (accountType === "landlord" && !/^\\+?[0-9\\s()-]{9,18}$/.test(phone)) {
       return res.status(400).json({ error: "Enter a valid phone number for landlord verification." });
     }
     if (accountType === "landlord" && !location) {
@@ -30,7 +91,7 @@ export default async function handler(req, res) {
 
     const inserted = await sql`
       INSERT INTO app_users (auth_subject, full_name, email, phone, role, is_active)
-      VALUES (${payload.sub}, ${fullName}, ${authUser.email}, ${phone || null}, ${accountType}::account_role, true)
+      VALUES (${payload.sub}, ${fullName}, ${email}, ${phone || null}, ${accountType}::account_role, true)
       RETURNING id, role
     `;
     if (accountType === "landlord") {
@@ -51,7 +112,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     if (sendAuthError(res, error)) return;
-    if (error.code === "23505") return res.status(409).json({ error: "This account has already been registered." });
+    if (error.code === "23505") return res.status(409).json({ error: "This account or invitation has already been used." });
     console.error("Registration failed:", error.message);
     return res.status(500).json({ error: "Could not complete registration." });
   }
