@@ -34,7 +34,7 @@ export default async function handler(req, res) {
           GREATEST(date_trunc('month',current_date)::date,t.start_date),
           ROUND(t.monthly_rent * (((date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date-GREATEST(date_trunc('month',current_date)::date,t.start_date)+1)::numeric /
             ((date_trunc('month',current_date)+interval '1 month'-interval '1 day')::date-date_trunc('month',current_date)::date+1)),2),
-          'Monthly rent',${user.id}
+          'Monthly rent',t.created_by
         FROM tenancies t WHERE t.id=${rows[0].tenancy_id} AND t.actual_end_date IS NULL
         ON CONFLICT (tenancy_id,period_start) DO NOTHING
       `;
