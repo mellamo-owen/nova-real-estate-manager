@@ -175,6 +175,7 @@ async function registerProfile(token, details) {
   if (!response.ok) throw new Error(result.error || "Registration could not be completed.");
   sessionStorage.removeItem("novaPendingRegistration");
   sessionStorage.removeItem("novaPendingEmail");
+  if (details.invitationToken) window.history.replaceState({}, "", window.location.pathname);
   return result;
 }
 
@@ -1109,6 +1110,22 @@ async function validateSession() {
     return false;
   }
   let response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
+  if (caretakerInviteToken) {
+    const currentProfile = await response.clone().json().catch(() => ({}));
+    const canAccept = response.ok
+      ? ["regular_user", "caretaker"].includes(currentProfile.user?.role)
+      : currentProfile.code === "profile_not_provisioned";
+    if (canAccept) {
+      await registerProfile(token, {
+        fullName: currentProfile.user?.fullName || "",
+        invitationToken: caretakerInviteToken
+      });
+      window.history.replaceState({}, "", window.location.pathname);
+      response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
+    } else if (response.ok) {
+      throw new Error("This invitation can only be accepted by a regular user account.");
+    }
+  }
   if (response.status === 403) {
     const pending = sessionStorage.getItem("novaPendingRegistration");
     if (pending) {
@@ -1340,13 +1357,23 @@ if (sessionStorage.getItem("novaPendingEmail")) {
   });
 } else if (caretakerInviteToken) {
   signInForm.hidden = true;
-  registerForm.hidden = false;
+  registerForm.hidden = true;
   verifyForm.hidden = true;
   if (googleSignInGroup) googleSignInGroup.hidden = true;
   document.querySelector(".auth-switch").hidden = true;
-  const backButton = document.getElementById("backToSignIn");
-  if (backButton) backButton.hidden = true;
-  showMessage("You have been invited to join a Nova property team. Create your account using the invited email address.", true);
+  getToken().then((token) => {
+    if (token) {
+      validateSession().catch((error) => showMessage(error.message || "Could not accept the caretaker invitation."));
+      return;
+    }
+    registerForm.hidden = false;
+    const backButton = document.getElementById("backToSignIn");
+    if (backButton) backButton.hidden = true;
+    showMessage("You have been invited to join a Nova property team. Create your account using the invited email address.", true);
+  }).catch((error) => {
+    registerForm.hidden = false;
+    showMessage(error.message || "Could not check your current session.");
+  });
 } else {
   signInForm.hidden = false;
   registerForm.hidden = true;
