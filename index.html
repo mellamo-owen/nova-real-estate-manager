@@ -19,7 +19,7 @@
       <label for="authEmail">Email address</label>
       <input id="authEmail" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
       <label for="authPassword">Password</label>
-      <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+      <div class="password-field"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="password-toggle" type="button" data-password-target="authPassword" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>
       <button id="signInButton" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </form>
     <div id="googleSignInGroup">
@@ -34,7 +34,7 @@
       <label for="registerEmail">Email address</label>
       <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
       <label for="registerPassword">Create password</label>
-      <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Create a secure password" required>
+      <div class="password-field"><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Create a secure password" required><button class="password-toggle" type="button" data-password-target="registerPassword" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>
       <label for="accountType">I want to use Nova as</label>
       <select id="accountType" required>
         <option value="regular_user">Regular user — find available rentals</option>
@@ -47,8 +47,10 @@
         <div class="profile-photo-picker">
           <div class="profile-photo-preview" id="profilePhotoPreview"><span>+</span></div>
           <div class="profile-photo-picker-copy">
+            <label class="upload-button" for="registerProfilePhoto">Choose profile photo</label>
             <input id="registerProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
-            <small>Upload a clear JPG, PNG or WebP photo (maximum 5 MB). This stays private to your account.</small>
+            <small>JPG, PNG or WebP · Maximum 5 MB · Private to your account</small>
+            <small class="selected-file-name" id="profilePhotoFileName">No photo selected</small>
           </div>
         </div>
       </div>
@@ -67,7 +69,7 @@
       <h2>Verify your email</h2>
       <p>Enter the verification code sent to your email address.</p>
       <label for="verificationCode">6-digit verification code</label>
-      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Enter your 6-digit code" aria-describedby="verificationHint" required>
+      <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="• • • • • •" aria-describedby="verificationHint" required>
       <small class="verification-hint" id="verificationHint">Check your inbox and enter the code exactly as received.</small>
       <button id="verifyButton" type="submit">Verify email</button>
       <button type="button" class="auth-back" id="resendCodeButton">Resend code</button>
@@ -268,7 +270,7 @@
 <div class="nav-label">MANAGEMENT</div><nav id="navigation">
 <button class="nav active" data-page="Overview">▦ <span>Overview</span></button><button class="nav" data-page="Properties">⌂ <span>Properties</span></button><button class="nav" data-page="Units & Tenants">▤ <span>Units & Tenants</span></button><button class="nav" data-page="Rent & Payments">↗ <span>Rent & Payments</span></button><button class="nav" data-page="Caretakers">♙ <span>Caretakers</span></button><button class="nav" data-page="Remittances">⇄ <span>Remittances</span></button><button class="nav" data-page="Move-out & Clearance">✓ <span>Move-out & Clearance</span><i>2</i></button>
 </nav><div class="sidebar-bottom"><div class="secure-card"><div>✧</div><b>Your records, protected</b><p>Important actions will have a traceable audit history.</p></div><div class="user"><div class="avatar">MK</div><div><b>Nova Holdings</b><small>Property owner</small></div><span>•••</span></div></div></aside>
-<main><header class="topbar"><button id="menuBtn" class="menu-btn">☰</button><div class="crumb">Workspace <span>/</span> <b id="crumb">Overview</b></div><div class="top-right"><span class="demo-tag" id="workspaceStatus">CONNECTED WORKSPACE</span><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-text">Dark mode</span></button><button id="notifyBtn" class="bell">♧</button><div class="avatar pale">MK</div></div></header>
+<main><header class="topbar"><button id="menuBtn" class="menu-btn">☰</button><div class="crumb">Workspace <span>/</span> <b id="crumb">Overview</b></div><div class="top-right"><span class="demo-tag" id="workspaceStatus">CONNECTED WORKSPACE</span><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-text">Dark mode</span></button><button id="notifyBtn" class="bell">♧</button><div class="avatar pale">MK</div><button id="landlordSignOut" class="landlord-signout" type="button">Sign out</button></div></header>
 <div class="content"><section class="page active" id="page-Overview"><div class="heading"><div><div class="eyebrow" id="overviewDate"></div><h1 id="overviewGreeting">Your property overview</h1><p>Here’s what’s happening across your properties today.</p></div><button class="primary" id="addProperty">＋ Add property</button></div>
 <section class="visual-banner"><div class="banner-copy"><span>PROPERTY OPERATIONS, SIMPLIFIED</span><h2>One clear view of every property.</h2><p>Keep your buildings, tenants and rent records organised in one place.</p></div></section><div class="stats"><article><div>Total properties <span class="symbol blue">⌂</span></div><strong id="propertyCount">0</strong><small>Across your portfolio</small></article><article><div>Occupied units <span class="symbol violet">▤</span></div><strong><span id="occupiedUnits">0</span> <em>/ <span id="totalUnits">0</span></em></strong><small id="occupancyRate">0% occupancy rate</small></article><article><div>Rent collected <span class="symbol green">↗</span></div><strong id="rentCollected">KSh 0</strong><small id="rentCollectedLabel">Current month · Recorded payments</small></article><article><div>Outstanding rent <span class="symbol amber">◷</span></div><strong id="rentOutstanding">KSh 0</strong><small id="rentOutstandingLabel">Current month · Estimated outstanding rent</small></article></div>
 <div class="two-col"><article class="panel"><div class="panel-head"><div><h2>Rent collection</h2><p>Current month performance</p></div><button class="link" data-go="Rent & Payments">View report →</button></div><div class="big-number" id="overviewRentCollected">KSh 0 <small>collected this month</small></div><div class="track"><i id="overviewRentTrack" style="width:0%"></i></div><div class="track-label"><b id="overviewRentRate">0% of expected rent</b><span id="overviewRentExpected">KSh 0 expected</span></div><div class="legend"><span>● Paid in full <b id="paidFullCount">0</b></span><span>● Partial <b id="paidPartialCount">0</b></span><span>● Unpaid <b id="paidUnpaidCount">0</b></span></div></article>
