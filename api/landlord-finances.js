@@ -53,7 +53,7 @@ export default async function handler(req,res) {
       const reportId=String(body.reportId||"");
       const status=String(body.status||"");
       const notes=String(body.notes||"").trim().slice(0,1000);
-      if(!/^[0-9a-f-]{36}$/i.test(reportId)||!["confirmed","rejected"].includes(status)) return res.status(400).json({error:"Choose a valid remittance review decision."});
+      if(!/^[0-9a-f-]{36}$/i.test(reportId)||status!=="confirmed") return res.status(400).json({error:"Choose a valid remittance confirmation."});
       const rows=await sql`
         UPDATE remittance_reports rr
         SET status=${status}::remittance_status,confirmed_by=${user.id},confirmed_at=now(),landlord_notes=${notes||null}
