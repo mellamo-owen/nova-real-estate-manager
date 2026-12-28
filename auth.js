@@ -16,6 +16,19 @@ const registerButton = document.getElementById("registerButton");
 const message = document.getElementById("authMessage");
 const accountStatus = document.getElementById("accountStatus");
 const accountType = document.getElementById("accountType");
+const caretakerInviteToken = new URLSearchParams(window.location.search).get("caretakerInvite") || "";
+const caretakerInviteEmail = new URLSearchParams(window.location.search).get("caretakerEmail") || "";
+if (caretakerInviteToken) {
+  const caretakerOption = accountType.querySelector('option[value="caretaker"]');
+  if (caretakerOption) caretakerOption.hidden = false;
+  accountType.value = "caretaker";
+  accountType.disabled = true;
+  const emailInput = document.getElementById("registerEmail");
+  if (emailInput && caretakerInviteEmail) {
+    emailInput.value = caretakerInviteEmail;
+    emailInput.readOnly = true;
+  }
+}
 const landlordFields = document.getElementById("landlordFields");
 
 function showMessage(text, success = false) {
@@ -1065,7 +1078,7 @@ document.getElementById("backToSignIn").addEventListener("click", () => {
 function syncGoogleRegistrationOption() {
   const isLandlord = accountType.value === "landlord";
   landlordFields.hidden = !isLandlord;
-  if (googleSignInGroup) googleSignInGroup.hidden = isLandlord;
+  if (googleSignInGroup) googleSignInGroup.hidden = isLandlord || Boolean(caretakerInviteToken);
 }
 accountType.addEventListener("change", syncGoogleRegistrationOption);
 syncGoogleRegistrationOption();
@@ -1077,7 +1090,8 @@ registerForm.addEventListener("submit", async (event) => {
     accountType: accountType.value,
     phone: document.getElementById("registerPhone").value.trim(),
     location: document.getElementById("registerLocation").value.trim(),
-    propertyPortfolio: document.getElementById("registerPortfolio").value.trim()
+    propertyPortfolio: document.getElementById("registerPortfolio").value.trim(),
+    invitationToken: caretakerInviteToken
   };
   const email = document.getElementById("registerEmail").value.trim();
   const password = document.getElementById("registerPassword").value;
@@ -1236,6 +1250,15 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     googleSignInButton.innerHTML = '<span class="google-mark" aria-hidden="true">G</span> Continue with Google';
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
+} else if (caretakerInviteToken) {
+  signInForm.hidden = true;
+  registerForm.hidden = false;
+  verifyForm.hidden = true;
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
+  document.querySelector(".auth-switch").hidden = true;
+  const backButton = document.getElementById("backToSignIn");
+  if (backButton) backButton.hidden = true;
+  showMessage("You have been invited to join a Nova property team. Create your account using the invited email address.", true);
 } else {
   signInForm.hidden = false;
   registerForm.hidden = true;
