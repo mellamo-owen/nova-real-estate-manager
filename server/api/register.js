@@ -18,10 +18,17 @@ export default async function handler(req, res) {
       const accepted = await sql`
         WITH valid_invite AS (
           SELECT id, unit_id, invited_by, full_name, email, phone, start_date, monthly_rent, deposit_amount
-          FROM tenant_invitations
-          WHERE token_hash=${tokenHash} AND lower(email)=${email}
-            AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()
-          FOR UPDATE
+          FROM tenant_invitations ti
+          JOIN units u ON u.id=ti.unit_id
+          WHERE ti.token_hash=${tokenHash} AND lower(ti.email)=${email}
+            AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()
+            AND u.status='vacant'::unit_status
+            AND NOT EXISTS (
+              SELECT 1 FROM tenancies active
+              WHERE active.unit_id=u.id AND active.actual_end_date IS NULL
+                AND active.status IN ('active'::tenancy_status,'notice_given'::tenancy_status)
+            )
+          FOR UPDATE OF ti,u
         ),
         provisioned AS (
           INSERT INTO app_users(auth_subject,full_name,email,phone,role,is_active)
