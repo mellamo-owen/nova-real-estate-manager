@@ -39,10 +39,8 @@ const handlers = {
 };
 
 export default async function handler(req, res) {
-  const route = String(req.url || "")
-    .split("?")[0]
-    .replace(/^\/api\/?/, "")
-    .replace(/\/+$/, "");
+  const pathname = new URL(req.url || "/", "http://localhost").pathname;
+  const route = pathname.replace(/^\/api\/?/, "").replace(/\/+$/, "");
   const routeHandler = handlers[route];
   if (!routeHandler) return res.status(404).json({ error: "API route not found." });
   return routeHandler(req, res);
