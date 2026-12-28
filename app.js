@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tenant: unit.tenant || "Vacant",
       rent: Number(unit.monthly_rent || 0),
       paid: 0,
-      status: unit.status === "vacant" ? "Vacant" : unit.status === "maintenance" ? "Maintenance" : unit.status === "inactive" ? "Inactive" : "Occupied",
+      status: unit.status === "vacant" ? "Vacant" : unit.status === "reserved" ? "Reserved" : unit.status === "maintenance" ? "Maintenance" : unit.status === "inactive" ? "Inactive" : "Occupied",
       phone: unit.phone || "—"
     }));
     render();
