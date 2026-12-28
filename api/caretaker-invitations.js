@@ -65,14 +65,17 @@ export default async function handler(req, res) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ error: "Enter a valid caretaker email address." });
       }
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(propertyId)) {
+        return res.status(400).json({ error: "Choose a valid property from your portfolio." });
+      }
       const property = await sql`
         SELECT id, name FROM properties WHERE id=${propertyId}::uuid AND landlord_id=${user.id} LIMIT 1
       `;
       if (!property.length) return res.status(404).json({ error: "Choose a property in your own portfolio." });
 
       const existingUser = await sql`SELECT id, role FROM app_users WHERE lower(email)=${email} AND is_active=true LIMIT 1`;
-      if (existingUser.length && existingUser[0].role === "platform_admin") {
-        return res.status(409).json({ error: "This email belongs to a platform administrator." });
+      if (existingUser.length && !["regular_user", "caretaker"].includes(existingUser[0].role)) {
+        return res.status(409).json({ error: "This email is already assigned to a different Nova account type." });
       }
       const existingAssignment = existingUser.length ? await sql`
         SELECT id FROM property_caretakers
