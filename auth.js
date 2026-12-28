@@ -5,10 +5,14 @@ const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const signInForm = document.getElementById("signInForm");
 const registerForm = document.getElementById("registerForm");
+const resetPasswordForm = document.getElementById("resetPasswordForm");
 const verifyForm = document.getElementById("verifyForm");
 const verificationCode = document.getElementById("verificationCode");
 const verifyButton = document.getElementById("verifyButton");
 const resendCodeButton = document.getElementById("resendCodeButton");
+const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+const sendResetCodeButton = document.getElementById("sendResetCodeButton");
+const resetPasswordButton = document.getElementById("resetPasswordButton");
 const signInButton = document.getElementById("signInButton");
 const googleSignInButton = document.getElementById("googleSignInButton");
 const googleSignInGroup = document.getElementById("googleSignInGroup");
@@ -1568,6 +1572,61 @@ document.getElementById("showRegister").addEventListener("click", () => {
   }
   showMessage("");
 });
+forgotPasswordButton?.addEventListener("click", () => {
+  signInForm.hidden = true;
+  registerForm.hidden = true;
+  verifyForm.hidden = true;
+  resetPasswordForm.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
+  document.getElementById("resetEmail").value = document.getElementById("authEmail").value.trim() || caretakerInviteEmail;
+  showMessage("Enter your account email and request a reset code. After changing your password, sign in here to accept the caretaker invitation.");
+});
+
+sendResetCodeButton?.addEventListener("click", async () => {
+  const email = document.getElementById("resetEmail").value.trim();
+  if (!email) { showMessage("Enter the email address for your Nova account."); return; }
+  sendResetCodeButton.disabled = true;
+  try {
+    const result = await auth.forgetPassword.emailOtp({ email });
+    if (result?.error) throw new Error(result.error.message || "Could not send the reset code.");
+    showMessage("If the account can receive reset codes, a code has been sent. Check the inbox for " + email + ".", true);
+  } catch (error) {
+    showMessage(error?.message || "Could not send the reset code. Please try again.");
+  } finally { sendResetCodeButton.disabled = false; }
+});
+
+resetPasswordForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = document.getElementById("resetEmail").value.trim();
+  const otp = document.getElementById("resetCode").value.replace(/\\D/g, "").slice(0, 6);
+  const password = document.getElementById("newPassword").value;
+  document.getElementById("resetCode").value = otp;
+  if (!/^\\d{6}$/.test(otp)) { showMessage("Enter the 6-digit reset code from your email."); return; }
+  if (password.length < 8) { showMessage("Your new password must be at least 8 characters."); return; }
+  resetPasswordButton.disabled = true;
+  try {
+    const checked = await auth.emailOtp.checkVerificationOtp({ email, otp, type: "forget-password" });
+    if (checked?.error || checked?.data?.success === false) throw new Error(checked?.error?.message || "That reset code is invalid or expired. Request a new one.");
+    const result = await auth.emailOtp.resetPassword({ email, otp, password });
+    if (result?.error) throw new Error(result.error.message || "Could not update your password.");
+    resetPasswordForm.hidden = true;
+    signInForm.hidden = false;
+    document.getElementById("authEmail").value = email;
+    document.getElementById("authPassword").value = "";
+    if (googleSignInGroup) googleSignInGroup.hidden = false;
+    showMessage("Password updated. Sign in with your new password to continue and accept your invitation.", true);
+  } catch (error) {
+    showMessage(error?.message || "Password reset failed. Request a new code and try again.");
+  } finally { resetPasswordButton.disabled = false; }
+});
+
+document.getElementById("resetBackButton")?.addEventListener("click", () => {
+  resetPasswordForm.hidden = true;
+  signInForm.hidden = false;
+  if (googleSignInGroup) googleSignInGroup.hidden = false;
+  showMessage("");
+});
+
 document.getElementById("backToSignIn").addEventListener("click", () => {
   registerForm.hidden = true;
   if (googleSignInGroup) googleSignInGroup.hidden = false;
