@@ -142,8 +142,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function render() {
     const cards = state.properties.map(propertyCard).join("");
-    if ($("propertyCards")) $("propertyCards").innerHTML = cards;
-    if ($("allProperties")) $("allProperties").innerHTML = cards;
+    const propertyEmpty = '<div class="empty-state">No properties have been added to this portfolio yet. Use “Add property” to get started.</div>';
+    if ($("propertyCards")) $("propertyCards").innerHTML = cards || propertyEmpty;
+    if ($("allProperties")) $("allProperties").innerHTML = cards || propertyEmpty;
     if ($("propertyCount")) $("propertyCount").textContent = state.properties.length;
 
     const search = ($("unitSearch")?.value || "").toLowerCase();
@@ -151,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const visibleUnits = state.units.filter((unit) => (filter === "All statuses" || unit.status === filter) && [unit.id,unit.building,unit.tenant].join(" ").toLowerCase().includes(search));
     const rows = visibleUnits.map(unitRow).join("") || '<tr><td colspan="6">No matching units found.</td></tr>';
     if ($("unitRows")) $("unitRows").innerHTML = rows;
-    if ($("recentRows")) $("recentRows").innerHTML = state.units.slice(0,5).map(unitRow).join("");
+    if ($("recentRows")) $("recentRows").innerHTML = state.units.slice(0,5).map(unitRow).join("") || '<tr><td colspan="6">No unit activity is available yet.</td></tr>';
 
     if ($("paymentRows")) $("paymentRows").innerHTML = state.payments.map((payment) => '<tr><td><strong>' + safe(payment.ref) + '</strong></td><td>' + safe(payment.tenant) + '<small>' + safe(payment.unit) + ' · ' + safe(payment.building) + '</small></td><td>' + safe(payment.date) + '</td><td>' + safe(payment.by) + '</td><td><strong>' + money(payment.amount) + '</strong></td><td>' + statusPill(payment.status) + '</td></tr>').join("") || '<tr><td colspan="6">No rent payments have been recorded yet.</td></tr>';
 
