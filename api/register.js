@@ -28,8 +28,8 @@ export default async function handler(req, res) {
           SELECT ${payload.sub},vi.full_name,vi.email,vi.phone,'tenant'::account_role,true
           FROM valid_invite vi
           ON CONFLICT (auth_subject) DO UPDATE
-            SET full_name=EXCLUDED.full_name,email=EXCLUDED.email,
-                phone=COALESCE(EXCLUDED.phone,app_users.phone),
+            SET full_name=COALESCE(NULLIF(app_users.full_name,''),EXCLUDED.full_name),email=app_users.email,
+                phone=COALESCE(app_users.phone,EXCLUDED.phone),
                 role='tenant'::account_role,updated_at=now()
             WHERE app_users.role IN ('regular_user'::account_role,'tenant'::account_role)
               AND app_users.is_active=true
@@ -90,9 +90,9 @@ export default async function handler(req, res) {
           SELECT ${payload.sub},${fullName},${email},${phone || null},'caretaker'::account_role,true,${profilePhotoKey || null}
           FROM valid_invite
           ON CONFLICT (auth_subject) DO UPDATE
-            SET full_name=EXCLUDED.full_name,
-                email=EXCLUDED.email,
-                phone=COALESCE(EXCLUDED.phone,app_users.phone),
+            SET full_name=COALESCE(NULLIF(app_users.full_name,''),EXCLUDED.full_name),
+                email=app_users.email,
+                phone=COALESCE(app_users.phone,EXCLUDED.phone),
                 profile_photo_key=COALESCE(EXCLUDED.profile_photo_key,app_users.profile_photo_key),
                 role='caretaker'::account_role,
                 updated_at=now()
