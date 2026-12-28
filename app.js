@@ -42,7 +42,11 @@ document.addEventListener("DOMContentLoaded", () => {
       rent: Number(unit.monthly_rent || 0),
       paid: 0,
       status: unit.status === "vacant" ? "Vacant" : unit.status === "reserved" ? "Reserved" : unit.status === "maintenance" ? "Maintenance" : unit.status === "inactive" ? "Inactive" : "Occupied",
-      phone: unit.phone || "—"
+      phone: unit.phone || "—",
+      vacancyListingId: unit.vacancy_listing_id || null,
+      vacancyHeadline: unit.vacancy_headline || "",
+      vacancyDescription: unit.vacancy_description || "",
+      vacancyPublished: Boolean(unit.vacancy_published)
     }));
     await loadLandlordFinances();
     await loadMoveOuts();
@@ -137,7 +141,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function unitRow(unit) {
-    return '<tr><td><strong>' + safe(unit.id) + '</strong><small>' + safe(unit.building) + '</small></td><td>' + safe(unit.tenant) + '<small>' + safe(unit.phone || "") + '</small></td><td>' + money(unit.rent) + '</td><td>' + money(unit.paid) + '</td><td>' + statusPill(unit.status) + '</td><td>' + (unit.status === "Reserved" ? statusPill("Pending") : "—") + '</td></tr>';
+    const listingAction = unit.status === "Vacant"
+      ? '<button class="table-action" data-vacancy="' + safe(unit.recordId) + '">' + (unit.vacancyPublished ? "Edit listing" : "Publish vacancy") + '</button>' +
+        (unit.vacancyPublished ? ' <button class="table-action" data-unpublish-vacancy="' + safe(unit.recordId) + '">Unpublish</button>' : "")
+      : unit.status === "Reserved" ? statusPill("Invitation pending") : "—";
+    return '<tr><td><strong>' + safe(unit.id) + '</strong><small>' + safe(unit.building) + '</small></td><td>' + safe(unit.tenant) + '<small>' + safe(unit.phone || "") + '</small></td><td>' + money(unit.rent) + '</td><td>' + money(unit.paid) + '</td><td>' + statusPill(unit.status) + '</td><td>' + listingAction + '</td></tr>';
   }
 
   function render() {
@@ -231,7 +239,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const required = field.required === false ? "" : "required";
       const control = field.options
         ? '<select id="' + safe(field.name) + '" name="' + safe(field.name) + '" ' + required + '>' + field.options.map((option) => '<option value="' + safe(option) + '">' + safe(option) + '</option>').join("") + '</select>'
-        : '<input id="' + safe(field.name) + '" name="' + safe(field.name) + '" type="' + safe(field.type || "text") + '" placeholder="' + safe(field.placeholder || "") + '" ' + (field.type === "file" ? 'accept="' + safe(field.accept || "") + '"' : (field.min ? 'min="' + field.min + '"' : "")) + ' ' + required + '>' + (field.type === "file" ? '<small class="field-hint">' + safe(field.hint || "Optional. You can add this later.") + '</small>' : '');
+        : field.type === "textarea"
+          ? '<textarea id="' + safe(field.name) + '" name="' + safe(field.name) + '" rows="' + safe(field.rows || 4) + '" maxlength="' + safe(field.maxlength || 1200) + '" placeholder="' + safe(field.placeholder || "") + '" ' + required + '>' + safe(field.value || "") + '</textarea>'
+          : '<input id="' + safe(field.name) + '" name="' + safe(field.name) + '" type="' + safe(field.type || "text") + '" value="' + (field.type === "file" ? "" : safe(field.value || "")) + '" placeholder="' + safe(field.placeholder || "") + '" ' + (field.type === "file" ? 'accept="' + safe(field.accept || "") + '"' : (field.min ? 'min="' + field.min + '"' : "")) + ' ' + required + '>' + (field.type === "file" ? '<small class="field-hint">' + safe(field.hint || "Optional. You can add this later.") + '</small>' : '');
       return '<div class="form-field"><label for="' + safe(field.name) + '">' + safe(field.label) + '</label>' + control + '</div>';
     }).join("") + '<div class="form-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Save record</button></div></form>';
     modal.classList.add("open");
@@ -292,6 +302,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function manageVacancyListing(unit) {
+    openForm(unit.vacancyPublished ? "Edit public vacancy" : "Publish vacant unit", [
+      {name:"headline",label:"Listing headline",placeholder:"e.g. Bright two-bedroom apartment in Njoro",value:unit.vacancyHeadline},
+      {name:"description",label:"Describe the home",type:"textarea",rows:5,maxlength:1200,placeholder:"Mention key features, access, nearby facilities and viewing arrangements.",value:unit.vacancyDescription}
+    ], async (data) => {
+      if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
+      const response = await fetch("/api/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({type:"vacancy",unitId:unit.recordId,headline:data.headline.trim(),description:data.description.trim(),published:true})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not publish this vacancy.");
+      await loadPortfolio(portfolioToken);
+      toast("Your vacancy is now published for regular users to discover.");
+    });
+  }
+
   function addUnit() {
     if (!state.properties.length) return toast("Add a property before adding units.");
     const propertyOptions = state.properties.map((property) => property.name + " — " + property.location);
@@ -332,6 +360,28 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click",(event) => {
+    const vacancyButton = event.target.closest("[data-vacancy]");
+    if (vacancyButton) {
+      const unit = state.units.find(item => item.recordId === vacancyButton.dataset.vacancy);
+      if (unit) manageVacancyListing(unit);
+      return;
+    }
+    const unpublishButton = event.target.closest("[data-unpublish-vacancy]");
+    if (unpublishButton) {
+      if (!window.confirm("Remove this vacancy from public search?")) return;
+      unpublishButton.disabled = true;
+      fetch("/api/portfolio", {
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+portfolioToken},
+        body:JSON.stringify({type:"vacancy",unitId:unpublishButton.dataset.unpublishVacancy,published:false})
+      }).then(async response => {
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(result.error||"Could not unpublish this vacancy.");
+        await loadPortfolio(portfolioToken);
+        toast("Vacancy removed from public search.");
+      }).catch(error=>{unpublishButton.disabled=false;toast(error.message);});
+      return;
+    }
     const removeAssignment = event.target.closest("[data-remove-assignment]");
     if (removeAssignment) {
       if (!window.confirm("Remove this caretaker's access to the assigned property?")) return;
