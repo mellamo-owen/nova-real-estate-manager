@@ -112,6 +112,24 @@
     <div class="caretaker-welcome"><span>CARETAKER WORKSPACE</span><h1>Good to see you, <strong id="caretakerWelcomeName">Caretaker</strong>.</h1><p>View your assigned properties and follow up on rental enquiries.</p></div>
     <section class="caretaker-section"><div class="caretaker-section-heading"><div><h2>Assigned properties</h2><p>Only properties assigned to your account appear here.</p></div></div><div id="caretakerPropertyCards" class="caretaker-property-grid"></div></section>
     <section class="caretaker-section"><div class="caretaker-section-heading"><div><h2>Rental enquiries</h2><p>Enquiries for vacancies assigned to your properties.</p></div></div><div id="caretakerEnquiryList" class="caretaker-enquiry-list"></div></section>
+    <section class="caretaker-section">
+      <div class="caretaker-section-heading caretaker-tenant-heading"><div><h2>Tenant onboarding</h2><p>Create a tenant invitation for a vacant unit in one of your assigned properties.</p></div><button id="caretakerAddTenant" type="button" class="caretaker-add-tenant">Add tenant</button></div>
+      <div id="caretakerTenantFormWrap" class="caretaker-tenant-form-wrap" hidden>
+        <form id="caretakerTenantForm" class="caretaker-tenant-form">
+          <label>Property<select id="caretakerTenantProperty" required></select></label>
+          <label>Vacant unit<select id="caretakerTenantUnit" required></select></label>
+          <label>Tenant full name<input id="caretakerTenantName" required maxlength="160" autocomplete="name"></label>
+          <label>Tenant email<input id="caretakerTenantEmail" type="email" required autocomplete="email"></label>
+          <label>Tenant phone<input id="caretakerTenantPhone" type="tel" required autocomplete="tel"></label>
+          <label>Tenancy start date<input id="caretakerTenantStart" type="date" required></label>
+          <label>Monthly rent (KSh)<input id="caretakerTenantRent" type="number" min="1" step="1" required></label>
+          <label>Deposit amount (KSh)<input id="caretakerTenantDeposit" type="number" min="0" step="1" value="0" required></label>
+          <div class="caretaker-tenant-form-actions"><button type="button" id="caretakerTenantCancel">Cancel</button><button type="submit">Send tenant invitation</button></div>
+        </form>
+      </div>
+      <div id="caretakerTenantList" class="caretaker-tenant-list"></div>
+      <div id="caretakerTenantInvitations" class="caretaker-tenant-list"></div>
+    </section>
     <footer class="caretaker-footer">Nova Real Estate Manager · Keep property records accurate and up to date.</footer>
   </main>
 </section>
