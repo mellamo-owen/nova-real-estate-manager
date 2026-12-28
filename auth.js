@@ -1478,8 +1478,10 @@ async function validateSession() {
       ? allowedRoles.includes(currentProfile.user?.role)
       : currentProfile.code === "profile_not_provisioned";
     if (canAccept) {
+      const pendingRegistration = JSON.parse(sessionStorage.getItem("novaPendingRegistration") || "{}");
       await registerProfile(token, {
-        fullName: currentProfile.user?.fullName || "",
+        ...pendingRegistration,
+        fullName: pendingRegistration.fullName || currentProfile.user?.fullName || "",
         invitationToken: caretakerInviteToken,
         tenantInvitationToken: tenantInviteToken
       });
