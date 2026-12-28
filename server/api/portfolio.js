@@ -90,10 +90,12 @@ export default async function handler(req, res) {
       const name = String(body.name || "").trim().slice(0,120);
       const address = String(body.location || "").trim().slice(0,240);
       const unitCount = Number(body.unitCount);
+      const monthlyRent = Number(body.monthlyRent);
       const propertyPhotoKey = String(body.propertyPhotoKey || "").trim();
       const propertyPhotoType = String(body.propertyPhotoType || "").trim().toLowerCase();
       if (name.length < 2 || address.length < 2) return res.status(400).json({ error: "Enter a property name and location." });
       if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) return res.status(400).json({ error: "Enter a valid unit count between 1 and 500." });
+      if (!Number.isFinite(monthlyRent) || monthlyRent <= 0) return res.status(400).json({ error: "Enter a valid monthly rent for each unit." });
       const { payload } = await requireIdentity(req);
       if (!propertyPhotoKey.startsWith(payload.sub + "/properties/") || propertyPhotoKey.includes("..")) return res.status(400).json({ error: "Upload a valid apartment photo before saving this property." });
       await verifyProfilePhoto(propertyPhotoKey, propertyPhotoType);
@@ -105,7 +107,7 @@ export default async function handler(req, res) {
         ),
         created_units AS (
           INSERT INTO units(property_id,unit_number,monthly_rent,status)
-          SELECT id,'Unit ' || generate_series,0,'vacant'::unit_status
+          SELECT id,'Unit ' || generate_series,${monthlyRent},'vacant'::unit_status
           FROM created_property CROSS JOIN generate_series(1,${unitCount})
           RETURNING id
         )
