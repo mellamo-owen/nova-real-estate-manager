@@ -71,7 +71,8 @@ export default async function handler(req, res) {
       `;
       if (!scope.length) return res.status(404).json({ error: "That unit is not in one of your assigned properties." });
       if (scope[0].status !== "vacant") return res.status(409).json({ error: "This unit is not currently marked vacant." });
-      const existingTenant = await sql`SELECT id,role FROM app_users WHERE lower(email)=${email} LIMIT 1`;
+      const existingTenant = await sql`SELECT id,role,is_active FROM app_users WHERE lower(email)=${email} LIMIT 1`;
+      if (existingTenant.length && !existingTenant[0].is_active) return res.status(403).json({ error: "That account is inactive and cannot be invited." });
       if (existingTenant.length && !["regular_user","tenant"].includes(existingTenant[0].role)) {
         return res.status(409).json({ error: "That email belongs to an account type that cannot be converted into a tenant account." });
       }
@@ -80,6 +81,8 @@ export default async function handler(req, res) {
         if (current.length) return res.status(409).json({ error: "This account already has an active tenancy. Contact the tenant before creating another." });
       }
       await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE unit_id=${unitId}::uuid AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
+      const pendingEmailInvite = await sql`SELECT id FROM tenant_invitations WHERE lower(email)=${email} AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() LIMIT 1`;
+      if (pendingEmailInvite.length) return res.status(409).json({ error: "There is already a pending tenant invitation for this email address." });
       const token = randomBytes(32).toString("base64url");
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const rows = await sql`
