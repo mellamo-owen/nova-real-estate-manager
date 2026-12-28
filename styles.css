@@ -2817,3 +2817,86 @@ body.portal-active #regularPortal{
   #regularPortal .portal-nav>a,
   #regularPortal .portal-menu-toggle span{transition:none!important}
 }
+
+
+/* Public landing page refinements: sticky navigation, desktop links, and a richer home hero. */
+#regularPortal .portal-header{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  min-height:76px;
+  background:rgba(255,255,255,.97);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  box-shadow:0 8px 26px rgba(8,22,40,.09);
+}
+#regularPortal .portal-menu-toggle{display:none !important}
+#regularPortal .portal-nav{
+  display:flex !important;
+  position:static;
+  visibility:visible;
+  opacity:1;
+  transform:none;
+}
+#regularPortal .portal-main{
+  max-width:1400px;
+  padding-top:28px;
+  background:#f0f5f2;
+}
+#regularPortal .portal-hero{
+  min-height:clamp(390px,43vw,520px);
+  padding:clamp(34px,5.5vw,76px);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:28px;
+  background-color:#080B0A;
+  background-image:
+    linear-gradient(105deg,rgba(8,11,10,.94) 0%,rgba(8,11,10,.78) 48%,rgba(30,58,158,.48) 100%),
+    url("https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=2000&q=88");
+  background-size:cover;
+  background-position:center 52%;
+  box-shadow:0 24px 58px rgba(8,22,40,.18);
+}
+#regularPortal .portal-hero-copy h1{max-width:620px;text-shadow:0 3px 22px rgba(0,0,0,.2)}
+#regularPortal .portal-hero-copy p{color:#e0e8e4}
+#regularPortal .portal-search-panel{
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 22px 55px rgba(0,0,0,.22);
+}
+#regularPortal .portal-listing-section,
+#regularPortal .portal-how{
+  border-radius:22px;
+}
+@media(min-width:761px){
+  #regularPortal .portal-menu-toggle{display:none !important}
+  #regularPortal .portal-nav{display:flex !important}
+  #regularPortal .portal-header{position:sticky;top:0}
+}
+@media(max-width:760px){
+  #regularPortal .portal-header{
+    position:sticky;
+    top:0;
+    min-height:68px;
+    display:flex;
+  }
+  #regularPortal .portal-menu-toggle{display:flex !important}
+  #regularPortal .portal-nav{
+    display:none !important;
+    position:absolute;
+    top:calc(100% + 7px);
+    left:12px;
+    right:12px;
+    flex-direction:column;
+    align-items:stretch;
+    visibility:visible;
+    opacity:1;
+    transform:none;
+  }
+  #regularPortal.menu-open .portal-nav{display:flex !important}
+  #regularPortal .portal-main{padding-top:16px}
+  #regularPortal .portal-hero{
+    min-height:0;
+    padding:30px 20px;
+    border-radius:20px;
+    background-position:center;
+  }
+}
