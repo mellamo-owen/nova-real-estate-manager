@@ -1,4 +1,4 @@
-import { requireUser, sendAuthError } from "../lib/auth.js";
+import { requireUser, sendAuthError } from "../../lib/auth.js";
 
 const uuidPattern=/^[0-9a-f-]{36}$/i;
 

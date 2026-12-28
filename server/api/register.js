@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { profilePhotoKeyBelongsToSubject, verifyProfilePhoto } from "../lib/storage.js";
-import { requireIdentity, sendAuthError } from "../lib/auth.js";
+import { profilePhotoKeyBelongsToSubject, verifyProfilePhoto } from "../../lib/storage.js";
+import { requireIdentity, sendAuthError } from "../../lib/auth.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {

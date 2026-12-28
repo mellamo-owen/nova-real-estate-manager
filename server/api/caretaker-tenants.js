@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { requireUser, sendAuthError } from "../lib/auth.js";
+import { requireUser, sendAuthError } from "../../lib/auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { requireIdentity, requireUser, sendAuthError } from "../lib/auth.js";
-import { createProfilePhotoUpload, createProfilePhotoDownload, profilePhotoKeyBelongsToSubject } from "../lib/storage.js";
+import { requireIdentity, requireUser, sendAuthError } from "../../lib/auth.js";
+import { createProfilePhotoUpload, createProfilePhotoDownload, profilePhotoKeyBelongsToSubject } from "../../lib/storage.js";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const maxBytes = 5 * 1024 * 1024;

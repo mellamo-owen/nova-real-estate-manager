@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { requireUser, sendAuthError } from "../lib/auth.js";
+import { requireUser, sendAuthError } from "../../lib/auth.js";
 
 async function landlordAccess(req) {
   const { sql, user } = await requireUser(req, ["landlord"]);

@@ -1,0 +1,49 @@
+import adminApplications from "../server/api/admin-applications.js";
+import adminLandlords from "../server/api/admin-landlords.js";
+import caretakerEnquiries from "../server/api/caretaker-enquiries.js";
+import caretakerInvitations from "../server/api/caretaker-invitations.js";
+import caretakerTenants from "../server/api/caretaker-tenants.js";
+import caretakerFinances from "../server/api/caretaker-finances.js";
+import enquiries from "../server/api/enquiries.js";
+import health from "../server/api/health.js";
+import landlordFinances from "../server/api/landlord-finances.js";
+import me from "../server/api/me.js";
+import moveOuts from "../server/api/move-outs.js";
+import portfolio from "../server/api/portfolio.js";
+import profilePhoto from "../server/api/profile-photo.js";
+import referralOffers from "../server/api/referral-offers.js";
+import register from "../server/api/register.js";
+import subscriptions from "../server/api/subscriptions.js";
+import tenantHome from "../server/api/tenant-home.js";
+import vacancies from "../server/api/vacancies.js";
+
+const handlers = {
+  "admin-applications": adminApplications,
+  "admin-landlords": adminLandlords,
+  "caretaker-enquiries": caretakerEnquiries,
+  "caretaker-invitations": caretakerInvitations,
+  "caretaker-tenants": caretakerTenants,
+  "caretaker-finances": caretakerFinances,
+  "enquiries": enquiries,
+  "health": health,
+  "landlord-finances": landlordFinances,
+  "me": me,
+  "move-outs": moveOuts,
+  "portfolio": portfolio,
+  "profile-photo": profilePhoto,
+  "referral-offers": referralOffers,
+  "register": register,
+  "subscriptions": subscriptions,
+  "tenant-home": tenantHome,
+  "vacancies": vacancies,
+};
+
+export default async function handler(req, res) {
+  const route = String(req.url || "")
+    .split("?")[0]
+    .replace(/^\/api\/?/, "")
+    .replace(/\/+$/, "");
+  const routeHandler = handlers[route];
+  if (!routeHandler) return res.status(404).json({ error: "API route not found." });
+  return routeHandler(req, res);
+}

@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { optionalUser, sendAuthError } from "../lib/auth.js";
+import { optionalUser, sendAuthError } from "../../lib/auth.js";
 
 export default async function handler(req, res) {
   if (!["GET", "POST", "PATCH"].includes(req.method)) {

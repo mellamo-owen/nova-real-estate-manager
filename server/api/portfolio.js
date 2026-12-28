@@ -1,4 +1,4 @@
-import { requireUser, sendAuthError } from "../lib/auth.js";
+import { requireUser, sendAuthError } from "../../lib/auth.js";
 
 async function requireLandlord(req) {
   const { sql, user } = await requireUser(req, ["landlord"]);

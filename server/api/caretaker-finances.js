@@ -1,4 +1,4 @@
-import { requireUser, sendAuthError } from "../lib/auth.js";
+import { requireUser, sendAuthError } from "../../lib/auth.js";
 
 const methods = new Set(["mpesa","bank_transfer","cash","other"]);
 const uuidPattern = /^[0-9a-f-]{36}$/i;
