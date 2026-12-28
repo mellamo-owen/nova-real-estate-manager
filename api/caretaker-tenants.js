@@ -59,7 +59,7 @@ export default async function handler(req, res) {
       const depositAmount = Number(body.depositAmount || 0);
       if (!/^[0-9a-f-]{36}$/i.test(propertyId) || !/^[0-9a-f-]{36}$/i.test(unitId)) return res.status(400).json({ error: "Choose a valid property and vacant unit." });
       if (fullName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.length < 7) return res.status(400).json({ error: "Enter the tenant's name, valid email and phone number." });
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !Number.isFinite(monthlyRent) || monthlyRent <= 0 || !Number.isFinite(depositAmount) || depositAmount < 0) return res.status(400).json({ error: "Enter a valid tenancy start date, monthly rent and deposit." });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || Number.isNaN(new Date(startDate + "T00:00:00Z").getTime()) || new Date(startDate + "T00:00:00Z").toISOString().slice(0,10) !== startDate || !Number.isFinite(monthlyRent) || monthlyRent <= 0 || monthlyRent > 1000000000 || !Number.isFinite(depositAmount) || depositAmount < 0 || depositAmount > 1000000000) return res.status(400).json({ error: "Enter a valid tenancy start date, monthly rent and deposit." });
 
       const scope = await sql`
         SELECT u.id,u.monthly_rent,u.status
