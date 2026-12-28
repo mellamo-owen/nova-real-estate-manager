@@ -138,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function propertyCard(property) {
     const occupancy = property.units ? Math.round(property.occupied / property.units * 100) : 0;
-    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + property.image + '" alt="' + safe(property.name) + ' property photo">' : '') + '<span class="building-icon ' + safe(property.tone) + '">⌂</span><span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div></article>';
+    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + safe(property.image) + '" alt="' + safe(property.name) + ' apartment photo">' : '<span class="building-icon ' + safe(property.tone) + '">⌂</span>') + '<span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div></article>';
   }
 
   function unitRow(unit) {
@@ -290,11 +290,14 @@ document.addEventListener("DOMContentLoaded", () => {
       {name:"name",label:"Apartment / property name",placeholder:"e.g. Greenview Apartments"},
       {name:"location",label:"Location",placeholder:"Town, estate or road"},
       {name:"unitCount",label:"Number of units in this apartment",type:"number",min:1,placeholder:"e.g. 24"},
+      {name:"monthlyRent",label:"Standard monthly rent per unit (KSh)",type:"number",min:1,placeholder:"e.g. 12000"},
       {name:"propertyPhoto",label:"Apartment photo for the property card",type:"file",accept:"image/jpeg,image/png,image/webp",hint:"Upload the actual apartment/building photo (JPG, PNG or WebP, up to 5 MB). This photo will appear on your property card."}
     ],async (data) => {
       if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
       const unitCount = Number(data.unitCount);
       if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) throw new Error("Enter a valid unit count between 1 and 500.");
+      const monthlyRent = Number(data.monthlyRent);
+      if (!Number.isFinite(monthlyRent) || monthlyRent <= 0) throw new Error("Enter the standard monthly rent for each unit.");
       const photo = data.propertyPhoto;
       if (!photo || !photo.size) throw new Error("Upload a photo of this apartment so it appears on your property card.");
       if (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP apartment photo under 5 MB.");
@@ -308,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!upload.ok) throw new Error("The apartment photo could not be uploaded. Please try again.");
       const response = await fetch("/api/portfolio", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
-        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim(), unitCount, propertyPhotoKey: uploadDetails.key, propertyPhotoType: uploadDetails.contentType })
+        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim(), unitCount, monthlyRent, propertyPhotoKey: uploadDetails.key, propertyPhotoType: uploadDetails.contentType })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Could not save this property.");
