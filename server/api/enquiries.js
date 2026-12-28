@@ -17,8 +17,8 @@ export default async function handler(req, res) {
     const phone = String(body.phone || "").trim().slice(0, 40);
     const message = String(body.message || "").trim().slice(0, 1200);
     const preferredViewing = body.preferredViewing ? String(body.preferredViewing) : null;
-    if (!listingId || !fullName || !phone || !message) {
-      return res.status(400).json({ error: "Complete your name, phone number and enquiry message." });
+    if (!/^[0-9a-f-]{36}$/i.test(listingId) || !fullName || !phone || !message) {
+      return res.status(400).json({ error: "Choose a valid vacancy and complete your name, phone number and enquiry message." });
     }
     if (preferredViewing && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(preferredViewing) ||
       Number.isNaN(new Date(preferredViewing + "T00:00:00Z").getTime()) ||
