@@ -153,22 +153,23 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Enter the town or estate where your properties are located." });
     }
 
+    const portfolio = String(body.propertyPortfolio || "").trim().slice(0, 500) || null;
+    const message = String(body.message || "").trim().slice(0, 1200) || null;
     const inserted = await sql`
-      INSERT INTO app_users (auth_subject, full_name, email, phone, role, is_active, profile_photo_key)
-      VALUES (${payload.sub}, ${fullName}, ${email}, ${phone || null}, ${accountType}::account_role, true, ${profilePhotoKey || null})
-      RETURNING id, role
-    `;
-    if (accountType === "landlord") {
-      await sql`
+      WITH provisioned AS (
+        INSERT INTO app_users (auth_subject, full_name, email, phone, role, is_active, profile_photo_key)
+        VALUES (${payload.sub}, ${fullName}, ${email}, ${phone || null}, ${accountType}::account_role, true, ${profilePhotoKey || null})
+        RETURNING id, role
+      ),
+      application AS (
         INSERT INTO landlord_applications (user_id, phone, property_portfolio, location, message)
-        VALUES (
-          ${inserted[0].id}, ${phone},
-          ${String(body.propertyPortfolio || "").trim().slice(0, 500) || null},
-          ${location},
-          ${String(body.message || "").trim().slice(0, 1200) || null}
-        )
-      `;
-    }
+        SELECT id, ${phone}, ${portfolio}, ${location || null}, ${message}
+        FROM provisioned
+        WHERE role = 'landlord'::account_role
+        RETURNING id
+      )
+      SELECT id, role FROM provisioned
+    `;
     return res.status(201).json({
       registered: true,
       role: inserted[0].role,
