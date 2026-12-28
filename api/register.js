@@ -61,6 +61,7 @@ export default async function handler(req, res) {
     }
 
     const invitationToken = String(body.invitationToken || "").trim();
+    if (invitationToken && tenantInvitationToken) return res.status(400).json({ error: "Only one invitation type can be accepted at a time." });
     const profilePhotoKey = String(body.profilePhotoKey || "").trim();
     const profilePhotoType = String(body.profilePhotoType || "").trim().toLowerCase();
     if (profilePhotoKey) {
