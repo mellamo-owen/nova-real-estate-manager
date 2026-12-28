@@ -19,6 +19,10 @@ export default async function handler(req, res) {
       WHERE vl.published = true
         AND lower(u.status::text) = 'vacant'
         AND NOT EXISTS (
+          SELECT 1 FROM tenant_invitations ti
+          WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()
+        )
+        AND NOT EXISTS (
           SELECT 1
           FROM tenancies t
           WHERE t.unit_id = u.id
