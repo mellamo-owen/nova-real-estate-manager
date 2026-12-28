@@ -65,7 +65,7 @@ ON CONFLICT (tenancy_id,period_start) DO NOTHING`;
         const method=String(body.method||"").toLowerCase();
         const reference=String(body.reference||"").trim().slice(0,120);
         const receivedOn=String(body.receivedOn||"");
-        if(!uuidPattern.test(tenancyId)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodMonth)||!Number.isFinite(amount)||amount<=0||!methods.has(method)||!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn)) return res.status(400).json({error:"Enter a valid tenancy, rent month, amount, payment method and received date."});
+        if(!uuidPattern.test(tenancyId)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodMonth)||!Number.isFinite(amount)||amount<=0||amount>1000000000||!methods.has(method)||!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn)||Number.isNaN(new Date(receivedOn+"T00:00:00Z").getTime())||new Date(receivedOn+"T00:00:00Z").toISOString().slice(0,10)!==receivedOn) return res.status(400).json({error:"Enter a valid tenancy, rent month, amount, payment method and received date."});
         const [year,month]=periodMonth.split("-").map(Number);
         const periodStart=periodMonth+"-01";
         const periodEnd=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
