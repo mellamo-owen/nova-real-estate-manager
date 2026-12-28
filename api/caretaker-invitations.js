@@ -100,8 +100,20 @@ export default async function handler(req, res) {
       });
     }
 
+    const assignmentId = String(req.body?.assignmentId || "");
+    if (assignmentId) {
+      const deactivated = await sql`
+        UPDATE property_caretakers pc SET active=false
+        FROM properties p
+        WHERE pc.id=${assignmentId}::uuid AND pc.property_id=p.id
+          AND p.landlord_id=${user.id} AND pc.active=true
+        RETURNING pc.id
+      `;
+      if (!deactivated.length) return res.status(404).json({ error: "Active caretaker assignment not found." });
+      return res.status(200).json({ deactivated: true });
+    }
     const invitationId = String(req.body?.invitationId || "");
-    if (!invitationId) return res.status(400).json({ error: "Invitation ID is required." });
+    if (!/^[0-9a-f-]{36}$/i.test(invitationId)) return res.status(400).json({ error: "A valid invitation ID is required." });
     const revoked = await sql`
       UPDATE caretaker_invitations ci SET revoked_at=now()
       FROM properties p
