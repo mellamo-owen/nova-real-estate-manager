@@ -178,7 +178,9 @@ export default async function handler(req,res) {
           FROM tenancies t JOIN units u ON u.id=t.unit_id JOIN properties p ON p.id=u.property_id
           WHERE mr.id=${requestId}::uuid AND mr.tenancy_id=t.id AND mr.status='under_review'
             AND p.landlord_id=${user.id} AND mr.requested_move_out_date<=current_date
-            AND EXISTS(SELECT 1 FROM move_out_inspections mi WHERE mi.move_out_request_id=mr.id AND mi.keys_returned=true)
+            AND (SELECT mi.keys_returned FROM move_out_inspections mi
+              WHERE mi.move_out_request_id=mr.id
+              ORDER BY mi.inspection_date DESC LIMIT 1) IS TRUE
           RETURNING mr.id,mr.tenancy_id
         ),
         closed AS (
