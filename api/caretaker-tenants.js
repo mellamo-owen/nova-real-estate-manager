@@ -81,7 +81,8 @@ export default async function handler(req, res) {
         if (current.length) return res.status(409).json({ error: "This account already has an active tenancy. Contact the tenant before creating another." });
       }
       await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE unit_id=${unitId}::uuid AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
-      const pendingEmailInvite = await sql`SELECT id FROM tenant_invitations WHERE lower(email)=${email} AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() LIMIT 1`;
+      await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE lower(email)=${email} AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
+      const pendingEmailInvite = await sql`SELECT id FROM tenant_invitations WHERE lower(email)=${email} AND accepted_at IS NULL AND revoked_at IS NULL LIMIT 1`;
       if (pendingEmailInvite.length) return res.status(409).json({ error: "There is already a pending tenant invitation for this email address." });
       const token = randomBytes(32).toString("base64url");
       const tokenHash = createHash("sha256").update(token).digest("hex");
