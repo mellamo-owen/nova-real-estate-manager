@@ -1221,6 +1221,10 @@ async function routeUser(user, token) {
     await loadCaretakerPortal(token, user);
     return;
   }
+  if (user.role === "tenant") {
+    await loadTenantPortal(token, user);
+    return;
+  }
   if (user.role === "regular_user") {
     clearStatus("Find a rental", "Browse available homes and send an enquiry directly to the responsible caretaker.");
     try { await loadVacancies(token, user); } catch (error) { showMessage(error.message); }
@@ -1382,7 +1386,8 @@ registerForm.addEventListener("submit", async (event) => {
     phone: document.getElementById("registerPhone").value.trim(),
     location: document.getElementById("registerLocation").value.trim(),
     propertyPortfolio: document.getElementById("registerPortfolio").value.trim(),
-    invitationToken: caretakerInviteToken
+    invitationToken: caretakerInviteToken,
+    tenantInvitationToken: tenantInviteToken
   };
   const email = document.getElementById("registerEmail").value.trim();
   const password = document.getElementById("registerPassword").value;
