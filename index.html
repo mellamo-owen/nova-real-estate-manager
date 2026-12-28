@@ -130,6 +130,7 @@
       <div id="caretakerTenantList" class="caretaker-tenant-list"></div>
       <div id="caretakerTenantInvitations" class="caretaker-tenant-list"></div>
     </section>
+    <section class="caretaker-section"><div class="caretaker-section-heading"><div><h2>Move-out inspections</h2><p>Inspect the unit, record its condition and confirm key return for landlord review.</p></div></div><div id="caretakerMoveOutRequests" class="caretaker-tenant-list"></div></section>
     <section class="caretaker-section">
       <div class="caretaker-section-heading"><div><h2>Rent collection & remittance</h2><p>Record what a tenant pays, then report the collected payments to the landlord.</p></div></div>
       <div class="caretaker-finance-grid">
@@ -182,6 +183,7 @@
     </section>
     <section class="tenant-details-card"><div class="tenant-card-heading"><div><span>RENT ACCOUNT</span><h2>Rent charges</h2><p>Amounts recorded for your tenancy.</p></div></div><div id="tenantRentCharges" class="tenant-record-list"></div></section>
     <section class="tenant-details-card"><div class="tenant-card-heading"><div><span>PAYMENT HISTORY</span><h2>Recorded payments</h2><p>Payments recorded by your property caretaker.</p></div></div><div id="tenantPaymentHistory" class="tenant-record-list"></div></section>
+    <section class="tenant-details-card" id="tenantMoveOutSection"><div class="tenant-card-heading"><div><span>TENANCY ENDING</span><h2>Move-out request</h2><p id="tenantMoveOutStatus">You can request a move-out inspection here.</p></div></div><form id="tenantMoveOutForm" class="tenant-moveout-form"><label>Proposed move-out date<input id="tenantMoveOutDate" type="date" required></label><label>Reason (optional)<textarea id="tenantMoveOutReason" rows="3" maxlength="1200" placeholder="Share any helpful details"></textarea></label><button type="submit">Submit move-out request</button></form></section>
     <section class="tenant-contact-grid">
       <article><span>LANDLORD</span><h3 id="tenantLandlordName">Not available</h3><p id="tenantLandlordContact"></p></article>
       <article><span>PROPERTY CARETAKER</span><h3 id="tenantCaretakerName">Not assigned</h3><p id="tenantCaretakerContact"></p></article>
