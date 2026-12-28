@@ -7,7 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
     caretakerInvitations: [],
     payments: [],
     remittances: [],
-    rentCharges: []
+    rentCharges: [],
+    moveOuts: []
   };
 
   const money = (amount) => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(amount);
@@ -44,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
       phone: unit.phone || "—"
     }));
     await loadLandlordFinances();
+    await loadMoveOuts();
     render();
     await loadCaretakers();
   }
@@ -79,6 +81,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const charge = state.rentCharges.find(item => item.unit_id === unit.recordId && String(item.period_start).slice(0,7) === currentMonth);
       unit.paid = Number(charge?.amount_paid || 0);
     });
+  }
+
+  async function loadMoveOuts() {
+    if (!portfolioToken) return;
+    const response=await fetch("/api/move-outs",{headers:{Authorization:"Bearer "+portfolioToken}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error||"Could not load move-out requests.");
+    state.moveOuts=data.requests||[];
   }
 
   async function loadCaretakers() {
@@ -183,6 +193,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("overviewRemittanceNote")) $("overviewRemittanceNote").textContent = pendingReports.length+" report(s) awaiting receipt confirmation";
     if ($("overviewRemittanceStatus")) { $("overviewRemittanceStatus").textContent = pendingReports.length ? "Pending review" : "Up to date"; $("overviewRemittanceStatus").className = pendingReports.length ? "pill pending" : "pill"; }
     if ($("overviewRemittanceRows")) $("overviewRemittanceRows").innerHTML = state.remittances.slice(0,2).map(item=>'<div class="person-row"><div class="avatar">↗</div><div><b>'+safe(item.caretaker)+'</b><small>'+safe(item.building)+' · '+safe(item.date)+'</small></div><strong>'+money(item.amount)+'</strong></div>').join("") || '<p class="muted">No remittance reports have been submitted.</p>';
+
+    if ($("moveOutRequests")) {
+      $("moveOutRequests").innerHTML = state.moveOuts.map(request => {
+        const canClear = request.status === "under_review" && request.keys_returned === true && String(request.requested_move_out_date).slice(0,10) <= new Date().toISOString().slice(0,10);
+        const action = request.status === "under_review"
+          ? (canClear ? '<button class="table-action" data-moveout-clear="' + safe(request.id) + '">Confirm clearance</button>' : '<span class="muted">Awaiting move-out date or key return</span>') + ' <button class="table-action" data-moveout-reject="' + safe(request.id) + '">Reject</button>'
+          : '<span class="status">' + safe(request.status.replace(/_/g," ")) + '</span>';
+        return '<article class="moveout-card"><div class="moveout-card-top"><div><b>' + safe(request.tenant_name) + ' · Unit ' + safe(request.unit_number) + '</b><small>' + safe(request.property_name) + ' · Requested ' + safe(new Date(request.requested_move_out_date+"T00:00:00").toLocaleDateString("en-KE")) + '</small></div>' + statusPill(request.status.replace(/_/g," ")) + '</div><p>' + safe(request.reason || "No reason supplied") + '</p><p><b>Caretaker:</b> ' + safe(request.caretaker_name || "Not inspected") + ' · <b>Keys returned:</b> ' + (request.keys_returned ? "Yes" : "No") + '</p><p><b>Inspection:</b> ' + safe(request.condition_notes || "Awaiting caretaker inspection") + '</p><div class="moveout-card-actions">' + action + '</div></article>';
+      }).join("") || '<p class="muted">No live move-out requests have been submitted.</p>';
+    }
 
     if ($("caretakerRows")) {
       const assigned = state.caretakerAssignments.map((person) => {
