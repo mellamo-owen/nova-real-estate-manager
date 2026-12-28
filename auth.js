@@ -393,6 +393,9 @@ async function uploadProfilePhoto(token, file) {
 }
 
 async function registerProfile(token, details) {
+  if ((details.accountType === "landlord" || details.invitationToken) && !details.profilePhotoKey) {
+    Object.assign(details, await uploadProfilePhoto(token, pendingProfilePhoto));
+  }
   const response = await fetch("/api/register", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -402,6 +405,7 @@ async function registerProfile(token, details) {
   if (!response.ok) throw new Error(result.error || "Registration could not be completed.");
   sessionStorage.removeItem("novaPendingRegistration");
   sessionStorage.removeItem("novaPendingEmail");
+  sessionStorage.removeItem("novaEmailVerifiedPending");
   if (details.invitationToken || details.tenantInvitationToken) window.history.replaceState({}, "", window.location.pathname);
   pendingProfilePhoto = null;
   return result;
@@ -1570,16 +1574,16 @@ verifyForm.addEventListener("submit", async (event) => {
   verifyButton.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Verifying email…';
   showMessage("");
   try {
-    const result = await auth.emailOtp.verifyEmail({ email, otp });
-    if (result?.error) throw new Error(result.error.message || "The verification code could not be accepted.");
+    if (sessionStorage.getItem("novaEmailVerifiedPending") !== "true") {
+      const result = await auth.emailOtp.verifyEmail({ email, otp });
+      if (result?.error) throw new Error(result.error.message || "The verification code could not be accepted.");
+      sessionStorage.setItem("novaEmailVerifiedPending", "true");
+    }
     verifyForm.classList.add("is-complete");
     const token = await getToken();
     const detailsText = sessionStorage.getItem("novaPendingRegistration");
     if (token && detailsText) {
       const details = JSON.parse(detailsText);
-      if (details.accountType === "landlord" || details.invitationToken) {
-        Object.assign(details, await uploadProfilePhoto(token, pendingProfilePhoto));
-      }
       await registerProfile(token, details);
       await auth.signOut();
     }
