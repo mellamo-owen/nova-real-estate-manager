@@ -3342,3 +3342,248 @@ body.portal-active[data-theme="dark"]{
   color:#fff!important;
   text-decoration:none!important;
 }
+
+
+/* ============================================================
+   NOVA SITE-WIDE BRAND SYSTEM
+   Fixed property-photo backdrop. No light mode, no white cards,
+   and no theme switching in any workspace.
+   ============================================================ */
+:root{
+  color-scheme:dark;
+  --nova-black:#080B0A;
+  --nova-blue:#1E3A9E;
+  --nova-green:#10B981;
+  --nova-glass:rgba(8,11,10,.84);
+  --nova-glass-blue:rgba(30,58,158,.42);
+  --nova-line:rgba(16,185,129,.30);
+  --nova-text:rgba(16,185,129,.94);
+  --nova-muted:rgba(16,185,129,.68);
+}
+html,body{
+  min-height:100%;
+  background:var(--nova-black)!important;
+  color:var(--nova-text)!important;
+}
+body{
+  background-image:
+    linear-gradient(135deg,rgba(8,11,10,.88),rgba(30,58,158,.60) 54%,rgba(8,11,10,.88)),
+    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=90")!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-attachment:fixed!important;
+  background-repeat:no-repeat!important;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:linear-gradient(145deg,rgba(8,11,10,.20),rgba(30,58,158,.16),rgba(8,11,10,.32));
+}
+body,body[data-theme],body[data-theme="light"],body[data-theme="dark"]{
+  color:var(--nova-text)!important;
+  color-scheme:dark!important;
+}
+body[data-theme="light"],body[data-theme="dark"]{
+  background-color:var(--nova-black)!important;
+}
+main,.layout,.content,.admin-main,.admin-content,
+#regularPortal,#caretakerPortal,#tenantPortal,#adminPortal,
+.rental-portal,.caretaker-portal,.tenant-portal,.admin-portal{
+  background:transparent!important;
+  color:var(--nova-text)!important;
+}
+#regularPortal,#caretakerPortal,#tenantPortal,#adminPortal{
+  min-height:100vh;
+}
+.sidebar,.admin-sidebar,.caretaker-sidebar,.tenant-sidebar{
+  background:rgba(8,11,10,.94)!important;
+  border-color:var(--nova-line)!important;
+  color:var(--nova-text)!important;
+}
+.topbar,.admin-topbar,.caretaker-topbar,.tenant-topbar,
+.portal-header{
+  background:rgba(8,11,10,.90)!important;
+  border-color:var(--nova-line)!important;
+  color:var(--nova-text)!important;
+  backdrop-filter:blur(18px);
+}
+.panel,.stats article,.property-card,.modal,
+.admin-kpi,.admin-panel,.admin-coming-panel,
+.admin-application-card,.admin-payment-review-card,
+.admin-billing-summary article,.admin-empty-state,
+.caretaker-property-card,.caretaker-enquiry-card,
+.caretaker-empty,.caretaker-tenant-form-wrap,
+.caretaker-tenant-card,.caretaker-finance-form,
+.caretaker-remit-picks,.moveout-card,
+.tenant-details-card,.tenant-contact-grid article,
+.tenant-record-card,.tenant-payment-card,
+.portal-search-panel,.vacancy-card,.portal-empty,
+.portal-how,.portal-how-steps article,
+.auth-card,.landlord-payment-summary,
+.landlord-payment-form,.empty-state{
+  background:var(--nova-glass)!important;
+  border:1px solid var(--nova-line)!important;
+  color:var(--nova-text)!important;
+  box-shadow:0 16px 42px rgba(8,11,10,.30)!important;
+  backdrop-filter:blur(14px);
+}
+.admin-applicant-details,.admin-queue-summary,.admin-search,
+.admin-date-chip,.demo-tag,.workspace,.secure-card,
+.facts,.info,.track,.property-progress,.vacancy-facts span,
+.portal-quick-locations button,.portal-how-steps article,
+.caretaker-remit-pick,.tenant-facts,.tenant-note,
+.admin-billing-banner,.admin-empty-state,.admin-coming-tag{
+  background:rgba(30,58,158,.32)!important;
+  border-color:var(--nova-line)!important;
+  color:var(--nova-text)!important;
+}
+h1,h2,h3,h4,h5,h6,
+.heading h1,.panel h2,.property-card h3,
+.admin-welcome h1,.admin-page-heading h1,
+.admin-section-title h2,.admin-panel-head h3,
+.admin-coming-panel h2,.admin-applicant-identity h4,
+.caretaker-tenant-card h3,.caretaker-finance-form h3,
+.tenant-contact-grid h3,.vacancy-card h3{
+  color:var(--nova-green)!important;
+}
+p,small,label,th,td,.crumb,.crumb b,.eyebrow,
+.heading p,.panel-head p,.person-row b,.person-row small,
+.property-card p,.property-metrics b,.property-metrics small,
+.admin-welcome p,.admin-page-heading p,.admin-section-title p,
+.admin-kpi-top,.admin-kpi>small,.admin-kpi-foot,
+.admin-panel-head p,.admin-mini-row b,.admin-mini-row small,
+.admin-quick-link b,.admin-quick-link small,
+.caretaker-tenant-card p,.caretaker-tenant-card small,
+.tenant-contact-grid p,.vacancy-location,.vacancy-description,
+.portal-footer,.tenant-footer,.footnote{
+  color:var(--nova-muted)!important;
+}
+a,.link,.table-action,.admin-quick-link,
+.admin-nav-item,.nav,.portal-nav a{
+  color:var(--nova-green)!important;
+}
+button,.primary,.admin-primary,.caretaker-add-tenant,
+.caretaker-tenant-form-actions button,
+.tenant-moveout-form button,.caretaker-inspection-form button,
+.portal-search-row button,.vacancy-enquire,.portal-signout,
+.landlord-signout,.admin-refresh,.admin-signout{
+  background:var(--nova-blue)!important;
+  border:1px solid var(--nova-green)!important;
+  color:var(--nova-green)!important;
+}
+button:hover,.primary:hover,.admin-primary:hover,
+.portal-search-row button:hover,.vacancy-enquire:hover{
+  background:var(--nova-green)!important;
+  color:var(--nova-black)!important;
+  border-color:var(--nova-green)!important;
+}
+.secondary,.admin-outline-button,.admin-reject-button,
+.caretaker-tenant-form-actions button[type=button]{
+  background:rgba(30,58,158,.34)!important;
+  border:1px solid var(--nova-line)!important;
+  color:var(--nova-green)!important;
+}
+input,select,textarea,
+.toolbar input,.toolbar select,.form-field input,.form-field select,
+.caretaker-tenant-form input,.caretaker-tenant-form select,
+.caretaker-finance-form input,.caretaker-finance-form select,
+.tenant-moveout-form input,.tenant-moveout-form textarea,
+.vacancy-enquiry-form input,.vacancy-enquiry-form textarea,
+.admin-search input,.admin-search select{
+  background:rgba(8,11,10,.88)!important;
+  border:1px solid var(--nova-line)!important;
+  color:var(--nova-green)!important;
+  caret-color:var(--nova-green)!important;
+}
+input::placeholder,textarea::placeholder{
+  color:rgba(16,185,129,.52)!important;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--nova-green)!important;
+  box-shadow:0 0 0 3px rgba(16,185,129,.16)!important;
+  outline:0!important;
+}
+table,thead,tbody,tr,th,td{
+  background:transparent!important;
+  border-color:var(--nova-line)!important;
+}
+.status,.pill,.admin-status-pending,.admin-mini-status,
+.vacancy-status,.status.paid,.status.partial,
+.status.overdue,.status.unpaid,.status.vacant,
+.status.reserved{
+  background:rgba(16,185,129,.14)!important;
+  border:1px solid rgba(16,185,129,.38)!important;
+  color:var(--nova-green)!important;
+}
+.avatar,.pale,.building-icon,.symbol,.admin-avatar{
+  background:rgba(30,58,158,.55)!important;
+  color:var(--nova-green)!important;
+  border:1px solid var(--nova-line)!important;
+}
+.modal-backdrop{background:rgba(8,11,10,.78)!important}
+.toast{background:var(--nova-blue)!important;color:var(--nova-green)!important;border:1px solid var(--nova-line)!important}
+.admin-theme-toggle,.theme-toggle,#adminThemeToggle,#themeToggle,.portal-theme-toggle{
+  display:none!important;
+}
+#adminPortal[data-theme],#adminPortal[data-theme="light"],#adminPortal[data-theme="dark"]{
+  --ad-canvas:transparent!important;
+  --ad-card:rgba(8,11,10,.84)!important;
+  --ad-heading:var(--nova-green)!important;
+  --ad-muted:rgba(16,185,129,.68)!important;
+  --ad-line:var(--nova-line)!important;
+  --ad-soft:rgba(30,58,158,.32)!important;
+  background:transparent!important;
+  color:var(--nova-green)!important;
+  transition:none!important;
+}
+#adminPortal .admin-topbar,#adminPortal .admin-kpi,
+#adminPortal .admin-panel,#adminPortal .admin-coming-panel,
+#adminPortal .admin-billing-summary article,
+#adminPortal .admin-application-card{
+  background:rgba(8,11,10,.86)!important;
+  border-color:var(--nova-line)!important;
+}
+#adminPortal .admin-nav-item.active{
+  background:rgba(30,58,158,.70)!important;
+  color:var(--nova-green)!important;
+  box-shadow:inset 3px 0 var(--nova-green)!important;
+}
+#adminPortal .admin-top-actions button,
+#adminPortal .admin-date-chip{
+  background:rgba(30,58,158,.36)!important;
+  border-color:var(--nova-line)!important;
+  color:var(--nova-green)!important;
+}
+#adminPortal .admin-applicant-details,
+#adminPortal .admin-search,
+#adminPortal .admin-queue-summary,
+#adminPortal .admin-empty-state{
+  background:rgba(30,58,158,.28)!important;
+  border-color:var(--nova-line)!important;
+  color:var(--nova-green)!important;
+}
+#regularPortal .portal-header,#caretakerPortal .caretaker-topbar,
+#tenantPortal .tenant-topbar{
+  background:rgba(8,11,10,.90)!important;
+}
+#regularPortal .portal-nav,#regularPortal .portal-menu-toggle,
+#regularPortal .portal-signout{
+  background:rgba(30,58,158,.42)!important;
+  border-color:var(--nova-line)!important;
+  color:var(--nova-green)!important;
+}
+#regularPortal .vacancy-photo-wrap{
+  background:rgba(30,58,158,.38)!important;
+}
+#regularPortal .vacancy-card-body{
+  background:rgba(8,11,10,.90)!important;
+}
+@media(max-width:760px){
+  body{background-attachment:scroll!important}
+  .admin-topbar,.topbar,.portal-header,.caretaker-topbar,.tenant-topbar{
+    background:rgba(8,11,10,.96)!important;
+  }
+}
