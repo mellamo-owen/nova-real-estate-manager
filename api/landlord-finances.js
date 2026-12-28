@@ -55,14 +55,21 @@ export default async function handler(req,res) {
       const notes=String(body.notes||"").trim().slice(0,1000);
       if(!/^[0-9a-f-]{36}$/i.test(reportId)||status!=="confirmed") return res.status(400).json({error:"Choose a valid remittance confirmation."});
       const rows=await sql`
-        UPDATE remittance_reports rr
-        SET status=${status}::remittance_status,confirmed_by=${user.id},confirmed_at=now(),landlord_notes=${notes||null}
-        WHERE rr.id=${reportId}::uuid AND rr.status='submitted'
-          AND EXISTS(SELECT 1 FROM properties p WHERE p.id=rr.property_id AND p.landlord_id=${user.id})
-        RETURNING rr.id,rr.property_id,rr.status,rr.amount_reported
+        WITH reviewed AS (
+          UPDATE remittance_reports rr
+          SET status='confirmed'::remittance_status,confirmed_by=${user.id},confirmed_at=now(),landlord_notes=${notes||null}
+          WHERE rr.id=${reportId}::uuid AND rr.status='submitted'
+            AND EXISTS(SELECT 1 FROM properties p WHERE p.id=rr.property_id AND p.landlord_id=${user.id})
+          RETURNING rr.id,rr.property_id,rr.status,rr.amount_reported
+        ),
+        audit AS (
+          INSERT INTO audit_events(actor_id,entity_type,entity_id,action,details)
+          SELECT ${user.id},'remittance_report',reviewed.id,'remittance_confirmed',${JSON.stringify({notes})}::jsonb
+          FROM reviewed RETURNING id
+        )
+        SELECT reviewed.* FROM reviewed
       `;
       if(!rows.length) return res.status(404).json({error:"This report is no longer awaiting review or is outside your portfolio."});
-      await sql`INSERT INTO audit_events(actor_id,entity_type,entity_id,action,details) VALUES(${user.id},'remittance_report',${reportId}::uuid,${"remittance_"+status},${JSON.stringify({notes})}::jsonb)`;
       return res.status(200).json({remittance:rows[0]});
     }
 
