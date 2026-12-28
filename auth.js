@@ -84,6 +84,13 @@ async function loadCaretakerPortal(token, user) {
   }
   const tenantResponse = await fetch("/api/caretaker-tenants", { headers: { Authorization: "Bearer " + token } });
   const tenantData = await tenantResponse.json().catch(() => ({}));
+  const financeResponse = await fetch("/api/caretaker-finances", { headers: { Authorization: "Bearer " + token } });
+  const financeData = await financeResponse.json().catch(() => ({}));
+  if (!financeResponse.ok) {
+    clearStatus("Rent records unavailable", financeData.error || "Nova could not load rent and remittance records.");
+    addSignOut();
+    return;
+  }
   if (!tenantResponse.ok) {
     clearStatus("Tenant records unavailable", tenantData.error || "Nova could not load tenant records.");
     addSignOut();
@@ -216,6 +223,108 @@ async function loadCaretakerPortal(token, user) {
     if (!invitationList.children.length) { const empty=document.createElement("div");empty.className="caretaker-empty";empty.textContent="No pending tenant invitations.";invitationList.append(empty); }
   }
   renderCaretakerTenants(tenantData);
+  function renderCaretakerFinance(snapshot) {
+    const tenancySelect=document.getElementById("caretakerRentTenancy");
+    const propertySelect=document.getElementById("caretakerRemitProperty");
+    const pickHost=document.getElementById("caretakerRemitPayments");
+    const paymentHost=document.getElementById("caretakerRentPaymentRows");
+    const reportHost=document.getElementById("caretakerRemittanceRows");
+    const today=new Date().toISOString().slice(0,10);
+    const currentMonth=today.slice(0,7);
+    const monthStart=currentMonth+"-01";
+    const rentMonth=document.getElementById("caretakerRentMonth");
+    const rentDate=document.getElementById("caretakerRentDate");
+    const remitStart=document.getElementById("caretakerRemitStart");
+    const remitEnd=document.getElementById("caretakerRemitEnd");
+    if(!rentMonth.value) rentMonth.value=currentMonth;
+    if(!rentDate.value) rentDate.value=today;
+    if(!remitStart.value) remitStart.value=monthStart;
+    if(!remitEnd.value) remitEnd.value=today;
+    tenancySelect.replaceChildren();
+    (snapshot.tenancies||[]).forEach(tenancy=>{
+      const option=document.createElement("option");option.value=tenancy.tenancy_id;
+      option.textContent=tenancy.tenant_name+" · "+tenancy.property_name+" / "+tenancy.unit_number;
+      tenancySelect.append(option);
+    });
+    function syncRentAmount(){
+      const tenancy=(snapshot.tenancies||[]).find(item=>item.tenancy_id===tenancySelect.value);
+      document.getElementById("caretakerRentAmount").value=tenancy?String(Number(tenancy.monthly_rent)):"";
+    }
+    tenancySelect.onchange=syncRentAmount;syncRentAmount();
+    propertySelect.replaceChildren();
+    (tenantData.properties||[]).forEach(property=>{const option=document.createElement("option");option.value=property.id;option.textContent=property.name;propertySelect.append(option);});
+    function renderPaymentPicks(){
+      pickHost.replaceChildren();
+      const propertyId=propertySelect.value;
+      const start=remitStart.value;const end=remitEnd.value;
+      const available=(snapshot.payments||[]).filter(payment=>!payment.remittance_status&&payment.property_id===propertyId&&String(payment.received_on).slice(0,10)>=start&&String(payment.received_on).slice(0,10)<=end);
+      if(!available.length){const empty=document.createElement("p");empty.className="caretaker-remit-empty";empty.textContent="No unremitted payments for this property and date range.";pickHost.append(empty);return;}
+      const title=document.createElement("strong");title.textContent="Select payments to include";pickHost.append(title);
+      available.forEach(payment=>{
+        const label=document.createElement("label");label.className="caretaker-remit-pick";
+        const check=document.createElement("input");check.type="checkbox";check.name="remittancePayment";check.value=payment.id;
+        const copy=document.createElement("span");copy.textContent=payment.tenant_name+" · Unit "+payment.unit_number+" · KSh "+Number(payment.amount).toLocaleString("en-KE")+" · "+new Date(payment.received_on).toLocaleDateString("en-KE");
+        label.append(check,copy);pickHost.append(label);
+      });
+    }
+    propertySelect.onchange=renderPaymentPicks;remitStart.onchange=renderPaymentPicks;remitEnd.onchange=renderPaymentPicks;renderPaymentPicks();
+    document.getElementById("caretakerRentForm").onsubmit=async event=>{
+      event.preventDefault();const submit=event.currentTarget.querySelector('button[type="submit"]');submit.disabled=true;
+      try{
+        const response=await fetch("/api/caretaker-finances",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({
+          type:"payment",tenancyId:tenancySelect.value,periodMonth:rentMonth.value,
+          amount:Number(document.getElementById("caretakerRentAmount").value),
+          method:document.getElementById("caretakerRentMethod").value,
+          receivedOn:rentDate.value,reference:document.getElementById("caretakerRentReference").value.trim()
+        })});
+        const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Could not record payment.");
+        showMessage("Tenant payment recorded. It is not yet a landlord-confirmed remittance.",true);
+        document.getElementById("caretakerRentReference").value="";
+        await refreshCaretakerFinance();
+      }catch(error){showMessage(error.message);}finally{submit.disabled=false;}
+    };
+    document.getElementById("caretakerRemittanceForm").onsubmit=async event=>{
+      event.preventDefault();const submit=event.currentTarget.querySelector('button[type="submit"]');
+      const paymentIds=[...pickHost.querySelectorAll('input[name="remittancePayment"]:checked')].map(input=>input.value);
+      if(!paymentIds.length){showMessage("Select at least one unremitted payment.");return;}
+      submit.disabled=true;
+      try{
+        const response=await fetch("/api/caretaker-finances",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({
+          type:"remittance",propertyId:propertySelect.value,paymentIds,periodStart:remitStart.value,periodEnd:remitEnd.value,
+          notes:document.getElementById("caretakerRemitNotes").value.trim()
+        })});
+        const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Could not submit remittance.");
+        showMessage("Remittance report sent to the landlord for confirmation.",true);
+        document.getElementById("caretakerRemitNotes").value="";
+        await refreshCaretakerFinance();
+      }catch(error){showMessage(error.message);}finally{submit.disabled=false;}
+    };
+    paymentHost.replaceChildren();
+    (snapshot.payments||[]).forEach(payment=>{
+      const card=document.createElement("article");card.className="caretaker-tenant-card";
+      const heading=document.createElement("h3");heading.textContent=payment.tenant_name+" · KSh "+Number(payment.amount).toLocaleString("en-KE");
+      const detail=document.createElement("p");detail.textContent=[payment.property_name,"Unit "+payment.unit_number,payment.method,String(payment.payment_reference||"No reference")].join(" · ");
+      const status=document.createElement("small");status.textContent=(payment.remittance_status?"Remittance "+payment.remittance_status:"Not yet remitted")+" · "+new Date(payment.received_on).toLocaleString("en-KE");
+      card.append(heading,detail,status);paymentHost.append(card);
+    });
+    if(!paymentHost.children.length){const empty=document.createElement("div");empty.className="caretaker-empty";empty.textContent="No rent payments have been recorded yet.";paymentHost.append(empty);}
+    reportHost.replaceChildren();
+    (snapshot.remittances||[]).forEach(report=>{
+      const card=document.createElement("article");card.className="caretaker-tenant-card";
+      const heading=document.createElement("h3");heading.textContent=report.property_name+" · KSh "+Number(report.amount_reported).toLocaleString("en-KE");
+      const detail=document.createElement("p");detail.textContent="Period "+new Date(report.period_start+"T00:00:00").toLocaleDateString("en-KE")+" – "+new Date(report.period_end+"T00:00:00").toLocaleDateString("en-KE");
+      const status=document.createElement("small");status.textContent="Status: "+report.status+" · Submitted "+new Date(report.submitted_at).toLocaleString("en-KE");
+      card.append(heading,detail,status);reportHost.append(card);
+    });
+    if(!reportHost.children.length){const empty=document.createElement("div");empty.className="caretaker-empty";empty.textContent="No remittance reports have been submitted yet.";reportHost.append(empty);}
+  }
+  async function refreshCaretakerFinance(){
+    const response=await fetch("/api/caretaker-finances",{headers:{Authorization:"Bearer "+token}});
+    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not refresh rent records.");
+    renderCaretakerFinance(data);
+  }
+  renderCaretakerFinance(financeData);
+
   document.getElementById("caretakerAddTenant").onclick = () => {
     const wrap = document.getElementById("caretakerTenantFormWrap");
     wrap.hidden = !wrap.hidden;
