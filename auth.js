@@ -1162,21 +1162,8 @@ async function loadSuperAdminPortal(token, user) {
   const referralRefresh = document.getElementById("adminReferralRefresh");
   if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
 
-  const themeToggle = document.getElementById("adminThemeToggle");
-  const savedTheme = localStorage.getItem("nova-admin-theme") || "dark";
-  portal.dataset.theme = savedTheme;
-  function syncThemeButton() {
-    const dark = portal.dataset.theme === "dark";
-    themeToggle.querySelector(".admin-theme-icon").textContent = dark ? "☀" : "☾";
-    themeToggle.querySelector(".admin-theme-text").textContent = dark ? "Light mode" : "Dark mode";
-    themeToggle.setAttribute("aria-label",dark ? "Switch to light theme" : "Switch to dark theme");
-  }
-  syncThemeButton();
-  themeToggle.onclick = () => {
-    portal.dataset.theme = portal.dataset.theme === "dark" ? "light" : "dark";
-    localStorage.setItem("nova-admin-theme",portal.dataset.theme);
-    syncThemeButton();
-  };
+  // Nova dashboards use one fixed brand theme; no theme toggle or saved theme state.
+  portal.removeAttribute("data-theme");
   const originalShowPage = showPage;
   const showAdminPage = page => {
     originalShowPage(page);
