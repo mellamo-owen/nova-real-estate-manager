@@ -1780,7 +1780,29 @@ if (googleSignInButton) {
 }
 
 document.body.classList.add("auth-locked");
-gate.hidden = false;
+const welcomeScreen = document.getElementById("welcomeScreen");
+const welcomeLoginButton = document.getElementById("welcomeLoginButton");
+const welcomeSignupButton = document.getElementById("welcomeSignupButton");
+const hasPendingAuthFlow = Boolean(sessionStorage.getItem("novaPendingEmail") || sessionStorage.getItem("novaGoogleSignInPending") === "true" || caretakerInviteToken || tenantInviteToken);
+gate.hidden = !hasPendingAuthFlow;
+if (welcomeScreen) welcomeScreen.hidden = hasPendingAuthFlow;
+function openNovaAuth(mode) {
+  if (welcomeScreen) welcomeScreen.hidden = true;
+  gate.hidden = false;
+  signInForm.hidden = mode !== "login";
+  registerForm.hidden = mode !== "signup";
+  verifyForm.hidden = true;
+  resetPasswordForm.hidden = true;
+  accountStatus.hidden = true;
+  if (googleSignInGroup) googleSignInGroup.hidden = mode === "signup" ? false : Boolean(caretakerInviteToken || tenantInviteToken);
+  document.querySelector(".auth-switch").hidden = mode === "signup";
+  showMessage("");
+  if (mode === "signup") syncGoogleRegistrationOption();
+  const focusTarget = mode === "signup" ? document.getElementById("registerName") : document.getElementById("authEmail");
+  window.setTimeout(() => focusTarget?.focus(), 80);
+}
+welcomeLoginButton?.addEventListener("click", () => openNovaAuth("login"));
+welcomeSignupButton?.addEventListener("click", () => openNovaAuth("signup"));
 if (sessionStorage.getItem("novaPendingEmail")) {
   signInForm.hidden = true;
   registerForm.hidden = true;
