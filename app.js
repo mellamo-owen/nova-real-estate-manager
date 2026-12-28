@@ -181,6 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pendingReports = state.remittances.filter(item=>item.status==="Pending");
     if ($("overviewPendingRemittance")) $("overviewPendingRemittance").textContent = money(pendingReports.reduce((sum,item)=>sum+item.amount,0));
     if ($("overviewRemittanceNote")) $("overviewRemittanceNote").textContent = pendingReports.length+" report(s) awaiting receipt confirmation";
+    if ($("overviewRemittanceStatus")) { $("overviewRemittanceStatus").textContent = pendingReports.length ? "Pending review" : "Up to date"; $("overviewRemittanceStatus").className = pendingReports.length ? "pill pending" : "pill"; }
     if ($("overviewRemittanceRows")) $("overviewRemittanceRows").innerHTML = state.remittances.slice(0,2).map(item=>'<div class="person-row"><div class="avatar">↗</div><div><b>'+safe(item.caretaker)+'</b><small>'+safe(item.building)+' · '+safe(item.date)+'</small></div><strong>'+money(item.amount)+'</strong></div>').join("") || '<p class="muted">No remittance reports have been submitted.</p>';
 
     if ($("caretakerRows")) {
