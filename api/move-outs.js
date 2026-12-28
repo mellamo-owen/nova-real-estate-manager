@@ -90,11 +90,18 @@ export default async function handler(req,res) {
       `;
       if(pending.length) return res.status(409).json({error:"A move-out request is already awaiting review."});
       const rows=await sql`
-        INSERT INTO move_out_requests(tenancy_id,requested_by,requested_move_out_date,reason,status)
-        VALUES(${tenancy[0].id},${user.id},${requestedDate}::date,${reason||null},'requested'::move_out_status)
-        RETURNING id,requested_move_out_date,status,created_at
+        WITH created AS (
+          INSERT INTO move_out_requests(tenancy_id,requested_by,requested_move_out_date,reason,status)
+          VALUES(${tenancy[0].id},${user.id},${requestedDate}::date,${reason||null},'requested'::move_out_status)
+          RETURNING id,requested_move_out_date,status,created_at
+        ),
+        audit AS (
+          INSERT INTO audit_events(actor_id,entity_type,entity_id,action,details)
+          SELECT ${user.id},'move_out_request',created.id,'move_out_requested',${JSON.stringify({requestedDate,reason})}::jsonb
+          FROM created RETURNING id
+        )
+        SELECT created.* FROM created
       `;
-      await sql`INSERT INTO audit_events(actor_id,entity_type,entity_id,action,details) VALUES(${user.id},'move_out_request',${rows[0].id},'move_out_requested',${JSON.stringify({requestedDate,reason})}::jsonb)`;
       return res.status(201).json({request:rows[0]});
     }
 
@@ -203,6 +210,7 @@ export default async function handler(req,res) {
     return res.status(405).json({error:"Method not allowed"});
   } catch(error) {
     if(sendAuthError(res,error)) return;
+    if(error.code==="23505") return res.status(409).json({error:"A move-out request is already open for this tenancy."});
     console.error("Move-out request failed:",error.message);
     return res.status(500).json({error:"Could not process the move-out request."});
   }
