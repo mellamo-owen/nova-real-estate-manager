@@ -41,6 +41,16 @@
         <option value="landlord">Landlord — manage rental properties</option>
         <option value="caretaker" hidden>Caretaker — invited property team member</option>
       </select>
+      <div id="profilePhotoField" class="profile-photo-field" hidden>
+        <label for="registerProfilePhoto">Profile photo</label>
+        <div class="profile-photo-picker">
+          <div class="profile-photo-preview" id="profilePhotoPreview"><span>+</span></div>
+          <div class="profile-photo-picker-copy">
+            <input id="registerProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+            <small>Upload a clear JPG, PNG or WebP photo (maximum 5 MB). This stays private to your account.</small>
+          </div>
+        </div>
+      </div>
       <div id="landlordFields" hidden>
         <label for="registerPhone">Phone number for application review</label>
         <input id="registerPhone" type="tel" autocomplete="tel" placeholder="+254 7XX XXX XXX">
