@@ -16,6 +16,8 @@ export default async function handler(req, res) {
       FROM vacancy_listings vl
       JOIN properties p ON p.id = vl.property_id
       JOIN units u ON u.id = vl.unit_id
+      JOIN landlord_subscriptions ls ON ls.landlord_id = vl.landlord_id
+        AND (ls.trial_ends_at > now() OR ls.paid_through > now())
       WHERE vl.published = true
         AND lower(u.status::text) = 'vacant'
         AND NOT EXISTS (
