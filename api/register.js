@@ -42,7 +42,7 @@ export default async function handler(req, res) {
           RETURNING id,unit_id
         ),
         updated_unit AS (
-          UPDATE units SET status='occupied'::unit_status,updated_at=now()
+          UPDATE units SET status='occupied'::unit_status,monthly_rent=(SELECT monthly_rent FROM valid_invite),updated_at=now()
           WHERE id=(SELECT unit_id FROM created_tenancy)
           RETURNING id
         ),
