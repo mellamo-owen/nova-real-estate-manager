@@ -2642,3 +2642,5 @@ body.portal-active #regularPortal{
 .moveout-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 
 .status.reserved{background:#fff5df;color:#9a6815;border-color:#f1dfb9}
+
+.empty-state{grid-column:1/-1;padding:26px 18px;border:1px dashed var(--line,#dce5df);border-radius:12px;color:var(--muted,#78877f);font-size:12px;text-align:center;background:var(--panel,#fff)}
