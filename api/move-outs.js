@@ -76,7 +76,7 @@ export default async function handler(req,res) {
       const body=req.body||{};
       const requestedDate=String(body.requestedMoveOutDate||"");
       const reason=String(body.reason||"").trim().slice(0,1200);
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)||requestedDate<new Date().toISOString().slice(0,10)) {
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)||Number.isNaN(new Date(requestedDate+"T00:00:00Z").getTime())||new Date(requestedDate+"T00:00:00Z").toISOString().slice(0,10)!==requestedDate||requestedDate<new Date().toISOString().slice(0,10)) {
         return res.status(400).json({error:"Choose today or a future move-out date."});
       }
       const tenancy=await sql`
@@ -149,7 +149,7 @@ export default async function handler(req,res) {
       const notes=String(body.notes||"").trim().slice(0,1200);
       const finalBalance=body.finalBalance===null||body.finalBalance===undefined||body.finalBalance===""?null:Number(body.finalBalance);
       if(!uuidPattern.test(requestId)||!["clear","reject"].includes(decision)||notes.length<3) return res.status(400).json({error:"Choose a decision and provide a clearance note."});
-      if(decision==="clear"&&(!Number.isFinite(finalBalance)||finalBalance<0)) return res.status(400).json({error:"Enter a valid final balance."});
+      if(decision==="clear"&&(!Number.isFinite(finalBalance)||finalBalance<0||finalBalance>1000000000)) return res.status(400).json({error:"Enter a valid final balance."});
 
       if(decision==="reject") {
         const rejected=await sql`
