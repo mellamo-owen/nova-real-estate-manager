@@ -168,13 +168,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const currentMonth = now.toISOString().slice(0,7);
     const monthCharges = state.rentCharges.filter(item => String(item.period_start).slice(0,7) === currentMonth);
     const occupied = state.units.filter(unit => unit.status === "Occupied");
-    const expected = occupied.reduce((sum,unit) => sum + unit.rent,0);
+    const expected = monthCharges.reduce((sum,item) => sum + Number(item.amount_due || 0),0);
     const collected = monthCharges.reduce((sum,item) => sum + Number(item.amount_paid || 0),0);
     const outstanding = Math.max(0,expected-collected);
     const rate = expected ? Math.min(100,Math.round(collected/expected*100)) : 0;
     const paidFull = occupied.filter(unit => { const charge=monthCharges.find(item=>item.unit_id===unit.recordId); return charge && Number(charge.amount_paid)>=Number(charge.amount_due); }).length;
     const paidPartial = occupied.filter(unit => { const charge=monthCharges.find(item=>item.unit_id===unit.recordId); return charge && Number(charge.amount_paid)>0 && Number(charge.amount_paid)<Number(charge.amount_due); }).length;
-    const paidUnpaid = Math.max(0,occupied.length-paidFull-paidPartial);
+    const billableUnits = occupied.filter(unit => monthCharges.some(item => item.unit_id === unit.recordId));
+    const paidUnpaid = Math.max(0,billableUnits.length-paidFull-paidPartial);
     if ($("overviewDate")) $("overviewDate").textContent = now.toLocaleDateString("en-KE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase();
     if ($("occupiedUnits")) $("occupiedUnits").textContent = occupied.length;
     if ($("totalUnits")) $("totalUnits").textContent = state.units.length;
