@@ -10,13 +10,14 @@ export default async function handler(req, res) {
     if (req.method === "POST") {
       const { payload } = await requireIdentity(req);
       const body = req.body || {};
+      const purpose = body.purpose === "property" ? "property" : "profile";
       const contentType = String(body.contentType || "").toLowerCase();
       const size = Number(body.size);
       const extension = contentType === "image/jpeg" ? "jpg" : contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "";
       if (!allowedTypes.has(contentType) || !extension || !Number.isInteger(size) || size < 1 || size > maxBytes) {
         return res.status(400).json({ error: "Choose a JPG, PNG or WebP image under 5 MB." });
       }
-      const key = payload.sub + "/" + randomUUID() + "." + extension;
+      const key = purpose === "property" ? payload.sub + "/properties/" + randomUUID() + "." + extension : payload.sub + "/" + randomUUID() + "." + extension;
       const uploadUrl = await createProfilePhotoUpload(key, contentType);
       return res.status(200).json({ uploadUrl, key, contentType, expiresIn: 300 });
     }
