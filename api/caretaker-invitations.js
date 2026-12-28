@@ -93,7 +93,7 @@ export default async function handler(req, res) {
       return res.status(201).json({
         invitation: invitation[0],
         propertyName: property[0].name,
-        invitePath: "/?caretakerInvite=" + encodeURIComponent(rawToken)
+        invitePath: "/?caretakerInvite=" + encodeURIComponent(rawToken) + "&caretakerEmail=" + encodeURIComponent(email)
       });
     }
 
