@@ -636,12 +636,13 @@ async function loadVacancies(token, user) {
     const query = search.value.trim();
     const typeFilter = document.getElementById("listingTypeFilter")?.value || "all";
     const areaFilter = document.getElementById("listingAreaFilter")?.value || "";
+    const sortFilter = document.getElementById("listingSortFilter")?.value || "newest";
     results.replaceChildren();
     skeletons.hidden = false;
     skeletons.innerHTML = '<article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article>';
     summary.textContent = query ? "Searching properties in " + query + "…" : "Loading property directory…";
     try {
-      const params = new URLSearchParams({ q: query, filter: typeFilter, area: areaFilter });
+      const params = new URLSearchParams({ q: query, filter: typeFilter, area: areaFilter, sort: sortFilter });
       const response = await fetch("/api/vacancies?" + params.toString());
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not load property listings.");
@@ -972,6 +973,7 @@ async function loadVacancies(token, user) {
   searchButton.onclick = renderVacancies;
   document.getElementById("listingTypeFilter")?.addEventListener("change", renderVacancies);
   document.getElementById("listingAreaFilter")?.addEventListener("change", renderVacancies);
+  document.getElementById("listingSortFilter")?.addEventListener("change", renderVacancies);
   document.querySelectorAll("[data-location]").forEach(button => {
     button.onclick = () => { search.value = button.dataset.location; renderVacancies(); };
   });
