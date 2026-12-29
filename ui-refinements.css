@@ -131,7 +131,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nova-gre
   .tenant-topbar{padding:0 14px}
   .tenant-account{gap:8px}
   .tenant-account button{padding:8px 10px}
-  .tenant-main{width:min(100% - 24px,1080px);padding-top:20px}
+  .tenant-main{width:min(1080px,calc(100% - 24px));padding-top:20px}
   .caretaker-main{width:100%;padding:20px 12px 30px}
   .property-detail-overlay{padding:0}
 }
