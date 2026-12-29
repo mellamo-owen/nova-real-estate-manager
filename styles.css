@@ -4382,3 +4382,72 @@ body:not(.auth-locked) #welcomeScreen,
 body:has(#authGate:not([hidden])) #welcomeScreen {
   display: none !important;
 }
+
+/* Mobile readability and button alignment pass — presentation only. */
+@media (max-width: 760px) {
+  .layout button,
+  #regularPortal button,
+  #caretakerPortal button,
+  #tenantPortal button,
+  #adminPortal button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 44px !important;
+    padding: 10px 16px !important;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    font-weight: 750 !important;
+    text-align: center !important;
+    white-space: normal !important;
+  }
+
+  .layout .heading .primary {
+    min-height: 46px !important;
+    padding: 11px 16px !important;
+    font-size: 14px !important;
+  }
+
+  #regularPortal .vacancy-enquire,
+  #regularPortal .portal-search-row button {
+    min-height: 46px !important;
+    padding: 11px 16px !important;
+    font-size: 14px !important;
+  }
+
+  #adminPortal .admin-signout {
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+  }
+
+  .layout .heading p,
+  .layout .panel-head p,
+  #regularPortal .portal-hero-copy p,
+  #regularPortal .vacancy-description,
+  #regularPortal .vacancy-location,
+  #caretakerPortal .caretaker-property-card p,
+  #tenantPortal .tenant-note {
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+  }
+
+  .layout input,
+  .layout select,
+  .layout textarea,
+  #regularPortal input,
+  #regularPortal select,
+  #regularPortal textarea,
+  #caretakerPortal input,
+  #caretakerPortal select,
+  #caretakerPortal textarea,
+  #tenantPortal input,
+  #tenantPortal select,
+  #tenantPortal textarea,
+  #adminPortal input,
+  #adminPortal select,
+  #adminPortal textarea {
+    font-size: 14px !important;
+  }
+}
