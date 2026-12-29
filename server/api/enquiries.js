@@ -29,6 +29,7 @@ export default async function handler(req, res) {
         SELECT p.id,p.landlord_id,${user.id},${fullName},${phone},${message}
         FROM properties p
         JOIN landlord_applications la ON la.user_id=p.landlord_id AND la.status='approved'
+        JOIN landlord_subscriptions ls ON ls.landlord_id=p.landlord_id AND (ls.trial_ends_at>now() OR ls.paid_through>now())
         WHERE p.id=${propertyId}::uuid AND p.sale_enabled=true AND p.status='active'
         RETURNING id,created_at
       `;
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
     if (!/^[0-9a-f-]{36}$/i.test(listingId)) {
       return res.status(400).json({ error: "Choose a valid vacancy listing." });
     }
-    if (preferredViewing && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(preferredViewing) ||
+    if (preferredViewing && (!/^\d{4}-\d{2}-\d{2}$/.test(preferredViewing) ||
       Number.isNaN(new Date(preferredViewing + "T00:00:00Z").getTime()) ||
       new Date(preferredViewing + "T00:00:00Z").toISOString().slice(0, 10) !== preferredViewing)) {
       return res.status(400).json({ error: "Choose a valid preferred viewing date." });
