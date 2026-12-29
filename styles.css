@@ -5233,3 +5233,119 @@ body:has(#welcomeScreen:not([hidden])){
 @media(max-width:760px){
   #caretakerPortal::before{position:absolute;background-attachment:scroll}
 }
+
+
+/* Regular-user discovery: architectural photo backdrop and layered hero. */
+#regularPortal{
+  position:relative!important;
+  isolation:isolate!important;
+  min-height:100vh!important;
+  color:#f2fff7!important;
+  background:#080B0A!important;
+}
+#regularPortal::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(5,12,10,.80),rgba(5,12,10,.91) 48%,rgba(5,12,10,.97)),
+    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=90") center/cover no-repeat;
+}
+#regularPortal .portal-header{
+  position:sticky!important;top:0!important;z-index:150!important;
+  background:rgba(5,12,10,.94)!important;
+  border-bottom:1px solid rgba(16,185,129,.18)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+}
+#regularPortal .portal-hero{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  min-height:560px!important;
+  display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr)!important;
+  align-items:center!important;gap:clamp(24px,5vw,72px)!important;
+  padding:clamp(36px,7vw,92px) clamp(20px,7vw,100px)!important;
+  background:
+    linear-gradient(100deg,rgba(4,12,9,.82),rgba(4,12,9,.56) 55%,rgba(5,13,11,.78)),
+    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=90") center/cover no-repeat!important;
+  border-bottom:1px solid rgba(16,185,129,.16)!important;
+}
+#regularPortal .portal-hero-copy h1{
+  color:#f4fff8!important;font:800 clamp(38px,5.6vw,70px)/1.03 Manrope,sans-serif!important;
+  letter-spacing:-2.8px!important;text-shadow:0 8px 30px rgba(0,0,0,.3)!important;
+}
+#regularPortal .portal-hero-copy h1 em{color:#10B981!important}
+#regularPortal .portal-hero-copy p{
+  max-width:560px!important;color:#d0ddd5!important;font-size:clamp(14px,1.3vw,17px)!important;line-height:1.8!important;
+}
+#regularPortal .portal-search-panel{
+  padding:clamp(18px,2.5vw,28px)!important;border:1px solid rgba(140,200,168,.27)!important;
+  border-radius:22px!important;background:rgba(7,19,14,.88)!important;
+  box-shadow:0 28px 70px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.06)!important;
+  backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+}
+#regularPortal .portal-search-panel>label{color:#eafff2!important;font-weight:750!important}
+#regularPortal .portal-search-row input,
+#regularPortal .portal-listing-filters select{
+  min-height:46px!important;border:1px solid rgba(133,177,151,.3)!important;
+  border-radius:11px!important;background:#0c1b14!important;color:#f4fff8!important;
+}
+#regularPortal .portal-search-row button{
+  min-height:46px!important;border-radius:11px!important;
+  background:linear-gradient(135deg,#10B981,#087b5b)!important;color:#03130d!important;font-weight:850!important;
+  box-shadow:0 9px 24px rgba(16,185,129,.18)!important;
+}
+#regularPortal .portal-quick-locations button{
+  border:1px solid rgba(16,185,129,.25)!important;border-radius:999px!important;
+  background:rgba(16,185,129,.09)!important;color:#b8f3d6!important;
+}
+#regularPortal .portal-trust-strip,
+#regularPortal .portal-philosophy,
+#regularPortal .portal-listing-section,
+#regularPortal .portal-how{
+  background:rgba(6,16,12,.82)!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+#regularPortal .portal-listing-section{border-top:1px solid rgba(16,185,129,.12)!important}
+#regularPortal .portal-listing-section h2,
+#regularPortal .portal-how h2,
+#regularPortal .portal-philosophy h2{color:#f1fff7!important}
+#regularPortal .portal-live-label{color:#a9f0cf!important}
+#regularPortal .vacancy-card,
+#regularPortal .vacancy-property-card{
+  overflow:hidden!important;border:1px solid rgba(117,177,151,.22)!important;
+  border-radius:18px!important;background:linear-gradient(145deg,#14251d,#0a1711)!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.22)!important;
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease!important;
+}
+#regularPortal .vacancy-card:hover,
+#regularPortal .vacancy-property-card:hover{
+  transform:translateY(-5px)!important;border-color:rgba(16,185,129,.48)!important;
+  box-shadow:0 22px 48px rgba(0,0,0,.3),0 0 22px rgba(16,185,129,.07)!important;
+}
+#regularPortal .portal-how-steps article{
+  border:1px solid rgba(117,177,151,.2)!important;border-radius:17px!important;
+  background:rgba(15,34,25,.9)!important;
+}
+#regularPortal .portal-footer{
+  background:#050c09!important;color:#9fb4a8!important;border-top:1px solid rgba(16,185,129,.16)!important;
+}
+@media(max-width:760px){
+  #regularPortal .portal-hero{
+    min-height:0!important;grid-template-columns:minmax(0,1fr)!important;
+    gap:26px!important;padding:54px 18px 34px!important;
+    background-position:58% center!important;
+  }
+  #regularPortal .portal-hero-copy h1{font-size:clamp(38px,11vw,52px)!important;letter-spacing:-1.8px!important}
+  #regularPortal .portal-search-panel{padding:18px!important;border-radius:18px!important}
+  #regularPortal .portal-search-row{display:grid!important;grid-template-columns:1fr!important}
+  #regularPortal .portal-search-row button{width:100%!important}
+}
+@media(prefers-reduced-motion:no-preference){
+  #regularPortal .portal-hero-copy,#regularPortal .portal-search-panel{
+    animation:regularDiscoveryRise .7s cubic-bezier(.2,.75,.25,1) both;
+  }
+  #regularPortal .portal-search-panel{animation-delay:.1s}
+  @keyframes regularDiscoveryRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+}
