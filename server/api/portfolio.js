@@ -57,6 +57,15 @@ export default async function handler(req, res) {
         WHERE p.landlord_id=${user.id}
         ORDER BY p.created_at DESC
       `;
+      const saleEnquiries = await sql`
+        SELECT e.id, e.full_name, e.phone, e.message, e.status, e.created_at,
+          p.id AS property_id, p.name AS property_name, p.address, p.county
+        FROM property_sale_enquiries e
+        JOIN properties p ON p.id=e.property_id
+        WHERE e.landlord_id=${user.id}
+        ORDER BY e.created_at DESC
+        LIMIT 100
+      `;
       const units = await sql`
         SELECT u.id, u.unit_number, u.monthly_rent, u.bedrooms, u.floor_label,
           CASE WHEN EXISTS (SELECT 1 FROM tenant_invitations ti WHERE ti.unit_id=u.id AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()) THEN 'reserved' ELSE u.status::text END AS status,
@@ -81,7 +90,7 @@ export default async function handler(req, res) {
         try { return { ...property, image_url: await createProfilePhotoDownload(property.property_photo_key, 3600) }; }
         catch (error) { return { ...property, image_url: "" }; }
       }));
-      return res.status(200).json({ properties: propertiesWithPhotos, units });
+      return res.status(200).json({ properties: propertiesWithPhotos, units, saleEnquiries });
     }
 
     const body = req.body || {};
@@ -91,21 +100,43 @@ export default async function handler(req, res) {
       const address = String(body.location || "").trim().slice(0,240);
       const unitCount = Number(body.unitCount);
       const monthlyRent = Number(body.monthlyRent);
-      const propertyPhotoKey = String(body.propertyPhotoKey || "").trim();
-      const propertyPhotoType = String(body.propertyPhotoType || "").trim().toLowerCase();
+      const legacyPhotoKey = String(body.propertyPhotoKey || "").trim();
+      const legacyPhotoType = String(body.propertyPhotoType || "").trim().toLowerCase();
+      const propertyPhotoKeys = Array.isArray(body.propertyPhotoKeys)
+        ? body.propertyPhotoKeys.slice(0, 10).map(value => String(value || "").trim()).filter(Boolean)
+        : (legacyPhotoKey ? [legacyPhotoKey] : []);
+      const propertyPhotoTypes = Array.isArray(body.propertyPhotoTypes)
+        ? body.propertyPhotoTypes.slice(0, 10).map(value => String(value || "").trim().toLowerCase())
+        : (legacyPhotoKey ? [legacyPhotoType] : []);
+      const propertyPhotoKey = propertyPhotoKeys[0] || null;
+      const saleEnabled = body.saleEnabled === true;
+      const askingPrice = body.askingPrice === "" || body.askingPrice == null ? null : Number(body.askingPrice);
+      const saleDescription = String(body.saleDescription || "").trim().slice(0, 1200);
       if (name.length < 2 || address.length < 2) return res.status(400).json({ error: "Enter a property name and location." });
       if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) return res.status(400).json({ error: "Enter a valid unit count between 1 and 500." });
       if (!Number.isFinite(monthlyRent) || monthlyRent <= 0) return res.status(400).json({ error: "Enter a valid monthly rent for each unit." });
       const { payload } = await requireIdentity(req);
-      if (propertyPhotoKey) {
-        if (!propertyPhotoKey.startsWith(payload.sub + "/properties/") || propertyPhotoKey.includes("..")) return res.status(400).json({ error: "Upload a valid apartment photo before saving this property." });
-        await verifyProfilePhoto(propertyPhotoKey, propertyPhotoType);
+      if (propertyPhotoKeys.length > 10) return res.status(400).json({ error: "You can add up to 10 property photos." });
+      if (saleEnabled && (!Number.isFinite(askingPrice) || askingPrice <= 0)) return res.status(400).json({ error: "Enter a valid asking price for the property sale listing." });
+      if (!saleEnabled && askingPrice !== null && (!Number.isFinite(askingPrice) || askingPrice < 0)) return res.status(400).json({ error: "Enter a valid asking price." });
+      for (let index = 0; index < propertyPhotoKeys.length; index += 1) {
+        const key = propertyPhotoKeys[index];
+        const contentType = propertyPhotoTypes[index] || "";
+        if (!key.startsWith(payload.sub + "/properties/") || key.includes("..")) return res.status(400).json({ error: "Upload a valid apartment photo before saving this property." });
+        await verifyProfilePhoto(key, contentType);
       }
       const rows = await sql`
         WITH created_property AS (
-          INSERT INTO properties(landlord_id,name,address,status,property_photo_key)
-          VALUES(${user.id},${name},${address},'active',${propertyPhotoKey || null})
-          RETURNING id,name,address,county,status,created_at,property_photo_key
+          INSERT INTO properties(landlord_id,name,address,status,property_photo_key,sale_enabled,asking_price,sale_description)
+          VALUES(${user.id},${name},${address},'active',${propertyPhotoKey},${saleEnabled},${saleEnabled ? askingPrice : null},${saleEnabled ? saleDescription : null})
+          RETURNING id,name,address,county,status,created_at,property_photo_key,sale_enabled,asking_price,sale_description
+        ),
+        created_photos AS (
+          INSERT INTO property_photos(property_id,landlord_id,photo_key,sort_order)
+          SELECT cp.id,${user.id},uploaded.photo_key,uploaded.photo_order::int - 1
+          FROM created_property cp
+          CROSS JOIN unnest(${propertyPhotoKeys}::text[]) WITH ORDINALITY AS uploaded(photo_key,photo_order)
+          RETURNING id
         ),
         created_units AS (
           INSERT INTO units(property_id,unit_number,monthly_rent,status)
