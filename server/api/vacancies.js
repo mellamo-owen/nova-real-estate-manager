@@ -12,6 +12,7 @@ export default async function handler(req, res) {
     const q = String(req.query?.q || "").trim().slice(0, 120);
     const area = String(req.query?.area || "").trim().slice(0, 120);
     const filter = ["all", "vacant", "sale"].includes(String(req.query?.filter || "")) ? String(req.query.filter) : "all";
+    const sort = ["newest", "area_asc", "area_desc"].includes(String(req.query?.sort || "")) ? String(req.query.sort) : "newest";
     const properties = await sql`
       SELECT p.id, p.name, p.address, p.county, p.property_photo_key,
         p.sale_enabled, p.asking_price, p.sale_description,
@@ -46,7 +47,10 @@ export default async function handler(req, res) {
         AND (${area}='' OR COALESCE(p.county,p.address,'') = ${area})
         AND (${filter} <> 'vacant' OR COALESCE(unit_summary.available_units,0)>0)
         AND (${filter} <> 'sale' OR p.sale_enabled=true)
-      ORDER BY p.created_at DESC
+      ORDER BY
+        CASE WHEN ${sort}='area_asc' THEN COALESCE(p.county,p.address,'') END ASC NULLS LAST,
+        CASE WHEN ${sort}='area_desc' THEN COALESCE(p.county,p.address,'') END DESC NULLS LAST,
+        p.created_at DESC
       LIMIT 200
     `;
     const propertyIds = properties.map(property => property.id);
