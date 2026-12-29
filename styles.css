@@ -4495,3 +4495,37 @@ body {
     z-index: 180 !important;
   }
 }
+
+ 
+/* Property photo picker: clear, tap-friendly optional upload. */
+.property-photo-picker{
+  display:flex;align-items:center;gap:14px;min-height:104px;padding:13px;
+  border:1px dashed rgba(16,185,129,.58);border-radius:15px;
+  background:linear-gradient(120deg,rgba(16,185,129,.10),rgba(30,58,158,.12));
+  color:#e8f5ef;cursor:pointer;transition:border-color .18s ease,background .18s ease;
+}
+.property-photo-picker:hover{border-color:#10B981;background:rgba(16,185,129,.16)}
+.property-photo-picker-preview{
+  width:88px;height:76px;flex:0 0 88px;display:grid;place-items:center;overflow:hidden;
+  border:1px solid rgba(16,185,129,.38);border-radius:11px;
+  background:rgba(8,11,10,.55);color:#10B981;font-size:30px;
+}
+.property-photo-picker-preview img{width:100%;height:100%;object-fit:cover}
+.property-photo-picker-copy{display:grid;gap:6px;min-width:0}
+.property-photo-picker-copy b{font-size:13px;color:#f3faf6}
+.property-photo-picker-copy small{font-size:11px;line-height:1.5;color:#a9c4b8;overflow-wrap:anywhere}
+.property-photo-picker:focus-within{outline:2px solid #10B981;outline-offset:3px}
+.portal-back-workspace,.caretaker-browse-homes{
+  min-height:40px;padding:0 14px;border:1px solid rgba(16,185,129,.38);
+  border-radius:10px;background:rgba(30,58,158,.35);color:#d9f8e9;
+  font:700 12px "DM Sans",sans-serif;white-space:nowrap;cursor:pointer;
+}
+.portal-back-workspace:hover,.caretaker-browse-homes:hover{background:#1E3A9E;border-color:#10B981}
+.portal-header-actions{display:flex;align-items:center;gap:10px}
+.caretaker-browse-homes{margin-left:auto}
+#regularPortal .portal-header-actions{flex-wrap:wrap}
+@media(max-width:600px){
+  .caretaker-topbar{flex-wrap:wrap}
+  .caretaker-browse-homes{margin-left:auto;min-height:38px;padding:0 10px;font-size:11px}
+  .portal-back-workspace{min-height:36px;padding:0 9px;font-size:10px}
+}
