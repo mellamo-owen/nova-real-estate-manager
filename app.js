@@ -238,14 +238,41 @@ document.addEventListener("DOMContentLoaded", () => {
     $("modalTitle").textContent = title;
     body.innerHTML = '<form class="form-grid" id="recordForm" novalidate>' + fields.map((field) => {
       const required = field.required === false ? "" : "required";
-      const control = field.options
-        ? '<select id="' + safe(field.name) + '" name="' + safe(field.name) + '" ' + required + '>' + field.options.map((option) => '<option value="' + safe(option) + '">' + safe(option) + '</option>').join("") + '</select>'
-        : field.type === "textarea"
-          ? '<textarea id="' + safe(field.name) + '" name="' + safe(field.name) + '" rows="' + safe(field.rows || 4) + '" maxlength="' + safe(field.maxlength || 1200) + '" placeholder="' + safe(field.placeholder || "") + '" ' + required + '>' + safe(field.value || "") + '</textarea>'
-          : '<input id="' + safe(field.name) + '" name="' + safe(field.name) + '" type="' + safe(field.type || "text") + '" value="' + (field.type === "file" ? "" : safe(field.value || "")) + '" placeholder="' + safe(field.placeholder || "") + '" ' + (field.type === "file" ? 'accept="' + safe(field.accept || "") + '"' : (field.min ? 'min="' + field.min + '"' : "")) + ' ' + required + '>' + (field.type === "file" ? '<small class="field-hint">' + safe(field.hint || "Optional. You can add this later.") + '</small>' : '');
+      const control = field.name === "propertyPhoto"
+        ? '<label class="property-photo-picker" for="propertyPhoto"><span class="property-photo-picker-preview" id="propertyPhotoPreview"><span>＋</span></span><span class="property-photo-picker-copy"><b id="propertyPhotoTitle">Tap to add apartment photo</b><small id="propertyPhotoHint">Optional · JPG, PNG or WebP · Up to 5 MB</small></span><input id="propertyPhoto" name="propertyPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>'
+        : field.options
+          ? '<select id="' + safe(field.name) + '" name="' + safe(field.name) + '" ' + required + '>' + field.options.map((option) => '<option value="' + safe(option) + '">' + safe(option) + '</option>').join("") + '</select>'
+          : field.type === "textarea"
+            ? '<textarea id="' + safe(field.name) + '" name="' + safe(field.name) + '" rows="' + safe(field.rows || 4) + '" maxlength="' + safe(field.maxlength || 1200) + '" placeholder="' + safe(field.placeholder || "") + '" ' + required + '>' + safe(field.value || "") + '</textarea>'
+            : '<input id="' + safe(field.name) + '" name="' + safe(field.name) + '" type="' + safe(field.type || "text") + '" value="' + (field.type === "file" ? "" : safe(field.value || "")) + '" placeholder="' + safe(field.placeholder || "") + '" ' + (field.type === "file" ? 'accept="' + safe(field.accept || "") + '"' : (field.min ? 'min="' + field.min + '"' : "")) + ' ' + required + '>' + (field.type === "file" ? '<small class="field-hint">' + safe(field.hint || "Optional. You can add this later.") + '</small>' : '');
       return '<div class="form-field"><label for="' + safe(field.name) + '">' + safe(field.label) + '</label>' + control + '</div>';
     }).join("") + '<div class="form-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Save record</button></div></form>';
     modal.classList.add("open");
+    const propertyPhotoInput = $("propertyPhoto");
+    if (propertyPhotoInput) {
+      propertyPhotoInput.addEventListener("change", () => {
+        const file = propertyPhotoInput.files?.[0];
+        const title = $("propertyPhotoTitle");
+        const hint = $("propertyPhotoHint");
+        const preview = $("propertyPhotoPreview");
+        if (!file) return;
+        if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+          propertyPhotoInput.value = "";
+          toast("Choose a JPG, PNG or WebP photo under 5 MB.");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const image = document.createElement("img");
+          image.src = String(reader.result);
+          image.alt = "Selected apartment preview";
+          preview.replaceChildren(image);
+          title.textContent = "Apartment photo selected";
+          hint.textContent = file.name;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
     $("cancelModal").addEventListener("click", closeModal);
     $("recordForm").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -291,7 +318,7 @@ document.addEventListener("DOMContentLoaded", () => {
       {name:"location",label:"Location",placeholder:"Town, estate or road"},
       {name:"unitCount",label:"Number of units in this apartment",type:"number",min:1,placeholder:"e.g. 24"},
       {name:"monthlyRent",label:"Standard monthly rent per unit (KSh)",type:"number",min:1,placeholder:"e.g. 12000"},
-      {name:"propertyPhoto",label:"Apartment photo for the property card",type:"file",accept:"image/jpeg,image/png,image/webp",hint:"Upload the actual apartment/building photo (JPG, PNG or WebP, up to 5 MB). This photo will appear on your property card."}
+      {name:"propertyPhoto",label:"Apartment photo",type:"file",required:false,accept:"image/jpeg,image/png,image/webp",hint:"Optional. A default Nova home photo will be used if you skip this."}
     ],async (data) => {
       if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
       const unitCount = Number(data.unitCount);
@@ -299,19 +326,24 @@ document.addEventListener("DOMContentLoaded", () => {
       const monthlyRent = Number(data.monthlyRent);
       if (!Number.isFinite(monthlyRent) || monthlyRent <= 0) throw new Error("Enter the standard monthly rent for each unit.");
       const photo = data.propertyPhoto;
-      if (!photo || !photo.size) throw new Error("Upload a photo of this apartment so it appears on your property card.");
-      if (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP apartment photo under 5 MB.");
-      const uploadRequest = await fetch("/api/profile-photo", {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
-        body: JSON.stringify({ purpose: "property", contentType: photo.type, size: photo.size })
-      });
-      const uploadDetails = await uploadRequest.json().catch(() => ({}));
-      if (!uploadRequest.ok) throw new Error(uploadDetails.error || "Could not prepare the apartment photo upload.");
-      const upload = await fetch(uploadDetails.uploadUrl, { method: "PUT", headers: { "Content-Type": photo.type }, body: photo });
-      if (!upload.ok) throw new Error("The apartment photo could not be uploaded. Please try again.");
+      let propertyPhotoKey = "";
+      let propertyPhotoType = "";
+      if (photo && photo.size) {
+        if (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP apartment photo under 5 MB.");
+        const uploadRequest = await fetch("/api/profile-photo", {
+          method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+          body: JSON.stringify({ purpose: "property", contentType: photo.type, size: photo.size })
+        });
+        const uploadDetails = await uploadRequest.json().catch(() => ({}));
+        if (!uploadRequest.ok) throw new Error(uploadDetails.error || "Could not prepare the apartment photo upload.");
+        const upload = await fetch(uploadDetails.uploadUrl, { method: "PUT", headers: { "Content-Type": photo.type }, body: photo });
+        if (!upload.ok) throw new Error("The apartment photo could not be uploaded. Please try again.");
+        propertyPhotoKey = uploadDetails.key;
+        propertyPhotoType = uploadDetails.contentType;
+      }
       const response = await fetch("/api/portfolio", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
-        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim(), unitCount, monthlyRent, propertyPhotoKey: uploadDetails.key, propertyPhotoType: uploadDetails.contentType })
+        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim(), unitCount, monthlyRent, propertyPhotoKey, propertyPhotoType })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Could not save this property.");
