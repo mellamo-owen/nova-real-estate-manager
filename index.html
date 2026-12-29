@@ -6,7 +6,7 @@
 <title>Nova Real Estate Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261230-restore-text-hierarchy">
+<link rel="stylesheet" href="styles.css?v=20261230-admin-contact-optional-photo">
 <link rel="stylesheet" href="ui-refinements.css">
 </head>
 <body class="auth-locked">
@@ -301,6 +301,10 @@
           <div class="admin-feature-copy"><span>THE NOVA WORKSPACE</span><h3>Every property.<br><em>One clear view.</em></h3><p>Keep platform operations, landlord approvals and subscriptions organised from one secure place.</p></div>
           <div class="admin-feature-mark">N<span>.</span></div>
         </article>
+        <article class="admin-contact-card">
+          <div class="admin-contact-heading"><span>ADMINISTRATOR CONTACT</span><h2>Your public contact card</h2><p>This is the contact information shown to landlords in their overview.</p></div>
+          <div class="admin-contact-person"><span class="admin-contact-avatar" id="adminContactAvatar">SA</span><div><strong id="adminContactName">Super Admin</strong><small>Nova platform administrator</small><a href="tel:0723510672">0723510672</a></div><a class="admin-contact-call" href="tel:0723510672">Call</a></div>
+        </article>
       </section>
       <section class="admin-page" id="adminPage-applications">
         <div class="admin-page-heading"><div><span class="admin-eyebrow">ACCOUNT APPROVALS</span><h1>Landlord applications</h1><p>Review applicant details before granting landlord workspace access.</p></div><button type="button" class="admin-outline-button" id="adminApplicationsRefresh">↻ Refresh list</button></div>
@@ -362,7 +366,15 @@
 <div class="two-col"><article class="panel"><div class="panel-head"><div><h2>Rent collection</h2><p>Current month performance</p></div><button class="link" data-go="Rent & Payments">View report →</button></div><div class="big-number" id="overviewRentCollected">KSh 0 <small>collected this month</small></div><div class="track"><i id="overviewRentTrack" style="width:0%"></i></div><div class="track-label"><b id="overviewRentRate">0% of expected rent</b><span id="overviewRentExpected">KSh 0 expected</span></div><div class="legend"><span>● Paid in full <b id="paidFullCount">0</b></span><span>● Partial <b id="paidPartialCount">0</b></span><span>● Unpaid <b id="paidUnpaidCount">0</b></span></div></article>
 <article class="panel"><div class="panel-head"><div><h2>Remittance overview</h2><p>Caretaker to landlord</p></div><span class="pill" id="overviewRemittanceStatus">No pending reports</span></div><div class="big-number" id="overviewPendingRemittance">KSh 0</div><p class="muted" id="overviewRemittanceNote">Awaiting landlord receipt confirmation</p><div id="overviewRemittanceRows"><p class="muted">No remittance reports have been submitted.</p></div><button class="secondary full" data-go="Remittances">Review remittances →</button><div class="footnote">♢ Only the landlord can confirm money received.</div></article></div>
 <article class="panel"><div class="panel-head"><div><h2>Your properties</h2><p>Portfolio snapshot and caretaker assignments</p></div><button class="link" data-go="Properties">All properties →</button></div><div class="property-grid" id="propertyCards"></div></article>
-<article class="panel"><div class="panel-head"><div><h2>Recent rent activity</h2><p>Latest tenant account updates</p></div><button class="link" data-go="Rent & Payments">All transactions →</button></div><div class="table-wrap"><table><thead><tr><th>UNIT / PROPERTY</th><th>TENANT</th><th>RENT DUE</th><th>PAID</th><th>STATUS</th><th>PUBLIC LISTING / INVITATION</th></tr></thead><tbody id="recentRows"></tbody></table></div></article></section>
+<article class="panel"><div class="panel-head"><div><h2>Recent rent activity</h2><p>Latest tenant account updates</p></div><button class="link" data-go="Rent & Payments">All transactions →</button></div><div class="table-wrap"><table><thead><tr><th>UNIT / PROPERTY</th><th>TENANT</th><th>RENT DUE</th><th>PAID</th><th>STATUS</th><th>PUBLIC LISTING / INVITATION</th></tr></thead><tbody id="recentRows"></tbody></table></div></article>
+<article class="panel nova-admin-contact-card" id="landlordAdminContactCard">
+  <div class="nova-admin-contact-heading"><span>NEED HELP?</span><h2>Contact Nova administrator</h2><p>Reach the platform administrator directly for account or workspace assistance.</p></div>
+  <div class="nova-admin-contact-person">
+    <span class="nova-admin-contact-avatar" id="landlordAdminAvatar">NA</span>
+    <div class="nova-admin-contact-details"><strong id="landlordAdminName">Nova Super Admin</strong><small>Platform administrator</small><a id="landlordAdminPhone" href="tel:0723510672">0723510672</a></div>
+    <div class="nova-admin-contact-actions"><a id="landlordAdminCall" href="tel:0723510672">Call</a><a id="landlordAdminWhatsApp" href="https://wa.me/254723510672" target="_blank" rel="noopener">WhatsApp</a></div>
+  </div>
+</article></section>
 <section class="page" id="page-Properties"><div class="heading"><div><div class="eyebrow">PORTFOLIO MANAGEMENT</div><h1>Property portfolio</h1><p>Manage buildings, occupancy and caretaker assignments.</p></div><button class="primary" id="addProperty2">＋ Add property</button></div><div class="property-grid expanded" id="allProperties"></div></section>
 <section class="page" id="page-Units & Tenants"><div class="heading"><div><div class="eyebrow">RESIDENT RECORDS</div><h1>Units & Tenants</h1><p>Find unit records and review each tenant’s current account.</p></div><button class="primary" id="addUnit">＋ Add unit</button></div><div class="panel"><div class="toolbar"><input id="unitSearch" placeholder="Search unit, property or tenant…"><select id="statusFilter"><option>All statuses</option><option>Occupied</option><option>Reserved</option><option>Vacant</option><option>Maintenance</option><option>Inactive</option></select></div><div class="table-wrap"><table><thead><tr><th>UNIT / PROPERTY</th><th>TENANT</th><th>RENT DUE</th><th>PAID</th><th>STATUS</th><th>INVITATION</th></tr></thead><tbody id="unitRows"></tbody></table></div></div></section>
 <section class="page" id="page-Rent & Payments"><div class="heading"><div><div class="eyebrow">FINANCIAL TRACKING</div><h1>Rent & Payments</h1><p>Track tenant payments, balances and payment records.</p></div><span class="pill">Caretaker recorded payments · Read only</span></div><div class="panel"><div class="panel-head"><div><h2>Payment register</h2><p>Live payment records submitted by caretakers.</p></div></div><div class="table-wrap"><table><thead><tr><th>REFERENCE</th><th>TENANT / UNIT</th><th>DATE</th><th>RECORDED BY</th><th>AMOUNT</th><th>STATUS</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div><div class="info">ⓘ A caretaker’s rent entry records tenant payment; it does not confirm that the landlord has received a remittance.</div></section>
@@ -374,4 +386,4 @@
 <footer>© 2026 Nova Real Estate Manager <span>Built for clearer property management in Kenya</span></footer>
 </div></main></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><div><div class="eyebrow">NOVA WORKSPACE</div><h2 id="modalTitle">New record</h2></div><button id="closeModal" class="close">×</button></div><div id="modalBody"></div></div></div><div id="toast" class="toast"></div>
-<script src="app.js?v=20261230-manual-login-nav"></script><script type="module" src="auth.js?v=20261230-readable-nav-eye-font"></script></body></html>
+<script src="app.js?v=20261230-admin-contact-optional-photo"></script><script type="module" src="auth.js?v=20261230-admin-contact-optional-photo"></script></body></html>
