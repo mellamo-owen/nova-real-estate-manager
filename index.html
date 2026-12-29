@@ -6,7 +6,7 @@
 <title>Nova Real Estate Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261230-mobile-menu-hotpink">
+<link rel="stylesheet" href="styles.css?v=20261230-readable-nav-eye-font">
 <link rel="stylesheet" href="ui-refinements.css">
 </head>
 <body class="auth-locked">
@@ -39,7 +39,7 @@
       <label for="authEmail">Email address</label>
       <input id="authEmail" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
       <label for="authPassword">Password</label>
-      <div class="password-field"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="password-toggle" type="button" data-password-target="authPassword" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>
+      <div class="password-field"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="password-toggle" type="button" data-password-target="authPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <button id="signInButton" type="submit">Sign in <span aria-hidden="true">→</span></button>
       <button id="forgotPasswordButton" class="auth-text-button" type="button">Forgot password?</button>
     </form>
@@ -52,7 +52,7 @@
       <label for="resetCode">6-digit reset code</label>
       <input id="resetCode" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="• • • • • •" required>
       <label for="newPassword">New password</label>
-      <div class="password-field"><input id="newPassword" name="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Create a new password" required><button class="password-toggle" type="button" data-password-target="newPassword" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>
+      <div class="password-field"><input id="newPassword" name="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Create a new password" required><button class="password-toggle" type="button" data-password-target="newPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <button id="resetPasswordButton" type="submit">Update password</button>
       <button id="resetBackButton" class="auth-back" type="button">Back to sign in</button>
     </form>
@@ -68,7 +68,7 @@
       <label for="registerEmail">Email address</label>
       <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
       <label for="registerPassword">Create password</label>
-      <div class="password-field"><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Create a secure password" required><button class="password-toggle" type="button" data-password-target="registerPassword" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>
+      <div class="password-field"><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Create a secure password" required><button class="password-toggle" type="button" data-password-target="registerPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <label for="accountType">I want to use Nova as</label>
       <select id="accountType" required>
         <option value="regular_user">Regular user — find available rentals</option>
@@ -374,4 +374,4 @@
 <footer>© 2026 Nova Real Estate Manager <span>Built for clearer property management in Kenya</span></footer>
 </div></main></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><div><div class="eyebrow">NOVA WORKSPACE</div><h2 id="modalTitle">New record</h2></div><button id="closeModal" class="close">×</button></div><div id="modalBody"></div></div></div><div id="toast" class="toast"></div>
-<script src="app.js?v=20261230-manual-login-nav"></script><script type="module" src="auth.js?v=20261230-manual-login-nav"></script></body></html>
+<script src="app.js?v=20261230-manual-login-nav"></script><script type="module" src="auth.js?v=20261230-readable-nav-eye-font"></script></body></html>
