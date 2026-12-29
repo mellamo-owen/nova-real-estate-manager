@@ -1470,9 +1470,10 @@ function applyProfilePhoto(url) {
   }
 }
 
-async function validateSession() {
+async function validateSession({ waitForSession = false } = {}) {
   const googleFlow = sessionStorage.getItem("novaGoogleSignInPending") === "true";
-  const token = await getToken({ waitForSession: googleFlow });
+  const invitationFlow = Boolean(caretakerInviteToken || tenantInviteToken);
+  const token = await getToken({ waitForSession: waitForSession || googleFlow || invitationFlow });
   if (!token) {
     showMessage(googleFlow
       ? "Google returned to Nova, but the sign-in session was not ready. Please try Continue with Google again."
@@ -1768,7 +1769,7 @@ signInForm.addEventListener("submit", async (event) => {
   try {
     const result = await auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
-    const accepted = await validateSession();
+    const accepted = await validateSession({ waitForSession: true });
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
   } catch (error) {
     showMessage(error?.message || "Sign-in failed. Check your details and try again.");
@@ -1851,7 +1852,7 @@ if (sessionStorage.getItem("novaPendingEmail")) {
   document.querySelector(".auth-switch").hidden = true;
   getToken().then((token) => {
     if (token) {
-      validateSession().catch((error) => showMessage(error.message || "Could not accept the caretaker invitation."));
+      validateSession({ waitForSession: true }).catch((error) => showMessage(error.message || "Could not accept the caretaker invitation."));
       return;
     }
     registerForm.hidden = false;
