@@ -77,7 +77,6 @@ export default async function handler(req, res) {
     }
 
     if (invitationToken) {
-      if (!existing.length && !profilePhotoKey) return res.status(400).json({ error: "Upload a profile photo to complete caretaker registration." });
       const tokenHash = createHash("sha256").update(invitationToken).digest("hex");
       const fullName = String(body.fullName || authUser.name || "").trim().slice(0, 160);
       if (!fullName) return res.status(400).json({ error: "Enter your full name." });
