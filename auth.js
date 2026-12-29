@@ -20,10 +20,25 @@ const registerButton = document.getElementById("registerButton");
 const message = document.getElementById("authMessage");
 const accountStatus = document.getElementById("accountStatus");
 const accountType = document.getElementById("accountType");
-const caretakerInviteToken = new URLSearchParams(window.location.search).get("caretakerInvite") || "";
-const caretakerInviteEmail = new URLSearchParams(window.location.search).get("caretakerEmail") || "";
-const tenantInviteToken = new URLSearchParams(window.location.search).get("tenantInvite") || "";
-const tenantInviteEmail = new URLSearchParams(window.location.search).get("tenantEmail") || "";
+const inviteParams = new URLSearchParams(window.location.search);
+const caretakerInviteToken = inviteParams.get("caretakerInvite") || sessionStorage.getItem("novaCaretakerInviteToken") || "";
+const caretakerInviteEmail = inviteParams.get("caretakerEmail") || sessionStorage.getItem("novaCaretakerInviteEmail") || "";
+const tenantInviteToken = inviteParams.get("tenantInvite") || sessionStorage.getItem("novaTenantInviteToken") || "";
+const tenantInviteEmail = inviteParams.get("tenantEmail") || sessionStorage.getItem("novaTenantInviteEmail") || "";
+if (caretakerInviteToken) {
+  sessionStorage.setItem("novaCaretakerInviteToken", caretakerInviteToken);
+  if (caretakerInviteEmail) sessionStorage.setItem("novaCaretakerInviteEmail", caretakerInviteEmail);
+}
+if (tenantInviteToken) {
+  sessionStorage.setItem("novaTenantInviteToken", tenantInviteToken);
+  if (tenantInviteEmail) sessionStorage.setItem("novaTenantInviteEmail", tenantInviteEmail);
+}
+const invitedLoginEmail = caretakerInviteEmail || tenantInviteEmail;
+const authEmailInput = document.getElementById("authEmail");
+if (authEmailInput && invitedLoginEmail) {
+  authEmailInput.value = invitedLoginEmail;
+  authEmailInput.readOnly = true;
+}
 if (caretakerInviteToken || tenantInviteToken) {
   const invitedType = caretakerInviteToken ? "caretaker" : "tenant";
   const invitedOption = accountType.querySelector('option[value="' + invitedType + '"]');
@@ -458,7 +473,13 @@ async function registerProfile(token, details) {
   sessionStorage.removeItem("novaPendingRegistration");
   sessionStorage.removeItem("novaPendingEmail");
   sessionStorage.removeItem("novaEmailVerifiedPending");
-  if (details.invitationToken || details.tenantInvitationToken) window.history.replaceState({}, "", window.location.pathname);
+  if (details.invitationToken || details.tenantInvitationToken) {
+    window.history.replaceState({}, "", window.location.pathname);
+    sessionStorage.removeItem("novaCaretakerInviteToken");
+    sessionStorage.removeItem("novaCaretakerInviteEmail");
+    sessionStorage.removeItem("novaTenantInviteToken");
+    sessionStorage.removeItem("novaTenantInviteEmail");
+  }
   pendingProfilePhoto = null;
   if (profilePhotoFileName) profilePhotoFileName.textContent = "No photo selected";
   return result;
