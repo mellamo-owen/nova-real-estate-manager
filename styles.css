@@ -5485,3 +5485,82 @@ body:has(#welcomeScreen:not([hidden])){
 @media(prefers-reduced-motion:reduce){
   #regularPortal .portal-nav a{transition:none!important}
 }
+
+
+/* NOVA NAV REFINEMENT — consistent fixed navigation on desktop and mobile */
+#regularPortal .portal-header{
+  position:fixed!important;inset:0 0 auto 0!important;z-index:500!important;
+  box-sizing:border-box!important;width:100%!important;min-height:78px!important;
+  display:grid!important;grid-template-columns:minmax(190px,1fr) auto minmax(190px,1fr)!important;
+  align-items:center!important;gap:clamp(12px,2vw,28px)!important;
+  padding:10px clamp(16px,4vw,58px)!important;
+  background:rgba(5,12,9,.91)!important;
+  border-bottom:1px solid rgba(16,185,129,.28)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.25)!important;
+  backdrop-filter:blur(22px) saturate(140%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(140%)!important;
+}
+#regularPortal .portal-brand{grid-column:1!important;justify-self:start!important;min-width:0!important}
+#regularPortal .portal-nav{
+  grid-column:2!important;position:static!important;inset:auto!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;padding:5px!important;margin:0!important;
+  width:max-content!important;max-width:100%!important;overflow:visible!important;
+  border:1px solid rgba(220,245,229,.15)!important;border-radius:15px!important;
+  background:rgba(255,255,255,.055)!important;box-shadow:none!important;
+}
+#regularPortal .portal-nav a{
+  flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;
+  justify-content:center!important;min-height:42px!important;padding:0 17px!important;
+  border-radius:10px!important;background:transparent!important;
+  color:#e5f2e9!important;font-size:13px!important;font-weight:700!important;
+  line-height:1!important;white-space:nowrap!important;text-decoration:none!important;
+}
+#regularPortal .portal-nav a:hover,
+#regularPortal .portal-nav a:focus-visible{
+  color:#9bf2c9!important;background:rgba(16,185,129,.16)!important;
+  outline:1px solid rgba(16,185,129,.3)!important;transform:none!important;
+}
+#regularPortal .portal-header-actions{
+  grid-column:3!important;justify-self:end!important;display:flex!important;
+  align-items:center!important;justify-content:flex-end!important;gap:10px!important;
+  min-width:0!important;
+}
+#regularPortal .portal-menu-toggle{display:none!important}
+#regularPortal .portal-main{padding-top:78px!important}
+#regularPortal .portal-back-workspace,
+#regularPortal .portal-signout{white-space:nowrap!important;min-height:40px!important}
+@media(max-width:900px){
+  #regularPortal .portal-header{
+    min-height:112px!important;height:auto!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:48px 44px!important;
+    gap:5px 10px!important;padding:7px 14px 9px!important;
+  }
+  #regularPortal .portal-brand{grid-column:1!important;grid-row:1!important}
+  #regularPortal .portal-brand img{width:36px!important;height:36px!important}
+  #regularPortal .portal-brand b{font-size:20px!important}
+  #regularPortal .portal-brand small{font-size:8px!important;letter-spacing:1.2px!important}
+  #regularPortal .portal-header-actions{grid-column:2!important;grid-row:1!important;gap:7px!important}
+  #regularPortal .portal-user-label{display:none!important}
+  #regularPortal .portal-back-workspace,
+  #regularPortal .portal-signout{min-height:34px!important;padding:0 11px!important;font-size:11px!important}
+  #regularPortal .portal-nav{
+    grid-column:1 / -1!important;grid-row:2!important;
+    position:static!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    width:100%!important;max-width:none!important;gap:6px!important;
+    padding:4px!important;border-radius:12px!important;
+    background:rgba(255,255,255,.055)!important;
+  }
+  #regularPortal .portal-nav a{
+    min-width:0!important;min-height:36px!important;padding:0 5px!important;
+    font-size:11px!important;border-radius:8px!important;
+  }
+  #regularPortal .portal-main{padding-top:112px!important;padding-bottom:24px!important}
+}
+@media(max-width:380px){
+  #regularPortal .portal-header{padding-left:10px!important;padding-right:10px!important}
+  #regularPortal .portal-nav{gap:3px!important}
+  #regularPortal .portal-nav a{font-size:10px!important;padding:0 2px!important}
+  #regularPortal .portal-signout{padding:0 8px!important}
+}
