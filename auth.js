@@ -634,114 +634,270 @@ async function loadVacancies(token, user) {
   async function renderVacancies() {
     const currentRequest = ++requestNumber;
     const query = search.value.trim();
+    const typeFilter = document.getElementById("listingTypeFilter")?.value || "all";
+    const areaFilter = document.getElementById("listingAreaFilter")?.value || "";
+    const sortFilter = document.getElementById("listingSortFilter")?.value || "newest";
     results.replaceChildren();
     skeletons.hidden = false;
     skeletons.innerHTML = '<article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article><article class="vacancy-skeleton"></article>';
-    summary.textContent = query ? "Searching available homes in " + query + "…" : "Finding available homes for you…";
+    summary.textContent = query ? "Searching properties in " + query + "…" : "Loading property directory…";
     try {
-      const response = await fetch("/api/vacancies?q=" + encodeURIComponent(query));
+      const params = new URLSearchParams({ q: query, filter: typeFilter, area: areaFilter, sort: sortFilter });
+      const response = await fetch("/api/vacancies?" + params.toString());
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Could not load vacancies.");
+      if (!response.ok) throw new Error(data.error || "Could not load property listings.");
       if (currentRequest !== requestNumber) return;
       skeletons.hidden = true;
       results.replaceChildren();
-      const vacancies = (data.vacancies || []).filter(vacancy => vacancy.availability_status === "available_now" && vacancy.id);
-      summary.textContent = vacancies.length ? vacancies.length + " verified vacant " + (vacancies.length === 1 ? "home" : "homes") + (query ? " matching “" + query + "”" : " ready for a new tenancy") : "No vacant rentals are published here yet.";
-      if (!vacancies.length) {
+      const properties = Array.isArray(data.properties) ? data.properties : [];
+      const areaSelect = document.getElementById("listingAreaFilter");
+      if (areaSelect) {
+        const selectedArea = areaSelect.value;
+        areaSelect.replaceChildren(new Option("All areas", ""));
+        (data.areas || []).forEach(area => areaSelect.add(new Option(area, area)));
+        areaSelect.value = (data.areas || []).includes(selectedArea) ? selectedArea : "";
+      }
+      summary.textContent = properties.length
+        ? properties.length + " propert" + (properties.length === 1 ? "y" : "ies") + " to explore" + (areaFilter ? " in " + areaFilter : "") + (typeFilter === "vacant" ? " with published vacancies" : typeFilter === "sale" ? " available for sale" : "")
+        : "No properties match these filters yet.";
+      if (!properties.length) {
         const empty = document.createElement("div");
         empty.className = "portal-empty";
-        empty.innerHTML = '<div class="portal-empty-art" aria-hidden="true"><span>⌂</span><i></i><i></i><i></i></div><div class="portal-empty-copy"><span class="portal-empty-kicker">NOVA HOME SEARCH</span><h3>No available rentals just yet</h3><p>There are no published vacant units matching this search. Try another location, or check back when a landlord makes a home available for a new tenancy.</p></div>';
+        empty.innerHTML = '<div class="portal-empty-art" aria-hidden="true"><span>⌂</span><i></i><i></i><i></i></div><div class="portal-empty-copy"><span class="portal-empty-kicker">NOVA PROPERTY DIRECTORY</span><h3>No matching properties</h3><p>Try another area or change the filters to explore the full property directory.</p></div>';
         results.append(empty);
         return;
       }
-      const photos = [
+      const fallbackPhotos = [
         "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=85",
         "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85",
         "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1000&q=85",
         "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1000&q=85"
       ];
-      vacancies.forEach((vacancy, index) => {
+      const makeEnquiryForm = (property, vacancy, enquiryType, trigger) => {
+        const form = document.createElement("form");
+        form.className = "enquiry-form vacancy-enquiry-form";
+        const name = document.createElement("input");
+        name.placeholder = "Your full name";
+        name.required = true;
+        name.value = user?.fullName || "";
+        const phone = document.createElement("input");
+        phone.placeholder = "Your phone number";
+        phone.type = "tel";
+        phone.required = true;
+        const note = document.createElement("textarea");
+        note.placeholder = enquiryType === "sale" ? "Ask about the property, price or viewing" : "Ask a question or request a viewing";
+        note.required = true;
+        const submit = document.createElement("button");
+        submit.type = "submit";
+        submit.textContent = enquiryType === "sale" ? "Send sale enquiry" : "Send rental enquiry";
+        form.append(name, phone, note, submit);
+        trigger.replaceWith(form);
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          submit.disabled = true;
+          submit.textContent = "Sending…";
+          try {
+            const sent = await fetch("/api/enquiries", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+              body: JSON.stringify({
+                enquiryType,
+                propertyId: property.id,
+                listingId: vacancy?.id || "",
+                fullName: name.value.trim(),
+                phone: phone.value.trim(),
+                message: note.value.trim()
+              })
+            });
+            const result = await sent.json().catch(() => ({}));
+            if (!sent.ok) throw new Error(result.error || "Could not send enquiry.");
+            const success = document.createElement("div");
+            success.className = "enquiry-success";
+            const heading = document.createElement("b");
+            heading.textContent = "Enquiry sent";
+            const message = document.createElement("span");
+            message.textContent = enquiryType === "sale"
+              ? "Your enquiry has been sent to the property landlord."
+              : result.routedToCaretaker ? "The property's caretaker will follow up with you." : "Your enquiry is recorded for the property team.";
+            success.append(heading, message);
+            form.replaceChildren(success);
+          } catch (error) {
+            submit.disabled = false;
+            submit.textContent = enquiryType === "sale" ? "Send sale enquiry" : "Send rental enquiry";
+            showMessage(error.message);
+          }
+        });
+      };
+      const openProperty = property => {
+        document.querySelector(".property-detail-overlay")?.remove();
+        const overlay = document.createElement("div");
+        overlay.className = "property-detail-overlay";
+        const panel = document.createElement("section");
+        panel.className = "property-detail-panel";
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        panel.setAttribute("aria-label", property.name + " details");
+        const top = document.createElement("div");
+        top.className = "property-detail-top";
+        const heading = document.createElement("div");
+        const kicker = document.createElement("span");
+        kicker.className = "portal-kicker";
+        kicker.textContent = "PROPERTY DETAILS";
+        const title = document.createElement("h2");
+        title.textContent = property.name;
+        heading.append(kicker, title);
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "property-detail-close";
+        close.setAttribute("aria-label", "Close property details");
+        close.textContent = "×";
+        close.onclick = () => overlay.remove();
+        top.append(heading, close);
+        panel.append(top);
+        const gallery = document.createElement("div");
+        gallery.className = "property-detail-gallery";
+        const galleryPhotos = property.photos?.length ? property.photos : [fallbackPhotos[0]];
+        galleryPhotos.slice(0, 10).forEach((src, photoIndex) => {
+          const image = document.createElement("img");
+          image.src = src;
+          image.alt = property.photos?.length ? property.name + " property photo " + (photoIndex + 1) : "Illustrative Nova property photo";
+          image.loading = "lazy";
+          gallery.append(image);
+        });
+        panel.append(gallery);
+        const location = document.createElement("p");
+        location.className = "vacancy-location";
+        location.textContent = [property.address, property.county].filter(Boolean).join(" · ");
+        panel.append(location);
+        const status = document.createElement("div");
+        status.className = "property-detail-badges";
+        if (Number(property.available_units) > 0) {
+          const vacant = document.createElement("span");
+          vacant.className = "vacancy-status";
+          vacant.textContent = property.available_units + (Number(property.available_units) === 1 ? " vacancy available" : " vacancies available");
+          status.append(vacant);
+        }
+        if (property.sale_enabled) {
+          const sale = document.createElement("span");
+          sale.className = "property-sale-status";
+          sale.textContent = "For sale";
+          status.append(sale);
+        }
+        if (status.childNodes.length) panel.append(status);
+        if (property.vacancies?.length) {
+          const rentalsTitle = document.createElement("h3");
+          rentalsTitle.className = "property-detail-section-title";
+          rentalsTitle.textContent = "Available rental units";
+          panel.append(rentalsTitle);
+          property.vacancies.forEach(vacancy => {
+            const unit = document.createElement("article");
+            unit.className = "property-unit-card";
+            const unitTitle = document.createElement("h4");
+            unitTitle.textContent = vacancy.headline || "Available unit " + vacancy.unit_number;
+            const unitInfo = document.createElement("p");
+            unitInfo.textContent = "Unit " + vacancy.unit_number + (vacancy.bedrooms ? " · " + vacancy.bedrooms + " bedrooms" : "");
+            const rent = document.createElement("strong");
+            rent.className = "vacancy-price";
+            rent.textContent = "KSh " + Number(vacancy.monthly_rent || 0).toLocaleString("en-KE") + " / month";
+            const description = document.createElement("p");
+            description.textContent = vacancy.description || "Contact the caretaker for more information.";
+            const enquire = document.createElement("button");
+            enquire.type = "button";
+            enquire.className = "vacancy-enquire";
+            enquire.textContent = "Enquire from caretaker";
+            enquire.onclick = () => makeEnquiryForm(property, vacancy, "rental", enquire);
+            unit.append(unitTitle, unitInfo, rent, description, enquire);
+            panel.append(unit);
+          });
+        }
+        if (property.sale_enabled) {
+          const saleBlock = document.createElement("article");
+          saleBlock.className = "property-sale-card";
+          const saleTitle = document.createElement("h3");
+          saleTitle.textContent = "Property for sale";
+          const asking = document.createElement("strong");
+          asking.textContent = property.asking_price ? "Asking price: KSh " + Number(property.asking_price).toLocaleString("en-KE") : "Contact landlord for asking price";
+          const details = document.createElement("p");
+          details.textContent = property.sale_description || "Contact the landlord to learn more about this property.";
+          const enquire = document.createElement("button");
+          enquire.type = "button";
+          enquire.className = "vacancy-enquire";
+          enquire.textContent = "Enquire from landlord";
+          enquire.onclick = () => makeEnquiryForm(property, null, "sale", enquire);
+          saleBlock.append(saleTitle, asking, details, enquire);
+          panel.append(saleBlock);
+        }
+        if (!property.vacancies?.length && !property.sale_enabled) {
+          const note = document.createElement("p");
+          note.className = "property-directory-note";
+          note.textContent = "This property is listed in the Nova directory. Contact details and availability are shared through the relevant property team when listings are published.";
+          panel.append(note);
+        }
+        overlay.append(panel);
+        overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+        document.addEventListener("keydown", function closeOnEscape(event) {
+          if (event.key === "Escape") {
+            overlay.remove();
+            document.removeEventListener("keydown", closeOnEscape);
+          }
+        }, { once: true });
+        portal.append(overlay);
+        close.focus();
+      };
+      properties.forEach((property, index) => {
         const card = document.createElement("article");
-        card.className = "vacancy-card";
+        card.className = "vacancy-card property-directory-card";
         const imageWrap = document.createElement("div");
         imageWrap.className = "vacancy-photo-wrap";
         const image = document.createElement("img");
-        image.src = vacancy.image_url || photos[index % photos.length];
-        image.alt = "Rental property exterior and home";
+        image.src = property.photos?.[0] || fallbackPhotos[index % fallbackPhotos.length];
+        image.alt = property.photos?.length ? property.name + " property photo" : "Illustrative Nova home photo";
         image.loading = "lazy";
         image.onerror = () => { imageWrap.classList.add("vacancy-photo-fallback"); image.removeAttribute("src"); };
-        const badge = document.createElement("span");
-        badge.className = "vacancy-status";
-        badge.textContent = "Available for tenancy";
+        imageWrap.append(image);
+        const badges = document.createElement("div");
+        badges.className = "property-card-badges";
+        if (Number(property.available_units) > 0) {
+          const vacant = document.createElement("span");
+          vacant.className = "vacancy-status";
+          vacant.textContent = Number(property.available_units) + (Number(property.available_units) === 1 ? " vacancy" : " vacancies");
+          badges.append(vacant);
+        }
+        if (property.sale_enabled) {
+          const sale = document.createElement("span");
+          sale.className = "property-sale-status";
+          sale.textContent = "For sale";
+          badges.append(sale);
+        }
+        if (badges.childNodes.length) imageWrap.append(badges);
         const photoNote = document.createElement("span");
         photoNote.className = "vacancy-photo-note";
-        photoNote.textContent = vacancy.image_url ? "Apartment photo" : "Illustrative photo";
-        imageWrap.append(image, badge, photoNote);
+        photoNote.textContent = property.photos?.length ? property.photos.length + " property photo" + (property.photos.length === 1 ? "" : "s") : "Illustrative photo";
+        imageWrap.append(photoNote);
         const body = document.createElement("div");
         body.className = "vacancy-card-body";
         const title = document.createElement("h3");
-        title.textContent = vacancy.headline || vacancy.property_name || "Available rental";
+        title.textContent = property.name;
         const place = document.createElement("p");
         place.className = "vacancy-location";
-        place.textContent = [vacancy.property_name, vacancy.address, vacancy.county].filter(Boolean).join(" · ");
+        place.textContent = [property.address, property.county].filter(Boolean).join(" · ");
         const facts = document.createElement("div");
         facts.className = "vacancy-facts";
-        const unit = document.createElement("span");
-        unit.textContent = "Unit " + (vacancy.unit_number || "—");
-        const bedrooms = document.createElement("span");
-        bedrooms.textContent = vacancy.bedrooms ? vacancy.bedrooms + (Number(vacancy.bedrooms) === 1 ? " bedroom" : " bedrooms") : "Details on request";
-        facts.append(unit, bedrooms);
-        const price = document.createElement("strong");
-        price.className = "vacancy-price";
-        price.innerHTML = "KSh " + Number(vacancy.monthly_rent || 0).toLocaleString("en-KE") + " <small>/ month</small>";
-        const description = document.createElement("p");
-        description.className = "vacancy-description";
-        description.textContent = vacancy.description || "Contact the caretaker for more information or to arrange a viewing.";
-        const enquire = document.createElement("button");
-        enquire.type = "button";
-        enquire.className = "vacancy-enquire";
-        enquire.textContent = "Enquire about this home";
-        enquire.addEventListener("click", () => {
-          const form = document.createElement("form");
-          form.className = "enquiry-form vacancy-enquiry-form";
-          const name = document.createElement("input");
-          name.placeholder = "Your full name";
-          name.required = true;
-          name.value = user?.fullName || "";
-          const phone = document.createElement("input");
-          phone.placeholder = "Your phone number";
-          phone.type = "tel";
-          phone.required = true;
-          const note = document.createElement("textarea");
-          note.placeholder = "Ask a question or request a viewing";
-          note.required = true;
-          const submit = document.createElement("button");
-          submit.type = "submit";
-          submit.textContent = "Send enquiry";
-          form.append(name, phone, note, submit);
-          enquire.replaceWith(form);
-          form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            submit.disabled = true;
-            submit.textContent = "Sending…";
-            try {
-              const sent = await fetch("/api/enquiries", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-                body: JSON.stringify({ listingId: vacancy.id, fullName: name.value.trim(), phone: phone.value.trim(), message: note.value.trim() })
-              });
-              const result = await sent.json().catch(() => ({}));
-              if (!sent.ok) throw new Error(result.error || "Could not send enquiry.");
-              form.innerHTML = '<div class="enquiry-success"><b>Enquiry sent</b><span>' + (result.routedToCaretaker ? "The property's caretaker will follow up with you." : "Your enquiry is recorded. The property team will follow up.") + '</span></div>';
-            } catch (error) {
-              submit.disabled = false;
-              submit.textContent = "Send enquiry";
-              showMessage(error.message);
-            }
-          });
-        });
-        body.append(title, place, facts, price, description, enquire);
+        const units = document.createElement("span");
+        units.textContent = Number(property.total_units || 0) + " total units";
+        const view = document.createElement("span");
+        view.textContent = "View property →";
+        facts.append(units, view);
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "vacancy-enquire";
+        action.textContent = "View photos & details";
+        action.onclick = () => openProperty(property);
+        body.append(title, place, facts, action);
         card.append(imageWrap, body);
+        card.addEventListener("click", event => {
+          if (!event.target.closest("button")) openProperty(property);
+        });
         results.append(card);
       });
     } catch (error) {
@@ -751,7 +907,7 @@ async function loadVacancies(token, user) {
       fail.className = "portal-empty";
       fail.textContent = error.message || "Listings are temporarily unavailable. Please try again.";
       results.append(fail);
-      summary.textContent = "We could not load listings right now.";
+      summary.textContent = "We could not load the property directory right now.";
     }
   }
   async function loadPublicReferralOffers() {
@@ -815,6 +971,9 @@ async function loadVacancies(token, user) {
     debounce = setTimeout(renderVacancies, 320);
   });
   searchButton.onclick = renderVacancies;
+  document.getElementById("listingTypeFilter")?.addEventListener("change", renderVacancies);
+  document.getElementById("listingAreaFilter")?.addEventListener("change", renderVacancies);
+  document.getElementById("listingSortFilter")?.addEventListener("change", renderVacancies);
   document.querySelectorAll("[data-location]").forEach(button => {
     button.onclick = () => { search.value = button.dataset.location; renderVacancies(); };
   });

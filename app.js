@@ -8,7 +8,8 @@ document.addEventListener("DOMContentLoaded", () => {
     payments: [],
     remittances: [],
     rentCharges: [],
-    moveOuts: []
+    moveOuts: [],
+    saleEnquiries: []
   };
 
   const money = (amount) => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(amount);
@@ -24,12 +25,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not load your saved properties and units.");
+    state.saleEnquiries = data.saleEnquiries || [];
     state.properties = (data.properties || []).map((property) => ({
       id: property.id,
       name: property.name,
       location: [property.address, property.county].filter(Boolean).join(" · "),
       units: Number(property.units || 0),
       image: property.image_url || "",
+      saleEnabled: Boolean(property.sale_enabled),
+      askingPrice: Number(property.asking_price || 0),
+      saleDescription: property.sale_description || "",
       occupied: Number(property.occupied || 0),
       caretaker: property.caretaker || "Unassigned",
       tone: "blue"
@@ -138,7 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function propertyCard(property) {
     const occupancy = property.units ? Math.round(property.occupied / property.units * 100) : 0;
-    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + safe(property.image) + '" alt="' + safe(property.name) + ' apartment photo">' : '<span class="building-icon ' + safe(property.tone) + '">⌂</span>') + '<span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div></article>';
+    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + safe(property.image) + '" alt="' + safe(property.name) + ' apartment photo">' : '<span class="building-icon ' + safe(property.tone) + '">⌂</span>') + '<span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div><button class="table-action property-sale-manage" data-property-sale="' + safe(property.id) + '">' + (property.saleEnabled ? "Edit sale listing" : "List for sale") + '</button></article>';
   }
 
   function unitRow(unit) {
@@ -205,6 +210,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("overviewRemittanceStatus")) { $("overviewRemittanceStatus").textContent = pendingReports.length ? "Pending review" : "Up to date"; $("overviewRemittanceStatus").className = pendingReports.length ? "pill pending" : "pill"; }
     if ($("overviewRemittanceRows")) $("overviewRemittanceRows").innerHTML = state.remittances.slice(0,2).map(item=>'<div class="person-row"><div class="avatar">↗</div><div><b>'+safe(item.caretaker)+'</b><small>'+safe(item.building)+' · '+safe(item.date)+'</small></div><strong>'+money(item.amount)+'</strong></div>').join("") || '<p class="muted">No remittance reports have been submitted.</p>';
 
+    if ($("saleEnquiries")) {
+      $("saleEnquiries").innerHTML = state.saleEnquiries.map(item => {
+        const date = item.created_at ? new Date(item.created_at).toLocaleString("en-KE") : "Recently";
+        return '<article class="moveout-card sale-enquiry-card"><div class="moveout-card-top"><div><b>' + safe(item.full_name) + '</b><small>' + safe(item.property_name) + ' · ' + safe(item.address || item.county || "") + '</small></div>' + statusPill(item.status || "new") + '</div><p>' + safe(item.message) + '</p><p><b>Phone:</b> ' + safe(item.phone) + ' · <b>Received:</b> ' + safe(date) + '</p></article>';
+      }).join("") || '<p class="muted">No property sale enquiries have been received yet.</p>';
+    }
+
     if ($("moveOutRequests")) {
       $("moveOutRequests").innerHTML = state.moveOuts.map(request => {
         const canClear = request.status === "under_review" && request.keys_returned === true && String(request.requested_move_out_date).slice(0,10) <= new Date().toISOString().slice(0,10);
@@ -238,8 +250,8 @@ document.addEventListener("DOMContentLoaded", () => {
     $("modalTitle").textContent = title;
     body.innerHTML = '<form class="form-grid" id="recordForm" novalidate>' + fields.map((field) => {
       const required = field.required === false ? "" : "required";
-      const control = field.name === "propertyPhoto"
-        ? '<label class="property-photo-picker" for="propertyPhoto"><span class="property-photo-picker-preview" id="propertyPhotoPreview"><span>＋</span></span><span class="property-photo-picker-copy"><b id="propertyPhotoTitle">Tap to add apartment photo</b><small id="propertyPhotoHint">Optional · JPG, PNG or WebP · Up to 5 MB</small></span><input id="propertyPhoto" name="propertyPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>'
+      const control = field.name === "propertyPhotos"
+        ? '<label class="property-photo-picker" for="propertyPhotos"><span class="property-photo-picker-preview" id="propertyPhotosPreview"><span>＋</span></span><span class="property-photo-picker-copy"><b id="propertyPhotosTitle">Tap to add property photos</b><small id="propertyPhotosHint">Optional · Add up to 10 JPG, PNG or WebP photos · 5 MB each</small></span><input id="propertyPhotos" name="propertyPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label>'
         : field.options
           ? '<select id="' + safe(field.name) + '" name="' + safe(field.name) + '" ' + required + '>' + field.options.map((option) => '<option value="' + safe(option) + '">' + safe(option) + '</option>').join("") + '</select>'
           : field.type === "textarea"
@@ -248,29 +260,43 @@ document.addEventListener("DOMContentLoaded", () => {
       return '<div class="form-field"><label for="' + safe(field.name) + '">' + safe(field.label) + '</label>' + control + '</div>';
     }).join("") + '<div class="form-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Save record</button></div></form>';
     modal.classList.add("open");
-    const propertyPhotoInput = $("propertyPhoto");
+    const propertyPhotoInput = $("propertyPhotos");
     if (propertyPhotoInput) {
       propertyPhotoInput.addEventListener("change", () => {
-        const file = propertyPhotoInput.files?.[0];
-        const title = $("propertyPhotoTitle");
-        const hint = $("propertyPhotoHint");
-        const preview = $("propertyPhotoPreview");
-        if (!file) return;
-        if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        const files = Array.from(propertyPhotoInput.files || []);
+        const title = $("propertyPhotosTitle");
+        const hint = $("propertyPhotosHint");
+        const preview = $("propertyPhotosPreview");
+        if (files.length > 10) {
           propertyPhotoInput.value = "";
-          toast("Choose a JPG, PNG or WebP photo under 5 MB.");
+          toast("Choose up to 10 property photos.");
           return;
         }
-        const reader = new FileReader();
-        reader.onload = () => {
-          const image = document.createElement("img");
-          image.src = String(reader.result);
-          image.alt = "Selected apartment preview";
-          preview.replaceChildren(image);
-          title.textContent = "Apartment photo selected";
-          hint.textContent = file.name;
-        };
-        reader.readAsDataURL(file);
+        const invalid = files.find(file => !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024);
+        if (invalid) {
+          propertyPhotoInput.value = "";
+          toast("Choose JPG, PNG or WebP photos under 5 MB each.");
+          return;
+        }
+        preview.replaceChildren();
+        if (!files.length) {
+          preview.textContent = "＋";
+          title.textContent = "Tap to add property photos";
+          hint.textContent = "Optional · Add up to 10 photos · 5 MB each";
+          return;
+        }
+        files.slice(0, 4).forEach(file => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = document.createElement("img");
+            image.src = String(reader.result);
+            image.alt = "Selected property preview";
+            preview.append(image);
+          };
+          reader.readAsDataURL(file);
+        });
+        title.textContent = files.length + " property photo" + (files.length === 1 ? "" : "s") + " selected";
+        hint.textContent = "You can add more than three photos for a fuller gallery.";
       });
     }
     $("cancelModal").addEventListener("click", closeModal);
@@ -279,6 +305,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form).entries());
+      const photoInput = form.querySelector('[name="propertyPhotos"]');
+      if (photoInput) data.propertyPhotos = Array.from(photoInput.files || []);
       const submitButton = form.querySelector('button[type="submit"]');
       const originalButtonText = submitButton ? submitButton.innerHTML : "";
       if (submitButton) {
@@ -318,37 +346,81 @@ document.addEventListener("DOMContentLoaded", () => {
       {name:"location",label:"Location",placeholder:"Town, estate or road"},
       {name:"unitCount",label:"Number of units in this apartment",type:"number",min:1,placeholder:"e.g. 24"},
       {name:"monthlyRent",label:"Standard monthly rent per unit (KSh)",type:"number",min:1,placeholder:"e.g. 12000"},
-      {name:"propertyPhoto",label:"Apartment photo",type:"file",required:false,accept:"image/jpeg,image/png,image/webp",hint:"Optional. A default Nova home photo will be used if you skip this."}
+      {name:"propertyPhotos",label:"Property photos",type:"file",required:false,accept:"image/jpeg,image/png,image/webp",hint:"Optional. Upload up to 10 photos; we recommend at least three. Nova's default photo is used if you skip this."},
+      {name:"saleStatus",label:"Would you also like to advertise this property for sale?",options:["Not for sale","For sale"],required:false},
+      {name:"askingPrice",label:"Sale asking price (KSh)",type:"number",min:1,required:false,placeholder:"Enter asking price if for sale"},
+      {name:"saleDescription",label:"Sale details",type:"textarea",rows:3,maxlength:1200,required:false,placeholder:"Optional details for interested buyers"}
     ],async (data) => {
       if (!portfolioToken) throw new Error("Your session is not ready. Please sign in again.");
       const unitCount = Number(data.unitCount);
       if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) throw new Error("Enter a valid unit count between 1 and 500.");
       const monthlyRent = Number(data.monthlyRent);
       if (!Number.isFinite(monthlyRent) || monthlyRent <= 0) throw new Error("Enter the standard monthly rent for each unit.");
-      const photo = data.propertyPhoto;
-      let propertyPhotoKey = "";
-      let propertyPhotoType = "";
-      if (photo && photo.size) {
-        if (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) throw new Error("Choose a JPG, PNG or WebP apartment photo under 5 MB.");
+      const photos = Array.isArray(data.propertyPhotos) ? data.propertyPhotos.filter(file => file && file.size) : [];
+      if (photos.length > 10) throw new Error("Choose up to 10 property photos.");
+      const propertyPhotoKeys = [];
+      const propertyPhotoTypes = [];
+      for (const photo of photos) {
+        if (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) {
+          throw new Error("Choose JPG, PNG or WebP property photos under 5 MB each.");
+        }
         const uploadRequest = await fetch("/api/profile-photo", {
-          method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
           body: JSON.stringify({ purpose: "property", contentType: photo.type, size: photo.size })
         });
         const uploadDetails = await uploadRequest.json().catch(() => ({}));
-        if (!uploadRequest.ok) throw new Error(uploadDetails.error || "Could not prepare the apartment photo upload.");
+        if (!uploadRequest.ok) throw new Error(uploadDetails.error || "Could not prepare a property photo upload.");
         const upload = await fetch(uploadDetails.uploadUrl, { method: "PUT", headers: { "Content-Type": photo.type }, body: photo });
-        if (!upload.ok) throw new Error("The apartment photo could not be uploaded. Please try again.");
-        propertyPhotoKey = uploadDetails.key;
-        propertyPhotoType = uploadDetails.contentType;
+        if (!upload.ok) throw new Error("A property photo could not be uploaded. Please try again.");
+        propertyPhotoKeys.push(uploadDetails.key);
+        propertyPhotoTypes.push(uploadDetails.contentType);
       }
+      const saleEnabled = data.saleStatus === "For sale";
+      const askingPrice = saleEnabled ? Number(data.askingPrice) : null;
+      if (saleEnabled && (!Number.isFinite(askingPrice) || askingPrice <= 0)) throw new Error("Enter the asking price for this sale listing.");
       const response = await fetch("/api/portfolio", {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
-        body: JSON.stringify({ type: "property", name: data.name.trim(), location: data.location.trim(), unitCount, monthlyRent, propertyPhotoKey, propertyPhotoType })
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({
+          type: "property",
+          name: data.name.trim(),
+          location: data.location.trim(),
+          unitCount,
+          monthlyRent,
+          propertyPhotoKeys,
+          propertyPhotoTypes,
+          saleEnabled,
+          askingPrice,
+          saleDescription: data.saleDescription || ""
+        })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Could not save this property.");
       await loadPortfolio(portfolioToken);
       toast("Property saved to your Nova account.");
+    });
+  }
+
+  function managePropertySale(property) {
+    const saleEnabledFirst = property.saleEnabled;
+    openForm(property.saleEnabled ? "Manage property sale listing" : "List property for sale",[
+      {name:"saleStatus",label:"Sale listing status",options:saleEnabledFirst ? ["For sale","Not for sale"] : ["Not for sale","For sale"],required:false},
+      {name:"askingPrice",label:"Asking price (KSh)",type:"number",min:1,required:false,value:property.askingPrice || ""},
+      {name:"saleDescription",label:"Sale details",type:"textarea",rows:4,maxlength:1200,required:false,value:property.saleDescription || "",placeholder:"Describe the property for interested buyers"}
+    ],async data => {
+      const saleEnabled = data.saleStatus === "For sale";
+      const askingPrice = saleEnabled ? Number(data.askingPrice) : null;
+      if (saleEnabled && (!Number.isFinite(askingPrice) || askingPrice <= 0)) throw new Error("Enter a valid asking price.");
+      const response = await fetch("/api/portfolio", {
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+portfolioToken},
+        body:JSON.stringify({type:"sale",propertyId:property.id,saleEnabled,askingPrice,saleDescription:data.saleDescription || ""})
+      });
+      const result = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(result.error || "Could not update the sale listing.");
+      await loadPortfolio(portfolioToken);
+      toast(saleEnabled ? "Property sale listing updated." : "Property removed from sale listings.");
     });
   }
 
@@ -410,6 +482,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click",(event) => {
+    const saleManageButton = event.target.closest("[data-property-sale]");
+    if (saleManageButton) {
+      const property = state.properties.find(item => item.id === saleManageButton.dataset.propertySale);
+      if (property) managePropertySale(property);
+      return;
+    }
     const vacancyButton = event.target.closest("[data-vacancy]");
     if (vacancyButton) {
       const unit = state.units.find(item => item.recordId === vacancyButton.dataset.vacancy);

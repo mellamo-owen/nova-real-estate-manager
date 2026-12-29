@@ -12,15 +12,34 @@ export default async function handler(req, res) {
     const { sql, user } = await requireUser(req, ["regular_user"]);
 
     const body = req.body || {};
+    const enquiryType = body.enquiryType === "sale" ? "sale" : "rental";
+    const propertyId = String(body.propertyId || "");
     const listingId = String(body.listingId || "");
     const fullName = String(body.fullName || "").trim().slice(0, 160);
     const phone = String(body.phone || "").trim().slice(0, 40);
     const message = String(body.message || "").trim().slice(0, 1200);
     const preferredViewing = body.preferredViewing ? String(body.preferredViewing) : null;
-    if (!/^[0-9a-f-]{36}$/i.test(listingId) || !fullName || !phone || !message) {
-      return res.status(400).json({ error: "Choose a valid vacancy and complete your name, phone number and enquiry message." });
+    if (!fullName || !phone || !message) {
+      return res.status(400).json({ error: "Complete your name, phone number and enquiry message." });
     }
-    if (preferredViewing && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(preferredViewing) ||
+    if (enquiryType === "sale") {
+      if (!/^[0-9a-f-]{36}$/i.test(propertyId)) return res.status(400).json({ error: "Choose a valid property sale listing." });
+      const saleLead = await sql`
+        INSERT INTO property_sale_enquiries(property_id,landlord_id,user_id,full_name,phone,message)
+        SELECT p.id,p.landlord_id,${user.id},${fullName},${phone},${message}
+        FROM properties p
+        JOIN landlord_applications la ON la.user_id=p.landlord_id AND la.status='approved'
+        JOIN landlord_subscriptions ls ON ls.landlord_id=p.landlord_id AND (ls.trial_ends_at>now() OR ls.paid_through>now())
+        WHERE p.id=${propertyId}::uuid AND p.sale_enabled=true AND p.status='active'
+        RETURNING id,created_at
+      `;
+      if (!saleLead.length) return res.status(404).json({ error: "This sale listing is no longer available." });
+      return res.status(201).json({ enquiry: saleLead[0], routedToLandlord: true });
+    }
+    if (!/^[0-9a-f-]{36}$/i.test(listingId)) {
+      return res.status(400).json({ error: "Choose a valid vacancy listing." });
+    }
+    if (preferredViewing && (!/^\d{4}-\d{2}-\d{2}$/.test(preferredViewing) ||
       Number.isNaN(new Date(preferredViewing + "T00:00:00Z").getTime()) ||
       new Date(preferredViewing + "T00:00:00Z").toISOString().slice(0, 10) !== preferredViewing)) {
       return res.status(400).json({ error: "Choose a valid preferred viewing date." });
