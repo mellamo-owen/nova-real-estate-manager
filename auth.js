@@ -657,7 +657,6 @@ async function loadVacancies(token, user) {
     };
   }
   document.body.classList.remove("auth-locked");
-  document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
   // The public rental discovery site uses a fixed property-photo background; no theme switcher.
   document.body.removeAttribute("data-theme");
   const portalMenuToggle = document.getElementById("portalMenuToggle");
@@ -674,6 +673,7 @@ async function loadVacancies(token, user) {
   }
   function closePortalSidebar() {
     portal.classList.remove("menu-open");
+    portalNav?.classList.remove("is-open");
     portalSidebarOverlay.hidden = true;
     portalMenuToggle?.setAttribute("aria-expanded", "false");
     portalMenuToggle?.setAttribute("aria-label", "Open navigation");
@@ -683,6 +683,7 @@ async function loadVacancies(token, user) {
     portalMenuToggle.onclick = () => {
       const open = !portal.classList.contains("menu-open");
       portal.classList.toggle("menu-open", open);
+      portalNav.classList.toggle("is-open", open);
       portalSidebarOverlay.hidden = !open;
       portalMenuToggle.setAttribute("aria-expanded", String(open));
       portalMenuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
@@ -692,23 +693,25 @@ async function loadVacancies(token, user) {
     portalNav.querySelectorAll("a").forEach(link => {
       link.onclick = closePortalSidebar;
     });
+    document.getElementById("portalSignOut")?.addEventListener("click", async () => {
+      closePortalSidebar();
+      await auth.signOut();
+      portal.hidden = true;
+      document.body.classList.remove("portal-active");
+      gate.hidden = false;
+      document.body.classList.add("auth-locked");
+      accountStatus.hidden = true;
+      signInForm.hidden = false;
+      registerForm.hidden = true;
+      verifyForm.hidden = true;
+      document.querySelector(".auth-switch").hidden = false;
+      document.getElementById("authPassword").value = "";
+      showMessage("You have signed out.", true);
+    });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && portal.classList.contains("menu-open")) closePortalSidebar();
     });
   }
-  document.getElementById("portalSignOut").onclick = async () => {
-    await auth.signOut();
-    portal.hidden = true;
-    document.body.classList.remove("portal-active");
-    gate.hidden = false;
-    document.body.classList.add("auth-locked");
-    accountStatus.hidden = true;
-    signInForm.hidden = false;
-    registerForm.hidden = true;
-    verifyForm.hidden = true;
-    document.querySelector(".auth-switch").hidden = false;
-    showMessage("You have signed out.", true);
-  };
   let requestNumber = 0;
   async function renderVacancies() {
     const currentRequest = ++requestNumber;
@@ -2108,42 +2111,19 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     googleSignInButton.innerHTML = '<span class="google-mark" aria-hidden="true">G</span> Continue with Google';
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
-} else if (caretakerInviteToken) {
-  signInForm.hidden = true;
-  registerForm.hidden = true;
-  verifyForm.hidden = true;
-  if (googleSignInGroup) googleSignInGroup.hidden = true;
-  document.querySelector(".auth-switch").hidden = true;
-  getToken().then((token) => {
-    if (token) {
-      validateSession({ waitForSession: true }).catch((error) => showMessage(error.message || "Could not accept the caretaker invitation."));
-      return;
-    }
-    registerForm.hidden = false;
-    const backButton = document.getElementById("backToSignIn");
-    if (backButton) {
-      backButton.hidden = false;
-      backButton.textContent = "Already have a Nova account? Sign in";
-    }
-    showMessage("You have been invited to join a Nova property team. Create an account with this email, or choose “Already have a Nova account? Sign in”. If you forgot your password, open sign-in and select “Forgot password?” to reset it. After sign-in, Nova will accept the invitation and open the caretaker dashboard.", true);
-  }).catch((error) => {
-    registerForm.hidden = false;
-    showMessage(error.message || "Could not check your current session.");
-  });
 } else {
+  // Require a fresh, deliberate sign-in on every visit; do not restore a stored session.
+  await auth.signOut().catch(() => {});
   signInForm.hidden = false;
   registerForm.hidden = true;
   verifyForm.hidden = true;
+  resetPasswordForm.hidden = true;
+  accountStatus.hidden = true;
+  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
   document.querySelector(".auth-switch").hidden = false;
-  showMessage("");
-
-  // Restore an existing authenticated session after refresh or a return visit.
-  getToken().then((token) => {
-    if (!token) return;
-    validateSession().catch((error) => {
-      showMessage(error?.message || "Your saved session could not be restored. Please sign in again.");
-    });
-  }).catch((error) => {
-    showMessage(error?.message || "Your saved session could not be checked. Please sign in again.");
-  });
+  if (caretakerInviteToken || tenantInviteToken) {
+    showMessage("You have a Nova invitation. Sign in with the invited email address, or create an account to accept it.", true);
+  } else {
+    showMessage("");
+  }
 }
