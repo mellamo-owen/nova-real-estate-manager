@@ -58,6 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
     await loadLandlordFinances();
     await loadMoveOuts();
     await loadServiceRequests();
+    await loadAdminContact();
     render();
     await loadCaretakers();
   }
@@ -151,6 +152,36 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+
+  async function loadAdminContact() {
+    if (!portfolioToken) return;
+    try {
+      const response = await fetch("/api/platform-contact", {
+        headers: { Authorization: "Bearer " + portfolioToken }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load administrator contact details.");
+      const name = $("landlordAdminName");
+      const phone = $("landlordAdminPhone");
+      const avatar = $("landlordAdminAvatar");
+      const call = $("landlordAdminCall");
+      const whatsapp = $("landlordAdminWhatsApp");
+      if (name) name.textContent = data.fullName || "Nova Super Admin";
+      if (phone) { phone.textContent = data.phone || "0723510672"; phone.href = "tel:" + (data.phone || "0723510672"); }
+      if (call) call.href = "tel:" + (data.phone || "0723510672");
+      if (whatsapp) whatsapp.href = "https://wa.me/" + String(data.phone || "0723510672").replace(/\\D/g, "").replace(/^0/, "254");
+      if (avatar && data.photoUrl) {
+        const image = document.createElement("img");
+        image.src = data.photoUrl;
+        image.alt = "Nova administrator profile photo";
+        image.loading = "lazy";
+        avatar.replaceChildren(image);
+        avatar.classList.add("has-photo");
+      }
+    } catch (error) {
+      console.warn("Nova administrator contact could not be loaded:", error.message);
+    }
+  }
 
   async function loadCaretakers() {
     if (!portfolioToken) return;
