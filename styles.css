@@ -5891,3 +5891,16 @@ body :is(h1,h2,h3,h4){line-height:1.2}
     border-radius:9px!important;
   }
 }
+
+
+/* Compact the desktop Sign out tab horizontally only. */
+@media(min-width:901px){
+  #regularPortal .portal-nav .portal-signout{
+    min-width:0!important;
+    width:auto!important;
+    min-height:30px!important;
+    padding-left:7px!important;
+    padding-right:7px!important;
+    font-size:10px!important;
+  }
+}
