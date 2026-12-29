@@ -4461,3 +4461,37 @@ body:not(.auth-locked) #welcomeScreen {
     font-size: 14px !important;
   }
 }
+
+
+/* FINAL LAYOUT GUARD — keep the public entry screen separate from every workspace. */
+body.auth-locked .layout {
+  display: none !important;
+}
+
+/* Do not create an accidental horizontal scroll container that can break sticky headers. */
+html,
+body {
+  overflow-x: clip !important;
+}
+
+/* Landlord workspace: keep the primary header visible during long-page scrolling. */
+.layout main {
+  min-width: 0;
+  position: relative;
+}
+
+.layout .topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 180 !important;
+  align-self: start;
+  isolation: isolate;
+}
+
+@media (max-width: 760px) {
+  .layout .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 180 !important;
+  }
+}
