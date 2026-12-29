@@ -4564,3 +4564,9 @@ body {
  .property-detail-gallery img:first-child{grid-column:span 2;grid-row:auto;height:190px}
  .property-unit-card .vacancy-enquire,.property-sale-card .vacancy-enquire{width:100%}
 }
+
+
+/* Multi-image property picker and landlord sale enquiry cards */
+.property-photo-picker-preview{display:flex;flex-wrap:wrap;gap:3px;align-content:center;justify-content:center;padding:4px}
+.property-photo-picker-preview img{width:36px;height:30px;object-fit:cover;border-radius:5px}
+.sale-enquiry-card{margin-bottom:12px}
