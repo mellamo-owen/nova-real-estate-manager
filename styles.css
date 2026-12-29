@@ -4605,7 +4605,7 @@ body {
   .caretaker-topbar{padding:11px 14px;gap:10px;flex-wrap:wrap}
   .caretaker-brand img{width:43px;height:43px}
   .caretaker-brand b{font-size:21px}
-  .caretaker-sidebar{position:sticky;top:0;z-index:40;min-height:0;height:auto;padding:8px 10px;background:#101916;border-bottom:1px solid #243b34}
+  .caretaker-sidebar{position:sticky;top:76px;z-index:40;min-height:0;height:auto;padding:8px 10px;background:#101916;border-bottom:1px solid #243b34}
   .caretaker-sidebar-label,.caretaker-sidebar-note{display:none}
   .caretaker-side-nav{display:flex;overflow-x:auto;gap:7px;scrollbar-width:thin;padding-bottom:3px}
   .caretaker-side-nav button{width:auto;min-width:max-content;min-height:38px;padding:0 12px}
