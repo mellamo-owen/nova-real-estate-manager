@@ -685,3 +685,40 @@ const confirmButton = event.target.closest("[data-confirm]");
 
   render();
 });
+
+
+/* Public home mobile navigation toggle */
+document.addEventListener("DOMContentLoaded", () => {
+  const menuToggle = document.getElementById("portalMenuToggle");
+  const publicNav = document.querySelector("#regularPortal .portal-nav");
+  if (!menuToggle || !publicNav) return;
+
+  const closePublicNav = () => {
+    publicNav.classList.remove("is-open");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation");
+  };
+
+  menuToggle.addEventListener("click", () => {
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    if (isOpen) {
+      closePublicNav();
+    } else {
+      publicNav.classList.add("is-open");
+      menuToggle.setAttribute("aria-expanded", "true");
+      menuToggle.setAttribute("aria-label", "Close navigation");
+    }
+  });
+
+  publicNav.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", closePublicNav);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closePublicNav();
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900) closePublicNav();
+  });
+});
