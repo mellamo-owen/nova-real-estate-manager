@@ -400,6 +400,85 @@ async function loadCaretakerPortal(token, user) {
   }
   renderCaretakerMoveOuts(moveOutData);
 
+  const serviceResponse = await fetch("/api/service-requests", { headers: { Authorization: "Bearer " + token } });
+  const serviceData = await serviceResponse.json().catch(() => ({}));
+  if (!serviceResponse.ok) {
+    clearStatus("Service requests unavailable", serviceData.error || "Could not load unit service requests.");
+    addSignOut();
+    return;
+  }
+  const serviceUnit = document.getElementById("caretakerServiceUnit");
+  serviceUnit.replaceChildren();
+  (serviceData.units || []).forEach(unit => {
+    const option = document.createElement("option");
+    option.value = unit.id;
+    option.textContent = unit.property_name + " · Unit " + unit.unit_number + " (" + unit.status.replace(/_/g," ") + ")";
+    serviceUnit.append(option);
+  });
+  const serviceHost = document.getElementById("caretakerServiceRequestList");
+  function renderCaretakerServiceRequests(snapshot) {
+    serviceHost.replaceChildren();
+    (snapshot.requests || []).forEach(request => {
+      const card = document.createElement("article");
+      card.className = "caretaker-service-card";
+      const heading = document.createElement("h3");
+      heading.textContent = request.title + " · " + request.property_name + " / Unit " + request.unit_number;
+      const detail = document.createElement("p");
+      detail.textContent = request.description;
+      const meta = document.createElement("small");
+      meta.textContent = "Status: " + request.status.replace(/_/g," ") + " · Reported " + new Date(request.created_at).toLocaleString("en-KE");
+      card.append(heading,detail,meta);
+      if (request.resolution_notes) {
+        const note = document.createElement("p");
+        note.textContent = "Landlord update: " + request.resolution_notes;
+        card.append(note);
+      }
+      serviceHost.append(card);
+    });
+    if (!serviceHost.children.length) {
+      const empty = document.createElement("div");
+      empty.className = "caretaker-empty";
+      empty.textContent = "No service reports have been submitted yet.";
+      serviceHost.append(empty);
+    }
+  }
+  renderCaretakerServiceRequests(serviceData);
+  document.getElementById("caretakerServiceRequestForm").onsubmit = async event => {
+    event.preventDefault();
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const response = await fetch("/api/service-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({
+          unitId: serviceUnit.value,
+          title: document.getElementById("caretakerServiceTitle").value.trim(),
+          description: document.getElementById("caretakerServiceDescription").value.trim()
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not send the service report.");
+      event.currentTarget.reset();
+      const refreshed = await fetch("/api/service-requests", { headers: { Authorization: "Bearer " + token } });
+      const next = await refreshed.json().catch(() => ({}));
+      if (refreshed.ok) renderCaretakerServiceRequests(next);
+      showMessage("Service report sent to the landlord.", true);
+    } catch (error) {
+      showMessage(error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  };
+
+  document.querySelectorAll("[data-caretaker-target]").forEach(button => {
+    button.addEventListener("click", () => {
+      const target = document.getElementById(button.dataset.caretakerTarget);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelectorAll("[data-caretaker-target]").forEach(item => item.classList.toggle("active", item === button));
+    });
+  });
+
   document.getElementById("caretakerAddTenant").onclick = () => {
     const wrap = document.getElementById("caretakerTenantFormWrap");
     wrap.hidden = !wrap.hidden;
