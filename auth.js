@@ -157,6 +157,8 @@ async function loadCaretakerPortal(token, user) {
   document.getElementById("caretakerProfileName").textContent = name;
   document.getElementById("caretakerWelcomeName").textContent = name.split(/\s+/)[0];
   document.getElementById("caretakerProfileEmail").textContent = user.email || "";
+  const browseHomesButton = document.getElementById("caretakerBrowseHomes");
+  if (browseHomesButton) browseHomesButton.onclick = () => loadVacancies(token, user);
 
   const propertyHost = document.getElementById("caretakerPropertyCards");
   propertyHost.replaceChildren();
@@ -556,8 +558,25 @@ async function loadVacancies(token, user) {
   const summary = document.getElementById("vacancySummary");
   if (!portal || !results || !skeletons || !search) throw new Error("The rental discovery page could not be opened.");
   gate.hidden = true;
+  const landlordWorkspace = document.querySelector(".layout");
+  const caretakerWorkspace = document.getElementById("caretakerPortal");
+  if (landlordWorkspace) landlordWorkspace.hidden = true;
+  if (caretakerWorkspace) caretakerWorkspace.hidden = true;
   portal.hidden = false;
   document.body.classList.add("portal-active");
+  const backToWorkspace = document.getElementById("portalBackToWorkspace");
+  const canReturnToWorkspace = user?.role === "landlord" || user?.role === "caretaker";
+  if (backToWorkspace) {
+    backToWorkspace.hidden = !canReturnToWorkspace;
+    backToWorkspace.onclick = () => {
+      portal.hidden = true;
+      portal.classList.remove("menu-open");
+      document.body.classList.remove("portal-active");
+      if (user.role === "landlord" && landlordWorkspace) landlordWorkspace.hidden = false;
+      if (user.role === "caretaker" && caretakerWorkspace) caretakerWorkspace.hidden = false;
+      backToWorkspace.hidden = true;
+    };
+  }
   document.body.classList.remove("auth-locked");
   document.getElementById("portalUserLabel").textContent = user?.fullName || user?.email || "Signed in";
   // The public rental discovery site uses a fixed property-photo background; no theme switcher.
@@ -647,7 +666,7 @@ async function loadVacancies(token, user) {
         const imageWrap = document.createElement("div");
         imageWrap.className = "vacancy-photo-wrap";
         const image = document.createElement("img");
-        image.src = photos[index % photos.length];
+        image.src = vacancy.image_url || photos[index % photos.length];
         image.alt = "Rental property exterior and home";
         image.loading = "lazy";
         image.onerror = () => { imageWrap.classList.add("vacancy-photo-fallback"); image.removeAttribute("src"); };
@@ -656,7 +675,7 @@ async function loadVacancies(token, user) {
         badge.textContent = "Available for tenancy";
         const photoNote = document.createElement("span");
         photoNote.className = "vacancy-photo-note";
-        photoNote.textContent = "Illustrative photo";
+        photoNote.textContent = vacancy.image_url ? "Apartment photo" : "Illustrative photo";
         imageWrap.append(image, badge, photoNote);
         const body = document.createElement("div");
         body.className = "vacancy-card-body";
@@ -1461,6 +1480,8 @@ async function routeUser(user, token) {
     if (greeting) greeting.textContent = "Welcome, " + name.split(/\\s+/)[0];
     document.querySelectorAll(".workspace b, .user b").forEach((node) => node.textContent = name);
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
+    const browseHomesButton = document.getElementById("landlordBrowseHomes");
+    if (browseHomesButton) browseHomesButton.onclick = () => loadVacancies(token, user);
     return;
   }
   clearStatus("Account status unavailable", "Your Nova account profile needs attention. Please contact the platform administrator.");
