@@ -39,6 +39,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const properties = await sql`
         SELECT p.id, p.name, p.address, p.county, p.status, p.created_at,
+          p.sale_enabled, p.asking_price, p.sale_description,
           COALESCE(u.unit_count,0)::int AS units,
           COALESCE(u.occupied_count,0)::int AS occupied,
           COALESCE(c.caretaker_names,'Unassigned') AS caretaker,
@@ -152,6 +153,25 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: "The property was not saved with the requested number of units. Please try again." });
       }
       return res.status(201).json({ property: { ...rows[0], units: Number(rows[0].units), occupied: 0, caretaker: "Unassigned" } });
+    }
+
+    if (type === "sale") {
+      const propertyId = String(body.propertyId || "");
+      const saleEnabled = body.saleEnabled === true;
+      const askingPrice = body.askingPrice === "" || body.askingPrice == null ? null : Number(body.askingPrice);
+      const saleDescription = String(body.saleDescription || "").trim().slice(0, 1200);
+      if (!/^[0-9a-f-]{36}$/i.test(propertyId)) return res.status(400).json({ error: "Choose a valid property." });
+      if (saleEnabled && (!Number.isFinite(askingPrice) || askingPrice <= 0)) return res.status(400).json({ error: "Enter a valid asking price." });
+      const updated = await sql`
+        UPDATE properties
+        SET sale_enabled=${saleEnabled},
+            asking_price=${saleEnabled ? askingPrice : null},
+            sale_description=${saleEnabled ? saleDescription : null}
+        WHERE id=${propertyId}::uuid AND landlord_id=${user.id}
+        RETURNING id,sale_enabled,asking_price,sale_description
+      `;
+      if (!updated.length) return res.status(404).json({ error: "Property not found in your portfolio." });
+      return res.status(200).json({ property: updated[0] });
     }
 
     if (type === "unit") {
