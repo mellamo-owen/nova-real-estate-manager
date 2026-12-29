@@ -5869,3 +5869,25 @@ body :is(p,li,label,input,select,textarea,button,small,th,td,
 }
 body :is(input,select,textarea,button){font-size:15px!important;line-height:1.3!important}
 body :is(h1,h2,h3,h4){line-height:1.2}
+
+
+/* Desktop-only navigation spacing correction: keep the logo clear and compact sign-out. */
+@media(min-width:901px){
+  #regularPortal .portal-header{
+    grid-template-columns:minmax(180px,1fr) max-content!important;
+    column-gap:clamp(18px,3vw,42px)!important;
+  }
+  #regularPortal .portal-nav{
+    grid-column:2!important;
+    grid-row:1!important;
+    justify-self:end!important;
+    margin-left:auto!important;
+  }
+  #regularPortal .portal-nav .portal-signout{
+    min-height:32px!important;
+    padding:0 10px!important;
+    font-size:11px!important;
+    line-height:1.15!important;
+    border-radius:9px!important;
+  }
+}
