@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       const tokenHash = createHash("sha256").update(tenantInvitationToken).digest("hex");
       const accepted = await sql`
         WITH valid_invite AS (
-          SELECT id, unit_id, invited_by, full_name, email, phone, start_date, monthly_rent, deposit_amount
+          SELECT ti.id, ti.unit_id, ti.invited_by, ti.full_name, ti.email, ti.phone, ti.start_date, ti.monthly_rent, ti.deposit_amount
           FROM tenant_invitations ti
           JOIN units u ON u.id=ti.unit_id
           WHERE ti.token_hash=${tokenHash} AND lower(ti.email)=${email}
