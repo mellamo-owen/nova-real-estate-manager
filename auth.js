@@ -1074,7 +1074,10 @@ async function loadSuperAdminPortal(token, user) {
   const name = user?.fullName || "Administrator";
   document.getElementById("adminWelcomeName").textContent = name.split(" ")[0];
   document.getElementById("adminProfileName").textContent = name;
-  document.getElementById("adminAvatar").textContent = name.split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase() || "SA";
+  document.getElementById("adminContactName").textContent = name;
+  const adminInitials = name.split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase() || "SA";
+  document.getElementById("adminAvatar").textContent = adminInitials;
+  document.getElementById("adminContactAvatar").textContent = adminInitials;
   document.getElementById("adminToday").textContent = new Intl.DateTimeFormat("en-KE",{weekday:"long",day:"numeric",month:"short",year:"numeric"}).format(new Date());
 
   let applications = [];
@@ -1895,6 +1898,8 @@ function syncGoogleRegistrationOption() {
   const needsPhoto = isLandlord || Boolean(caretakerInviteToken);
   landlordFields.hidden = !isLandlord;
   if (profilePhotoField) profilePhotoField.hidden = !needsPhoto;
+  const photoLabel = profilePhotoField?.querySelector('label[for="registerProfilePhoto"]');
+  if (photoLabel) photoLabel.textContent = isLandlord ? "Profile photo (required)" : "Profile photo (optional)";
   if (googleSignInGroup) googleSignInGroup.hidden = isLandlord || Boolean(caretakerInviteToken) || Boolean(tenantInviteToken);
 }
 accountType.addEventListener("change", syncGoogleRegistrationOption);
