@@ -154,11 +154,24 @@
     <button id="caretakerBrowseHomes" class="caretaker-browse-homes" type="button">Browse rental listings</button>
     <div class="caretaker-account"><div><b id="caretakerProfileName">Caretaker</b><small id="caretakerProfileEmail"></small></div><button id="caretakerSignOut" type="button">Sign out</button></div>
   </header>
+  <aside class="caretaker-sidebar" aria-label="Caretaker dashboard navigation">
+    <div class="caretaker-sidebar-label">WORKSPACE</div>
+    <nav class="caretaker-side-nav">
+      <button type="button" class="active" data-caretaker-target="caretaker-overview">Overview</button>
+      <button type="button" data-caretaker-target="caretaker-properties">Assigned properties</button>
+      <button type="button" data-caretaker-target="caretaker-enquiries">Rental enquiries</button>
+      <button type="button" data-caretaker-target="caretaker-tenants">Tenant onboarding</button>
+      <button type="button" data-caretaker-target="caretaker-service-requests">Service requests</button>
+      <button type="button" data-caretaker-target="caretaker-moveouts">Move-out inspections</button>
+      <button type="button" data-caretaker-target="caretaker-finances">Rent & remittance</button>
+    </nav>
+    <div class="caretaker-sidebar-note"><b>Nova operations</b><span>Keep unit records and landlord updates current.</span></div>
+  </aside>
   <main class="caretaker-main">
-    <div class="caretaker-welcome"><span>CARETAKER WORKSPACE</span><h1>Good to see you, <strong id="caretakerWelcomeName">Caretaker</strong>.</h1><p>View your assigned properties and follow up on rental enquiries.</p></div>
-    <section class="caretaker-section"><div class="caretaker-section-heading"><div><h2>Assigned properties</h2><p>Only properties assigned to your account appear here.</p></div></div><div id="caretakerPropertyCards" class="caretaker-property-grid"></div></section>
-    <section class="caretaker-section"><div class="caretaker-section-heading"><div><h2>Rental enquiries</h2><p>Enquiries for vacancies assigned to your properties.</p></div></div><div id="caretakerEnquiryList" class="caretaker-enquiry-list"></div></section>
-    <section class="caretaker-section">
+    <div class="caretaker-welcome" id="caretaker-overview"><span>CARETAKER WORKSPACE</span><h1>Good to see you, <strong id="caretakerWelcomeName">Caretaker</strong>.</h1><p>View your assigned properties and follow up on rental enquiries.</p></div>
+    <section class="caretaker-section" id="caretaker-properties"><div class="caretaker-section-heading"><div><h2>Assigned properties</h2><p>Only properties assigned to your account appear here.</p></div></div><div id="caretakerPropertyCards" class="caretaker-property-grid"></div></section>
+    <section class="caretaker-section" id="caretaker-enquiries"><div class="caretaker-section-heading"><div><h2>Rental enquiries</h2><p>Enquiries for vacancies assigned to your properties.</p></div></div><div id="caretakerEnquiryList" class="caretaker-enquiry-list"></div></section>
+    <section class="caretaker-section" id="caretaker-tenants">
       <div class="caretaker-section-heading caretaker-tenant-heading"><div><h2>Tenant onboarding</h2><p>Create a tenant invitation for a vacant unit in one of your assigned properties.</p></div><button id="caretakerAddTenant" type="button" class="caretaker-add-tenant">Add tenant</button></div>
       <div id="caretakerTenantFormWrap" class="caretaker-tenant-form-wrap" hidden>
         <form id="caretakerTenantForm" class="caretaker-tenant-form">
@@ -176,8 +189,18 @@
       <div id="caretakerTenantList" class="caretaker-tenant-list"></div>
       <div id="caretakerTenantInvitations" class="caretaker-tenant-list"></div>
     </section>
-    <section class="caretaker-section"><div class="caretaker-section-heading"><div><h2>Move-out inspections</h2><p>Inspect the unit, record its condition and confirm key return for landlord review.</p></div></div><div id="caretakerMoveOutRequests" class="caretaker-tenant-list"></div></section>
-    <section class="caretaker-section">
+    <section class="caretaker-section" id="caretaker-service-requests">
+      <div class="caretaker-section-heading"><div><h2>Unit service requests</h2><p>Report repairs, faults or services needed so the landlord can review and follow up.</p></div></div>
+      <form id="caretakerServiceRequestForm" class="caretaker-tenant-form caretaker-service-form">
+        <label>Property and unit<select id="caretakerServiceUnit" required></select></label>
+        <label>Service required<input id="caretakerServiceTitle" maxlength="160" required placeholder="e.g. Plumbing repair"></label>
+        <label class="caretaker-service-description">Issue details<textarea id="caretakerServiceDescription" rows="3" maxlength="2000" required placeholder="Describe the issue, where it is and any urgency."></textarea></label>
+        <div class="caretaker-tenant-form-actions"><button type="submit">Send report to landlord</button></div>
+      </form>
+      <div id="caretakerServiceRequestList" class="caretaker-tenant-list"></div>
+    </section>
+    <section class="caretaker-section" id="caretaker-moveouts"><div class="caretaker-section-heading"><div><h2>Move-out inspections</h2><p>Inspect the unit, record its condition and confirm key return for landlord review.</p></div></div><div id="caretakerMoveOutRequests" class="caretaker-tenant-list"></div></section>
+    <section class="caretaker-section" id="caretaker-finances">
       <div class="caretaker-section-heading"><div><h2>Rent collection & remittance</h2><p>Record what a tenant pays, then report the collected payments to the landlord.</p></div></div>
       <div class="caretaker-finance-grid">
         <form id="caretakerRentForm" class="caretaker-tenant-form caretaker-finance-form">
@@ -328,6 +351,7 @@
 <div class="nav-group-label">TEAM & OPERATIONS</div>
 <button class="nav" data-page="Caretakers">♙ <span>Caretakers</span></button>
 <button class="nav" data-page="Sales Enquiries">↗ <span>Sales Enquiries</span></button>
+<button class="nav" data-page="Service Requests">⚒ <span>Service Requests</span></button>
 <button class="nav" data-page="Move-out & Clearance">✓ <span>Move-out & Clearance</span><i>2</i></button>
 <button class="nav nav-public-listings" id="landlordBrowseHomes" type="button">⌂ <span>Browse rental listings</span></button>
 </nav><div class="sidebar-bottom"><div class="secure-card"><div>✧</div><b>Your records are saved automatically</b><p>Property, tenant and payment records stay linked to your account when you refresh or sign in again.</p></div><div class="user"><div class="avatar">MK</div><div><b>Nova Holdings</b><small>Property owner</small></div><span>•••</span></div></div></aside>
@@ -344,6 +368,7 @@
 <section class="page" id="page-Caretakers"><div class="heading"><div><div class="eyebrow">PEOPLE & ACCESS</div><h1>Caretaker management</h1><p>Manage who can record activity for assigned properties.</p></div><button class="primary" id="inviteCaretaker">＋ Invite caretaker</button></div><div class="panel"><div class="panel-head"><div><h2>Assigned caretakers</h2><p>Live assignments and pending invitations</p></div></div><div id="caretakerRows"></div></div></section>
 <section class="page" id="page-Remittances"><div class="heading"><div><div class="eyebrow">MONEY RECONCILIATION</div><h1>Caretaker remittances</h1><p>Review money reported by caretakers and confirm what you have received.</p></div></div><div class="stats"><article><div>Awaiting confirmation</div><strong id="remittanceAwaiting">KSh 0</strong><small>Submitted, awaiting landlord confirmation</small></article><article><div>Confirmed received</div><strong id="remittanceConfirmed">KSh 0</strong><small>Confirmed by landlord</small></article><article><div>Reported collections</div><strong id="remittanceReported">KSh 0</strong><small>Total reported collections</small></article><article><div>Difference to reconcile</div><strong id="remittanceDifference">KSh 0</strong><small>Awaiting receipt confirmation</small></article></div><article class="panel"><div class="panel-head"><div><h2>Remittance register</h2><p>Only the landlord can confirm receipt of funds.</p></div></div><div class="table-wrap"><table><thead><tr><th>PROPERTY</th><th>CARETAKER</th><th>AMOUNT</th><th>REPORTED</th><th>REPORTING PERIOD</th><th>ACTION</th></tr></thead><tbody id="remittanceRows"></tbody></table></div></article></section>
 <section class="page" id="page-Sales Enquiries"><div class="heading"><div><div class="eyebrow">PROPERTY MARKETPLACE</div><h1>Sales enquiries</h1><p>Follow up with people interested in properties you have marked for sale.</p></div></div><div id="saleEnquiries" class="moveout-list"><p class="muted">No property sale enquiries have been received yet.</p></div></section>
+<section class="page" id="page-Service Requests"><div class="heading"><div><div class="eyebrow">PROPERTY OPERATIONS</div><h1>Service requests</h1><p>Review maintenance issues reported by caretakers for your units.</p></div></div><article class="panel"><div class="panel-head"><div><h2>Unit service register</h2><p>Update the status after arranging or completing the required service.</p></div></div><div id="serviceRequestRows" class="moveout-list"><p class="muted">No service requests have been reported.</p></div></article></section>
 <section class="page" id="page-Move-out & Clearance"><div class="heading"><div><div class="eyebrow">TENANCY LIFECYCLE</div><h1>Move-out & Clearance</h1><p>Close tenancies responsibly while preserving their full history.</p></div></div><article class="panel"><div class="panel-head"><div><h2>Move-out requests</h2><p>Review caretaker inspections, final balances and key return before closing a tenancy.</p></div></div><div id="moveOutRequests" class="moveout-list"><p class="muted">No live move-out requests have been submitted.</p></div></article></section>
 <footer>© 2026 Nova Real Estate Manager <span>Built for clearer property management in Kenya</span></footer>
 </div></main></div>
