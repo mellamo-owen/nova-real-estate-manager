@@ -5349,3 +5349,139 @@ body:has(#welcomeScreen:not([hidden])){
   #regularPortal .portal-search-panel{animation-delay:.1s}
   @keyframes regularDiscoveryRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 }
+
+
+/* Regular-user portal: fixed navigation and genuinely translucent surfaces */
+#regularPortal{
+  --nova-glass:rgba(8,18,13,.30);
+  --nova-glass-strong:rgba(8,18,13,.48);
+  position:relative!important;
+  background:transparent!important;
+}
+#regularPortal::before{
+  position:fixed!important;
+  inset:0!important;
+  z-index:-1!important;
+  background:
+    linear-gradient(180deg,rgba(4,10,7,.34) 0%,rgba(4,10,7,.43) 48%,rgba(4,10,7,.55) 100%),
+    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=90") center/cover no-repeat!important;
+}
+#regularPortal .portal-header{
+  position:fixed!important;
+  inset:0 0 auto 0!important;
+  width:100%!important;
+  min-height:76px!important;
+  display:grid!important;
+  grid-template-columns:minmax(190px,1fr) auto minmax(190px,1fr)!important;
+  align-items:center!important;
+  gap:24px!important;
+  padding:10px clamp(16px,4vw,64px)!important;
+  background:rgba(5,12,9,.82)!important;
+  border-bottom:1px solid rgba(16,185,129,.34)!important;
+  box-shadow:0 10px 34px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(20px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(135%)!important;
+}
+#regularPortal .portal-brand{justify-self:start!important;white-space:nowrap!important}
+#regularPortal .portal-nav{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;padding:6px!important;
+  border:1px solid rgba(255,255,255,.13)!important;border-radius:999px!important;
+  background:rgba(255,255,255,.07)!important;
+}
+#regularPortal .portal-nav a{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:42px!important;padding:0 18px!important;border-radius:999px!important;
+  color:#e4eee8!important;text-decoration:none!important;font-size:13px!important;font-weight:700!important;
+  letter-spacing:.01em!important;white-space:nowrap!important;
+  transition:background .2s ease,color .2s ease,transform .2s ease!important;
+}
+#regularPortal .portal-nav a:hover,
+#regularPortal .portal-nav a:focus-visible{
+  background:rgba(16,185,129,.22)!important;color:#8cf0c5!important;
+  outline:1px solid rgba(16,185,129,.45)!important;transform:translateY(-1px)!important;
+}
+#regularPortal .portal-header-actions{
+  justify-self:end!important;display:flex!important;align-items:center!important;gap:12px!important;
+}
+#regularPortal .portal-user-label{font-size:12px!important}
+#regularPortal .portal-signout{
+  min-height:40px!important;padding:0 16px!important;border-radius:999px!important;
+  font-weight:750!important;
+}
+#regularPortal .portal-main{padding-top:76px!important}
+#regularPortal .portal-hero{
+  background:
+    linear-gradient(100deg,rgba(4,12,9,.40),rgba(4,12,9,.22) 55%,rgba(5,13,11,.36)),
+    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=90") center/cover no-repeat!important;
+  border:0!important;box-shadow:none!important;
+}
+#regularPortal .portal-search-panel{
+  background:rgba(5,16,11,.48)!important;
+  border:1px solid rgba(210,245,225,.34)!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.20)!important;
+  backdrop-filter:blur(9px) saturate(115%)!important;
+  -webkit-backdrop-filter:blur(9px) saturate(115%)!important;
+}
+#regularPortal .portal-trust-strip,
+#regularPortal .portal-philosophy,
+#regularPortal .portal-listing-section,
+#regularPortal .portal-how{
+  background:rgba(5,13,9,.28)!important;
+  border-color:rgba(220,245,229,.14)!important;
+  backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;
+}
+#regularPortal .vacancy-card,
+#regularPortal .vacancy-property-card{
+  background:rgba(8,19,13,.30)!important;
+  border:1px solid rgba(220,245,229,.34)!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.16)!important;
+  backdrop-filter:blur(7px) saturate(115%)!important;
+  -webkit-backdrop-filter:blur(7px) saturate(115%)!important;
+}
+#regularPortal .portal-how-steps article{
+  background:rgba(8,19,13,.30)!important;
+  border-color:rgba(220,245,229,.30)!important;
+  backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important;
+}
+#regularPortal .portal-footer{background:rgba(4,10,7,.66)!important}
+@media(max-width:900px){
+  #regularPortal .portal-header{
+    min-height:68px!important;grid-template-columns:1fr auto!important;
+    gap:10px!important;padding:8px 16px!important;
+  }
+  #regularPortal .portal-header-actions{gap:8px!important}
+  #regularPortal .portal-user-label{display:none!important}
+  #regularPortal .portal-nav{
+    position:fixed!important;inset:auto 12px 12px 12px!important;z-index:200!important;
+    display:flex!important;justify-content:space-around!important;gap:4px!important;
+    padding:7px!important;border:1px solid rgba(220,245,229,.25)!important;
+    border-radius:18px!important;background:rgba(5,12,9,.91)!important;
+    box-shadow:0 12px 35px rgba(0,0,0,.38)!important;
+    backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;
+  }
+  #regularPortal .portal-nav a{
+    flex:1!important;min-height:46px!important;padding:0 8px!important;
+    font-size:11px!important;text-align:center!important;
+  }
+  #regularPortal .portal-menu-toggle{display:none!important}
+  #regularPortal .portal-main{padding-top:68px!important;padding-bottom:90px!important}
+  #regularPortal .portal-hero{
+    min-height:0!important;padding:58px 18px 38px!important;
+    background:
+      linear-gradient(100deg,rgba(4,12,9,.30),rgba(4,12,9,.20) 55%,rgba(5,13,11,.32)),
+      url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=90") center/cover no-repeat!important;
+  }
+  #regularPortal .portal-trust-strip,
+  #regularPortal .portal-philosophy,
+  #regularPortal .portal-listing-section,
+  #regularPortal .portal-how{background:rgba(5,13,9,.25)!important}
+}
+@media(max-width:420px){
+  #regularPortal .portal-brand small{font-size:7px!important}
+  #regularPortal .portal-signout{min-height:36px!important;padding:0 11px!important;font-size:11px!important}
+  #regularPortal .portal-nav a{font-size:10px!important;padding:0 4px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #regularPortal .portal-nav a{transition:none!important}
+}
