@@ -97,12 +97,14 @@ export default async function handler(req, res) {
       if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 500) return res.status(400).json({ error: "Enter a valid unit count between 1 and 500." });
       if (!Number.isFinite(monthlyRent) || monthlyRent <= 0) return res.status(400).json({ error: "Enter a valid monthly rent for each unit." });
       const { payload } = await requireIdentity(req);
-      if (!propertyPhotoKey.startsWith(payload.sub + "/properties/") || propertyPhotoKey.includes("..")) return res.status(400).json({ error: "Upload a valid apartment photo before saving this property." });
-      await verifyProfilePhoto(propertyPhotoKey, propertyPhotoType);
+      if (propertyPhotoKey) {
+        if (!propertyPhotoKey.startsWith(payload.sub + "/properties/") || propertyPhotoKey.includes("..")) return res.status(400).json({ error: "Upload a valid apartment photo before saving this property." });
+        await verifyProfilePhoto(propertyPhotoKey, propertyPhotoType);
+      }
       const rows = await sql`
         WITH created_property AS (
           INSERT INTO properties(landlord_id,name,address,status,property_photo_key)
-          VALUES(${user.id},${name},${address},'active',${propertyPhotoKey})
+          VALUES(${user.id},${name},${address},'active',${propertyPhotoKey || null})
           RETURNING id,name,address,county,status,created_at,property_photo_key
         ),
         created_units AS (
