@@ -3,6 +3,12 @@ import { createAuthClient } from "https://esm.sh/@neon/neon-js@latest/auth";
 const AUTH_URL = "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth";
 const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
+const welcomeScreen = document.getElementById("welcomeScreen");
+
+function hideWelcomeScreen() {
+  if (welcomeScreen) welcomeScreen.hidden = true;
+  document.body.classList.add("workspace-active");
+}
 const signInForm = document.getElementById("signInForm");
 const registerForm = document.getElementById("registerForm");
 const resetPasswordForm = document.getElementById("resetPasswordForm");
@@ -1404,6 +1410,8 @@ async function loadTenantPortal(token, user) {
 }
 
 async function routeUser(user, token) {
+  // A validated account always leaves the public welcome screen before its workspace opens.
+  hideWelcomeScreen();
   if (user.role === "landlord" && user.applicationStatus === "pending") {
     clearStatus("Application received", "Your landlord application is pending review. Nova's platform administrator will review your details and contact you using the phone number you submitted. The target review time is within 24 hours. Your landlord workspace remains locked until approval.");
     addSignOut();
@@ -1802,9 +1810,7 @@ if (googleSignInButton) {
 }
 
 document.body.classList.add("auth-locked");
-const welcomeScreen = document.getElementById("welcomeScreen");
-const welcomeLoginButton = document.getElementById("welcomeLoginButton");
-const welcomeSignupButton = document.getElementById("welcomeSignupButton");
+const welcomeGetStartedButton = document.getElementById("welcomeGetStartedButton");
 const hasPendingAuthFlow = Boolean(sessionStorage.getItem("novaPendingEmail") || sessionStorage.getItem("novaGoogleSignInPending") === "true" || caretakerInviteToken || tenantInviteToken);
 gate.hidden = !hasPendingAuthFlow;
 if (welcomeScreen) welcomeScreen.hidden = hasPendingAuthFlow;
@@ -1823,8 +1829,7 @@ function openNovaAuth(mode) {
   const focusTarget = mode === "signup" ? document.getElementById("registerName") : document.getElementById("authEmail");
   window.setTimeout(() => focusTarget?.focus(), 80);
 }
-welcomeLoginButton?.addEventListener("click", () => openNovaAuth("login"));
-welcomeSignupButton?.addEventListener("click", () => openNovaAuth("signup"));
+welcomeGetStartedButton?.addEventListener("click", () => openNovaAuth("login"));
 if (sessionStorage.getItem("novaPendingEmail")) {
   signInForm.hidden = true;
   registerForm.hidden = true;
