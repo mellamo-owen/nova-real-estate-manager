@@ -4377,11 +4377,21 @@ table,thead,tbody,tr,th,td{
   #regularPortal *,#regularPortal *:before,#regularPortal *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
-/* Keep the public welcome screen out of every authenticated workspace. */
-body:not(.auth-locked) #welcomeScreen,
-body:has(#authGate:not([hidden])) #welcomeScreen {
+/* The welcome screen is a standalone public entry page, never part of a signed-in workspace. */
+#welcomeScreen[hidden],
+body.workspace-active #welcomeScreen,
+body:not(.auth-locked) #welcomeScreen {
   display: none !important;
 }
+.welcome-get-started{
+  display:flex;align-items:center;justify-content:space-between;gap:30px;
+  min-width:210px;min-height:56px;padding:0 25px;border:1px solid #10B981;
+  border-radius:999px;background:#10B981;color:#061b14;font-size:14px;
+  font-weight:800;box-shadow:0 12px 30px rgba(16,185,129,.2);
+}
+.welcome-get-started span{font-size:20px}
+.welcome-get-started:hover{background:#20ce95;box-shadow:0 16px 34px rgba(16,185,129,.3)}
+@media(max-width:640px){.welcome-get-started{width:100%;min-height:54px}}
 
 /* Mobile readability and button alignment pass — presentation only. */
 @media (max-width: 760px) {
