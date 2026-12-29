@@ -1730,7 +1730,7 @@ async function routeUser(user, token) {
 }
 
 function applyProfilePhoto(url) {
-  document.querySelectorAll(".workspace > .avatar, .sidebar-bottom > .user > .avatar, .topbar .top-right > .avatar").forEach((avatar) => {
+  document.querySelectorAll(".workspace > .avatar, .sidebar-bottom > .user > .avatar, .topbar .top-right > .avatar, #adminContactAvatar").forEach((avatar) => {
     const image = document.createElement("img"); image.src = url; image.alt = "Profile photo"; image.loading = "lazy";
     avatar.replaceChildren(image); avatar.classList.add("has-profile-photo");
   });
@@ -1924,7 +1924,7 @@ registerForm.addEventListener("submit", async (event) => {
   };
   const email = document.getElementById("registerEmail").value.trim();
   const password = document.getElementById("registerPassword").value;
-  if ((details.accountType === "landlord" || caretakerInviteToken) && !pendingProfilePhoto) {
+  if (details.accountType === "landlord" && !pendingProfilePhoto) {
     showMessage("Upload a profile photo to continue.");
     return;
   }
@@ -2042,7 +2042,7 @@ signInForm.addEventListener("submit", async (event) => {
     const accepted = await validateSession({ waitForSession: true });
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
   } catch (error) {
-    showMessage(error?.message || "Sign-in failed. Check your details and try again.");
+    showMessage("Invalid email or password");
   } finally {
     signInButton.disabled = false;
     signInButton.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
