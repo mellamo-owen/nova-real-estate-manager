@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { createProfilePhotoDownload } from "../../lib/storage.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
     const q = String(req.query?.q || "").trim().slice(0, 120);
     const rows = await sql`
       SELECT vl.id, vl.headline, vl.description, vl.monthly_rent, vl.bedrooms,
-             p.name AS property_name, p.address, p.county, u.unit_number,
+             p.name AS property_name, p.address, p.county, p.property_photo_key, u.unit_number,
              'available_now' AS availability_status
       FROM vacancy_listings vl
       JOIN properties p ON p.id = vl.property_id
@@ -40,7 +41,17 @@ export default async function handler(req, res) {
       ORDER BY vl.created_at DESC
       LIMIT 100
     `;
-    return res.status(200).json({ vacancies: rows });
+    const listings = await Promise.all(rows.map(async (row) => {
+      const { property_photo_key: photoKey, ...listing } = row;
+      if (!photoKey) return { ...listing, image_url: "" };
+      try {
+        return { ...listing, image_url: await createProfilePhotoDownload(photoKey, 3600) };
+      } catch (error) {
+        console.error("Could not create public property photo URL:", error.message);
+        return { ...listing, image_url: "" };
+      }
+    }));
+    return res.status(200).json({ vacancies: listings });
   } catch (error) {
     console.error("Vacancy search failed:", error.message);
     return res.status(500).json({ error: "Vacancies are temporarily unavailable." });
