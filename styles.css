@@ -4570,3 +4570,49 @@ body {
 .property-photo-picker-preview{display:flex;flex-wrap:wrap;gap:3px;align-content:center;justify-content:center;padding:4px}
 .property-photo-picker-preview img{width:36px;height:30px;object-fit:cover;border-radius:5px}
 .sale-enquiry-card{margin-bottom:12px}
+
+
+/* Caretaker workspace navigation and service request register */
+.caretaker-portal{display:grid;grid-template-columns:258px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;background:#f3f5f8;color:#101828}
+.caretaker-topbar{grid-column:1/-1;padding:13px 30px;background:#080B0A;border-bottom:1px solid #1f2937;color:#fff;min-height:76px}
+.caretaker-brand{color:#fff;gap:14px}
+.caretaker-brand img{width:50px;height:50px;filter:drop-shadow(0 5px 12px rgba(16,185,129,.22))}
+.caretaker-brand b{font-size:24px;color:#fff}
+.caretaker-brand small{color:#a7b3c2}
+.caretaker-account small{color:#a7b3c2}
+.caretaker-account button{background:#10B981;color:#06130e}
+.caretaker-sidebar{position:sticky;top:76px;min-height:calc(100vh - 76px);height:calc(100vh - 76px);overflow-y:auto;background:#080B0A;padding:25px 15px 20px;color:#cbd5e1;display:flex;flex-direction:column;gap:10px}
+.caretaker-sidebar-label{padding:0 11px 8px;color:#8793a3;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.caretaker-side-nav{display:grid;gap:6px}
+.caretaker-side-nav button{width:100%;min-height:44px;border:0;border-radius:10px;padding:0 12px;text-align:left;background:transparent;color:#cbd5e1;font-size:12px;font-weight:650;transition:background .15s,color .15s}
+.caretaker-side-nav button:hover,.caretaker-side-nav button.active{background:#172b29;color:#fff;box-shadow:inset 3px 0 #10B981}
+.caretaker-sidebar-note{margin-top:auto;padding:15px;border:1px solid #263a36;border-radius:12px;background:#101c19;display:grid;gap:7px}
+.caretaker-sidebar-note b{font-size:11px;color:#6ee7b7}
+.caretaker-sidebar-note span{font-size:10px;line-height:1.5;color:#aab8b1}
+.caretaker-main{width:min(100%,1280px);margin:0 auto;padding:30px clamp(18px,3vw,42px);min-width:0}
+.caretaker-welcome,.caretaker-section{scroll-margin-top:100px}
+.caretaker-service-form{background:#fff;border:1px solid #e2e9e5;border-radius:15px;padding:18px;margin-bottom:14px}
+.caretaker-service-description{grid-column:1/-1}
+.caretaker-service-description textarea{width:100%;resize:vertical;border:1px solid #dce5df;border-radius:8px;padding:10px;font:inherit;color:#263c32}
+.caretaker-service-card{background:#fff;border:1px solid #e5eaf0;border-radius:13px;padding:16px}
+.caretaker-service-card h3{font:750 15px Manrope;margin:0 0 7px;color:#233d33}
+.caretaker-service-card p{font-size:11px;color:#718078;line-height:1.55;margin:0 0 8px;white-space:pre-wrap}
+.caretaker-service-card small{font-size:10px;color:#829087}
+.service-request-controls{display:grid;grid-template-columns:150px minmax(160px,1fr) auto;gap:8px;margin-top:14px}
+.service-request-controls select,.service-request-controls input{min-width:0;border:1px solid #dce5df;border-radius:8px;padding:9px;font:inherit}
+@media(max-width:760px){
+  .caretaker-portal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
+  .caretaker-topbar{padding:11px 14px;gap:10px;flex-wrap:wrap}
+  .caretaker-brand img{width:43px;height:43px}
+  .caretaker-brand b{font-size:21px}
+  .caretaker-sidebar{position:sticky;top:76px;z-index:40;min-height:0;height:auto;padding:8px 10px;background:#101916;border-bottom:1px solid #243b34}
+  .caretaker-sidebar-label,.caretaker-sidebar-note{display:none}
+  .caretaker-side-nav{display:flex;overflow-x:auto;gap:7px;scrollbar-width:thin;padding-bottom:3px}
+  .caretaker-side-nav button{width:auto;min-width:max-content;min-height:38px;padding:0 12px}
+  .caretaker-main{padding:20px 14px}
+  .caretaker-account{margin-left:auto}
+  .caretaker-account div{display:none}
+  .caretaker-tenant-form{grid-template-columns:1fr}
+  .caretaker-service-description{grid-column:auto}
+  .service-request-controls{grid-template-columns:1fr}
+}

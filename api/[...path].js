@@ -14,6 +14,7 @@ import profilePhoto from "../server/api/profile-photo.js";
 import referralOffers from "../server/api/referral-offers.js";
 import register from "../server/api/register.js";
 import subscriptions from "../server/api/subscriptions.js";
+import serviceRequests from "../server/api/service-requests.js";
 import tenantHome from "../server/api/tenant-home.js";
 import vacancies from "../server/api/vacancies.js";
 
@@ -34,6 +35,7 @@ const handlers = {
   "referral-offers": referralOffers,
   "register": register,
   "subscriptions": subscriptions,
+  "service-requests": serviceRequests,
   "tenant-home": tenantHome,
   "vacancies": vacancies,
 };

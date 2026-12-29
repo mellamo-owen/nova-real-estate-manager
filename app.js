@@ -9,7 +9,8 @@ document.addEventListener("DOMContentLoaded", () => {
     remittances: [],
     rentCharges: [],
     moveOuts: [],
-    saleEnquiries: []
+    saleEnquiries: [],
+    serviceRequests: []
   };
 
   const money = (amount) => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(amount);
@@ -56,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }));
     await loadLandlordFinances();
     await loadMoveOuts();
+    await loadServiceRequests();
     render();
     await loadCaretakers();
   }
@@ -100,6 +102,55 @@ document.addEventListener("DOMContentLoaded", () => {
     if(!response.ok) throw new Error(data.error||"Could not load move-out requests.");
     state.moveOuts=data.requests||[];
   }
+  async function loadServiceRequests() {
+    if (!portfolioToken) return;
+    const response = await fetch("/api/service-requests", { headers: { Authorization: "Bearer " + portfolioToken } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not load unit service requests.");
+    state.serviceRequests = data.requests || [];
+    renderServiceRequests();
+  }
+
+  function renderServiceRequests() {
+    const host = $("serviceRequestRows");
+    if (!host) return;
+    host.replaceChildren();
+    if (!state.serviceRequests.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No service requests have been reported by your caretakers.";
+      host.append(empty);
+      return;
+    }
+    state.serviceRequests.forEach(request => {
+      const card = document.createElement("article");
+      card.className = "caretaker-service-card";
+      const title = document.createElement("h3");
+      title.textContent = request.title + " · " + request.property_name + " / Unit " + request.unit_number;
+      const details = document.createElement("p");
+      details.textContent = request.description;
+      const meta = document.createElement("small");
+      meta.textContent = "Reported by " + request.reporter_name + " · " + new Date(request.created_at).toLocaleString("en-KE") + " · Current status: " + request.status.replace(/_/g," ");
+      const controls = document.createElement("div");
+      controls.className = "service-request-controls";
+      const select = document.createElement("select");
+      select.setAttribute("aria-label","Update service request status");
+      [["open","Open"],["in_progress","In progress"],["resolved","Resolved"],["closed","Closed"]].forEach(([value,label]) => {
+        const option = document.createElement("option"); option.value=value; option.textContent=label; select.append(option);
+      });
+      select.value = request.status;
+      const notes = document.createElement("input");
+      notes.type = "text"; notes.maxLength=1200; notes.placeholder="Resolution / follow-up note (optional)";
+      notes.value = request.resolution_notes || "";
+      const save = document.createElement("button");
+      save.type="button"; save.className="secondary"; save.textContent="Save update";
+      save.dataset.serviceUpdate=request.id;
+      controls.append(select,notes,save);
+      card.append(title,details,meta,controls);
+      host.append(card);
+    });
+  }
+
 
   async function loadCaretakers() {
     if (!portfolioToken) return;
@@ -562,6 +613,30 @@ const confirmButton = event.target.closest("[data-confirm]");
           toast("Receipt confirmation saved.");
         }).catch(error => { confirmButton.disabled = false; toast(error.message); });
       }
+    }
+  });
+
+  document.addEventListener("click", async event => {
+    const button = event.target.closest("[data-service-update]");
+    if (!button) return;
+    const card = button.closest(".caretaker-service-card");
+    const select = card?.querySelector("select");
+    const notes = card?.querySelector("input");
+    if (!select) return;
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/service-requests", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + portfolioToken },
+        body: JSON.stringify({ requestId: button.dataset.serviceUpdate, status: select.value, resolutionNotes: notes?.value || "" })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not update the service request.");
+      await loadServiceRequests();
+      toast("Service request updated.");
+    } catch (error) {
+      toast(error.message);
+      button.disabled = false;
     }
   });
 
