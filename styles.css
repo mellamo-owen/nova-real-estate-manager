@@ -4376,3 +4376,9 @@ table,thead,tbody,tr,th,td{
 @media(prefers-reduced-motion:reduce){
   #regularPortal *,#regularPortal *:before,#regularPortal *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Keep the public welcome screen out of every authenticated workspace. */
+body:not(.auth-locked) #welcomeScreen,
+body:has(#authGate:not([hidden])) #welcomeScreen {
+  display: none !important;
+}
