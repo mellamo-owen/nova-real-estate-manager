@@ -169,7 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (name) name.textContent = data.fullName || "Nova Super Admin";
       if (phone) { phone.textContent = data.phone || "0723510672"; phone.href = "tel:" + (data.phone || "0723510672"); }
       if (call) call.href = "tel:" + (data.phone || "0723510672");
-      if (whatsapp) whatsapp.href = "https://wa.me/" + String(data.phone || "0723510672").replace(/\\D/g, "").replace(/^0/, "254");
+      if (whatsapp) whatsapp.href = "https://wa.me/" + String(data.phone || "0723510672").replace(/\D/g, "").replace(/^0/, "254");
       if (avatar && data.photoUrl) {
         const image = document.createElement("img");
         image.src = data.photoUrl;
