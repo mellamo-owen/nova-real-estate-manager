@@ -103,8 +103,11 @@ export default async function handler(req, res) {
       const monthlyRent = Number(body.monthlyRent);
       const legacyPhotoKey = String(body.propertyPhotoKey || "").trim();
       const legacyPhotoType = String(body.propertyPhotoType || "").trim().toLowerCase();
+      if (Array.isArray(body.propertyPhotoKeys) && body.propertyPhotoKeys.length > 10) {
+        return res.status(400).json({ error: "You can add up to 10 property photos." });
+      }
       const propertyPhotoKeys = Array.isArray(body.propertyPhotoKeys)
-        ? body.propertyPhotoKeys.slice(0, 10).map(value => String(value || "").trim()).filter(Boolean)
+        ? body.propertyPhotoKeys.map(value => String(value || "").trim()).filter(Boolean)
         : (legacyPhotoKey ? [legacyPhotoKey] : []);
       const propertyPhotoTypes = Array.isArray(body.propertyPhotoTypes)
         ? body.propertyPhotoTypes.slice(0, 10).map(value => String(value || "").trim().toLowerCase())
