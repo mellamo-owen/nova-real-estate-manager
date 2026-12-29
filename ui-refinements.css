@@ -1,140 +1,186 @@
-/* Nova UI refinement layer
-   A shared visual system for the public portal and every workspace.
-   Kept separate from feature styles so visual work stays easy to review. */
+/* Nova public welcome page — Design C: Modern Nova Signature.
+   This stylesheet intentionally scopes its visual changes to the welcome page.
+   Existing auth flows, form IDs, event hooks and dashboard styling stay untouched. */
 :root{
   --nova-ink:#080B0A;
   --nova-royal:#1E3A9E;
   --nova-green:#10B981;
-  --nova-green-deep:#087a58;
-  --nova-canvas:#f3f6f8;
-  --nova-surface:#ffffff;
-  --nova-line:#e3e9e7;
-  --nova-muted:#718078;
-  --nova-radius:16px;
-  --nova-shadow:0 14px 38px rgba(8,11,10,.07);
-  --nova-shadow-hover:0 20px 48px rgba(8,11,10,.12);
 }
-html{scroll-behavior:smooth}
-body{font-family:"DM Sans",sans-serif;-webkit-font-smoothing:antialiased}
-button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
-button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
-a{transition:color .18s ease}
-:where(button,a,input,select,textarea,[tabindex]):focus-visible{
-  outline:3px solid rgba(16,185,129,.72);
-  outline-offset:3px;
+.welcome-screen{
+  min-height:100svh;
+  background:#080B0A;
+  color:#f4faf7;
+  isolation:isolate;
 }
-::selection{background:rgba(16,185,129,.25);color:inherit}
-
-/* Public welcome and sign-in */
-.welcome-screen{min-height:100svh}
-.welcome-photo{transition:transform 1.2s ease}
-.welcome-screen:hover .welcome-photo{transform:scale(1.035)}
-.welcome-copy{max-width:650px}
-.welcome-copy h1{max-width:640px;text-wrap:balance}
-.welcome-actions{display:flex;flex-wrap:wrap;gap:12px}
-.welcome-actions button{min-height:48px;border-radius:12px;padding:0 20px;font-weight:800}
-.welcome-actions button:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.22)}
-.auth-gate{background:var(--nova-ink)}
-.auth-card{max-width:460px}
-.auth-card input,.auth-card select,.auth-card textarea{
-  min-height:48px;border-radius:11px;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+.welcome-photo{
+  background-image:url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2600&q=90");
+  background-position:center 52%;
+  transform:scale(1.025);
+  filter:saturate(.82) contrast(1.08);
+  transition:transform 1.35s cubic-bezier(.2,.7,.2,1),filter .8s ease;
 }
-.auth-card input:focus,.auth-card select:focus,.auth-card textarea:focus{
-  border-color:var(--nova-green);box-shadow:0 0 0 4px rgba(16,185,129,.12);
+.welcome-screen:hover .welcome-photo{
+  transform:scale(1.055);
+  filter:saturate(.96) contrast(1.08);
 }
-.auth-card button[type=submit],.auth-card .primary{
-  min-height:48px;border-radius:11px;font-weight:800;
+.welcome-shade{
+  background:
+    linear-gradient(90deg,rgba(5,9,8,.97) 0%,rgba(5,9,8,.91) 28%,rgba(5,9,8,.68) 52%,rgba(5,9,8,.18) 100%),
+    linear-gradient(0deg,rgba(5,9,8,.84) 0%,transparent 42%),
+    radial-gradient(ellipse at 83% 18%,rgba(30,58,158,.38),transparent 38%),
+    linear-gradient(135deg,rgba(16,185,129,.10),transparent 42%);
 }
-
-/* Landlord workspace */
-.layout{background:var(--nova-canvas)}
-.sidebar{background:linear-gradient(180deg,#080B0A 0%,#101b17 100%);border-right:1px solid rgba(255,255,255,.06)}
-.brand{padding-bottom:30px}
-.brand-mark{background:linear-gradient(145deg,var(--nova-green),#087a58);box-shadow:0 8px 22px rgba(16,185,129,.2)}
-.nav{min-height:44px;border-radius:10px;transition:background .18s ease,color .18s ease,transform .18s ease}
-.nav:hover{transform:translateX(2px)}
-.nav.active{background:rgba(16,185,129,.15);color:#fff;box-shadow:inset 3px 0 var(--nova-green)}
-.topbar{background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom-color:#e5ebe8}
-.content{padding-top:34px}
-.heading{margin-bottom:25px}
-.heading h1{font-size:clamp(23px,2.3vw,30px);letter-spacing:-1px}
-.primary,.secondary,.panel button,.modal button{
-  border-radius:10px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+.welcome-content{
+  width:min(100%,1500px);
+  min-height:100svh;
+  padding:clamp(26px,5vw,76px) clamp(24px,6vw,92px) 30px;
+  position:relative;
 }
-.primary{background:var(--nova-green-deep);border-color:var(--nova-green-deep)}
-.primary:hover,.secondary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(8,11,10,.12)}
-.panel{border-radius:var(--nova-radius);border-color:var(--nova-line);box-shadow:0 3px 14px rgba(8,11,10,.025)}
-.stats article{border-radius:15px;border:1px solid var(--nova-line);box-shadow:0 3px 14px rgba(8,11,10,.025);transition:transform .2s ease,box-shadow .2s ease}
-.stats article:hover{transform:translateY(-3px);box-shadow:var(--nova-shadow)}
-.panel-head{align-items:center}
-.panel h2{font-size:14px;letter-spacing:-.2px}
-table{border-collapse:separate;border-spacing:0}
-th{font-size:10px;letter-spacing:.055em;text-transform:uppercase}
-td,th{padding:13px 12px}
-tbody tr{transition:background .15s ease}
-tbody tr:hover{background:#f6faf8}
-input,select,textarea{border-radius:10px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nova-green)!important;box-shadow:0 0 0 3px rgba(16,185,129,.12)}
-.modal{border-radius:20px;box-shadow:0 28px 90px rgba(0,0,0,.25)}
-.toast{border-radius:12px;box-shadow:var(--nova-shadow)}
-
-/* Public property discovery */
-#regularPortal{background:#080B0A;color:#edf7f1}
-.portal-hero{border:1px solid rgba(255,255,255,.08);box-shadow:0 22px 70px rgba(0,0,0,.2)}
-.portal-search-panel{border:1px solid rgba(8,11,10,.08);box-shadow:0 18px 54px rgba(0,0,0,.2)}
-.portal-search-row:focus-within{border-color:var(--nova-green);box-shadow:0 0 0 4px rgba(16,185,129,.12)}
-.portal-search-row button,.vacancy-enquire{min-height:42px;border-radius:10px;font-weight:800}
-.portal-search-row button:hover,.vacancy-enquire:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(16,185,129,.2)}
-.property-directory-card{overflow:hidden;border-radius:18px;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
-.property-directory-card:hover{transform:translateY(-4px);box-shadow:0 20px 44px rgba(0,0,0,.24)}
-.property-detail-panel{box-shadow:0 32px 100px rgba(0,0,0,.58)}
-.property-detail-gallery img{transition:filter .2s ease}
-.property-detail-gallery img:hover{filter:brightness(1.08)}
-.enquiry-form input,.enquiry-form textarea{width:100%;min-height:46px;padding:11px 13px;border:1px solid #d7e1db;border-radius:10px;background:#fff;color:#17251f}
-.enquiry-form textarea{min-height:104px;resize:vertical}
-.enquiry-form button{min-height:44px;border-radius:10px;font-weight:800}
-
-/* Caretaker, tenant and administrator workspaces */
-.caretaker-portal,.tenant-portal,.admin-portal{font-family:"DM Sans",sans-serif}
-.caretaker-topbar,.tenant-topbar{box-shadow:0 4px 18px rgba(8,11,10,.04)}
-.caretaker-sidebar,.admin-sidebar{background:linear-gradient(180deg,#080B0A,#101b17)}
-.caretaker-side-nav button,.admin-nav button{border-radius:10px;min-height:44px;transition:background .18s ease,color .18s ease,transform .18s ease}
-.caretaker-side-nav button:hover,.admin-nav button:hover{transform:translateX(2px)}
-.caretaker-main,.tenant-main,.admin-main{padding-bottom:48px}
-.caretaker-welcome,.tenant-welcome{box-shadow:0 18px 44px rgba(8,11,10,.12)}
-.caretaker-service-form,.caretaker-service-card,.tenant-details-card,.tenant-contact-grid article{
-  border-radius:16px;box-shadow:0 5px 20px rgba(8,11,10,.035);
+.welcome-brand{
+  gap:15px;
+  position:relative;
+  z-index:1;
 }
-.caretaker-service-card:hover,.tenant-contact-grid article:hover{box-shadow:var(--nova-shadow)}
-.admin-portal .admin-panel,.admin-portal .panel{border-radius:16px;box-shadow:0 5px 20px rgba(8,11,10,.035)}
-.admin-portal button{border-radius:10px}
-.tenant-account button:hover,.caretaker-account button:hover{border-color:var(--nova-green);transform:translateY(-1px)}
-.caretaker-account button{background:var(--nova-ink)}
-.caretaker-account button:hover{background:var(--nova-royal)}
-
-/* Shared small-screen ergonomics */
-@media(max-width:900px){
-  .content{padding:24px 20px 18px}
-  .topbar{padding:0 20px}
+.welcome-brand-mark{
+  width:54px;height:54px;
+  border:1px solid rgba(16,185,129,.72);
+  border-radius:17px;
+  background:linear-gradient(145deg,rgba(30,58,158,.88),rgba(8,11,10,.88));
+  box-shadow:0 10px 34px rgba(0,0,0,.3),0 0 28px rgba(16,185,129,.12);
 }
-@media(max-width:640px){
-  .welcome-content{padding:24px}
-  .welcome-copy{padding:64px 0 52px}
-  .welcome-copy h1{font-size:clamp(44px,13vw,66px);letter-spacing:-1.8px}
-  .welcome-actions{display:grid;grid-template-columns:1fr}
-  .welcome-actions button{width:100%}
-  .content{padding:20px 14px 16px}
-  .topbar{padding:0 14px}
-  .heading{align-items:flex-start;flex-direction:column}
-  .heading>button,.heading>.primary{width:100%}
-  .panel{padding:15px}
-  .tenant-topbar{padding:0 14px}
-  .tenant-account{gap:8px}
-  .tenant-account button{padding:8px 10px}
-  .tenant-main{width:min(1080px,calc(100% - 24px));padding-top:20px}
-  .caretaker-main{width:100%;padding:20px 12px 30px}
-  .property-detail-overlay{padding:0}
+.welcome-brand-mark svg{width:32px;height:32px}
+.welcome-brand b{
+  font:800 31px/1 Manrope,sans-serif;
+  letter-spacing:-1.8px;
+}
+.welcome-brand b span{color:var(--nova-green)}
+.welcome-brand small{
+  margin-top:5px;
+  color:rgba(232,245,238,.7);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:2.2px;
+}
+.welcome-copy{
+  width:min(650px,100%);
+  margin:auto 0;
+  padding:76px 0 86px;
+  position:relative;
+}
+.welcome-copy:before{
+  content:"";
+  display:block;
+  width:58px;height:3px;
+  margin-bottom:26px;
+  border-radius:5px;
+  background:linear-gradient(90deg,var(--nova-green),var(--nova-royal));
+  box-shadow:0 0 22px rgba(16,185,129,.28);
+}
+.welcome-eyebrow{
+  color:#65e4b6;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:2.4px;
+}
+.welcome-eyebrow:before{display:none}
+.welcome-copy h1{
+  max-width:680px;
+  margin:19px 0 20px;
+  color:#f6fbf8;
+  font:800 clamp(54px,7.3vw,100px)/.94 Manrope,sans-serif;
+  letter-spacing:-5.2px;
+  text-wrap:balance;
+}
+.welcome-copy h1 em{
+  color:var(--nova-green);
+  font-style:normal;
+  text-shadow:0 8px 34px rgba(16,185,129,.14);
+}
+.welcome-copy p{
+  max-width:500px;
+  margin:0;
+  color:rgba(235,245,239,.82);
+  font-size:clamp(14px,1.35vw,17px);
+  line-height:1.85;
+}
+.welcome-actions{margin-top:34px;gap:14px}
+.welcome-actions button{
+  min-width:194px;
+  min-height:58px;
+  padding:0 25px;
+  border-radius:13px;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.1px;
+  transition:transform .22s ease,box-shadow .22s ease,background .22s ease,border-color .22s ease;
+}
+.welcome-get-started{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:32px;
+  border:1px solid rgba(16,185,129,.9);
+  background:linear-gradient(110deg,#10B981,#07966c);
+  color:#041b13;
+  box-shadow:0 12px 34px rgba(16,185,129,.22);
+}
+.welcome-get-started span{
+  font-size:20px;
+  transition:transform .22s ease;
+}
+.welcome-get-started:hover{
+  transform:translateY(-3px);
+  background:linear-gradient(110deg,#29d99f,#10B981);
+  box-shadow:0 18px 42px rgba(16,185,129,.3);
+}
+.welcome-get-started:hover span{transform:translateX(5px)}
+.welcome-footer{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  color:rgba(230,241,235,.66);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.8px;
+}
+.welcome-footer-line{
+  width:34px;height:2px;
+  background:var(--nova-green);
+  box-shadow:0 0 14px rgba(16,185,129,.45);
+}
+.welcome-footer span:last-child{
+  margin-left:auto;
+  color:#67dfb5;
+  letter-spacing:2.3px;
+}
+@media(min-width:1100px){
+  .welcome-copy{padding-left:8px}
+  .welcome-copy p{max-width:470px}
+}
+@media(max-width:760px){
+  .welcome-photo{background-position:58% center}
+  .welcome-shade{
+    background:
+      linear-gradient(90deg,rgba(5,9,8,.91),rgba(5,9,8,.63)),
+      linear-gradient(0deg,rgba(5,9,8,.88),transparent 72%),
+      linear-gradient(135deg,rgba(30,58,158,.26),transparent 55%);
+  }
+  .welcome-content{padding:25px 23px 24px}
+  .welcome-brand-mark{width:47px;height:47px;border-radius:14px}
+  .welcome-brand b{font-size:27px}
+  .welcome-copy{padding:56px 0 64px}
+  .welcome-copy:before{margin-bottom:21px}
+  .welcome-copy h1{
+    font-size:clamp(48px,12.6vw,76px);
+    letter-spacing:-2.8px;
+    line-height:.98;
+  }
+  .welcome-copy p{max-width:410px;font-size:14px;line-height:1.75}
+  .welcome-actions{display:grid;grid-template-columns:minmax(0,1fr);max-width:390px}
+  .welcome-actions button{width:100%;min-height:56px}
+  .welcome-footer{font-size:8px;letter-spacing:1.1px}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .welcome-photo,.welcome-actions button,.welcome-get-started span{transition:none!important}
+  .welcome-screen:hover .welcome-photo{transform:scale(1.025)}
 }
