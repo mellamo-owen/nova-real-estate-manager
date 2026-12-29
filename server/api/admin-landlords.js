@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     const landlords = await sql`
       SELECT au.id, au.full_name, au.email, au.phone,
              COUNT(DISTINCT p.id)::int AS property_count,
-             COUNT(u.id)::int AS unit_count
+             COUNT(DISTINCT u.id)::int AS unit_count
       FROM app_users au
       LEFT JOIN properties p ON p.landlord_id = au.id
       LEFT JOIN units u ON u.property_id = p.id

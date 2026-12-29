@@ -107,13 +107,18 @@ export default async function handler(req, res) {
         ),
         created_units AS (
           INSERT INTO units(property_id,unit_number,monthly_rent,status)
-          SELECT id,'Unit ' || generate_series,${monthlyRent},'vacant'::unit_status
-          FROM created_property CROSS JOIN generate_series(1,${unitCount})
+          SELECT cp.id,'Unit ' || gs.unit_index,${monthlyRent},'vacant'::unit_status
+          FROM created_property cp
+          CROSS JOIN generate_series(1,${unitCount}) AS gs(unit_index)
           RETURNING id
         )
         SELECT cp.*, (SELECT COUNT(*)::int FROM created_units) AS units FROM created_property cp
       `;
-      return res.status(201).json({ property: { ...rows[0], units: rows[0].units, occupied: 0, caretaker: "Unassigned" } });
+      if (!rows.length || Number(rows[0].units) !== unitCount) {
+        console.error("Property unit creation count mismatch:", { requested: unitCount, created: Number(rows[0]?.units || 0) });
+        return res.status(500).json({ error: "The property was not saved with the requested number of units. Please try again." });
+      }
+      return res.status(201).json({ property: { ...rows[0], units: Number(rows[0].units), occupied: 0, caretaker: "Unassigned" } });
     }
 
     if (type === "unit") {
