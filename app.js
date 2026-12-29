@@ -32,6 +32,9 @@ document.addEventListener("DOMContentLoaded", () => {
       location: [property.address, property.county].filter(Boolean).join(" · "),
       units: Number(property.units || 0),
       image: property.image_url || "",
+      saleEnabled: Boolean(property.sale_enabled),
+      askingPrice: Number(property.asking_price || 0),
+      saleDescription: property.sale_description || "",
       occupied: Number(property.occupied || 0),
       caretaker: property.caretaker || "Unassigned",
       tone: "blue"
@@ -140,7 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function propertyCard(property) {
     const occupancy = property.units ? Math.round(property.occupied / property.units * 100) : 0;
-    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + safe(property.image) + '" alt="' + safe(property.name) + ' apartment photo">' : '<span class="building-icon ' + safe(property.tone) + '">⌂</span>') + '<span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div></article>';
+    return '<article class="property-card"><div class="property-card-top">' + (property.image ? '<img class="property-photo" src="' + safe(property.image) + '" alt="' + safe(property.name) + ' apartment photo">' : '<span class="building-icon ' + safe(property.tone) + '">⌂</span>') + '<span class="pill pending">Active</span></div><h3>' + safe(property.name) + '</h3><p>' + safe(property.location) + '</p><div class="property-metrics"><div><b>' + property.units + '</b><small>Total units</small></div><div><b>' + property.occupied + '</b><small>Occupied</small></div><div><b>' + (property.units-property.occupied) + '</b><small>Vacant</small></div></div><div class="property-progress"><i style="width:' + occupancy + '%"></i></div><div class="property-bottom"><span>' + occupancy + '% occupancy</span><span>● ' + safe(property.caretaker || "Unassigned") + '</span></div><button class="table-action property-sale-manage" data-property-sale="' + safe(property.id) + '">' + (property.saleEnabled ? "Edit sale listing" : "List for sale") + '</button></article>';
   }
 
   function unitRow(unit) {
@@ -399,6 +402,28 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function managePropertySale(property) {
+    const saleEnabledFirst = property.saleEnabled;
+    openForm(property.saleEnabled ? "Manage property sale listing" : "List property for sale",[
+      {name:"saleStatus",label:"Sale listing status",options:saleEnabledFirst ? ["For sale","Not for sale"] : ["Not for sale","For sale"],required:false},
+      {name:"askingPrice",label:"Asking price (KSh)",type:"number",min:1,required:false,value:property.askingPrice || ""},
+      {name:"saleDescription",label:"Sale details",type:"textarea",rows:4,maxlength:1200,required:false,value:property.saleDescription || "",placeholder:"Describe the property for interested buyers"}
+    ],async data => {
+      const saleEnabled = data.saleStatus === "For sale";
+      const askingPrice = saleEnabled ? Number(data.askingPrice) : null;
+      if (saleEnabled && (!Number.isFinite(askingPrice) || askingPrice <= 0)) throw new Error("Enter a valid asking price.");
+      const response = await fetch("/api/portfolio", {
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+portfolioToken},
+        body:JSON.stringify({type:"sale",propertyId:property.id,saleEnabled,askingPrice,saleDescription:data.saleDescription || ""})
+      });
+      const result = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(result.error || "Could not update the sale listing.");
+      await loadPortfolio(portfolioToken);
+      toast(saleEnabled ? "Property sale listing updated." : "Property removed from sale listings.");
+    });
+  }
+
   function manageVacancyListing(unit) {
     openForm(unit.vacancyPublished ? "Edit public vacancy" : "Publish vacant unit", [
       {name:"headline",label:"Listing headline",placeholder:"e.g. Bright two-bedroom apartment in Njoro",value:unit.vacancyHeadline},
@@ -457,6 +482,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click",(event) => {
+    const saleManageButton = event.target.closest("[data-property-sale]");
+    if (saleManageButton) {
+      const property = state.properties.find(item => item.id === saleManageButton.dataset.propertySale);
+      if (property) managePropertySale(property);
+      return;
+    }
     const vacancyButton = event.target.closest("[data-vacancy]");
     if (vacancyButton) {
       const unit = state.units.find(item => item.recordId === vacancyButton.dataset.vacancy);
