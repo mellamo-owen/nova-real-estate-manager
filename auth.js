@@ -560,7 +560,7 @@ async function registerProfile(token, details) {
   sessionStorage.removeItem("novaPendingRegistration");
   sessionStorage.removeItem("novaPendingEmail");
   sessionStorage.removeItem("novaEmailVerifiedPending");
-  if (details.invitationToken || details.tenantInvitationToken) {
+  if (details.invitationToken || details.tenantInvitationToken || details.acceptTenantInvitation) {
     window.history.replaceState({}, "", window.location.pathname);
     sessionStorage.removeItem("novaCaretakerInviteToken");
     sessionStorage.removeItem("novaCaretakerInviteEmail");
@@ -1751,7 +1751,7 @@ function applyProfilePhoto(url) {
 
 async function validateSession({ waitForSession = false } = {}) {
   const googleFlow = sessionStorage.getItem("novaGoogleSignInPending") === "true";
-  const invitationFlow = Boolean(caretakerInviteToken || tenantInviteToken);
+  const invitationFlow = Boolean(caretakerInviteToken || tenantInviteToken || tenantInviteEmail);
   const token = await getToken({ waitForSession: waitForSession || googleFlow || invitationFlow });
   if (!token) {
     showMessage(googleFlow
@@ -1760,8 +1760,9 @@ async function validateSession({ waitForSession = false } = {}) {
     return false;
   }
   let response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
-  if (caretakerInviteToken || tenantInviteToken) {
+  if (caretakerInviteToken || tenantInviteToken || tenantInviteEmail) {
     const currentProfile = await response.clone().json().catch(() => ({}));
+    const isTenantInvitation = Boolean(tenantInviteToken || tenantInviteEmail);
     const allowedRoles = caretakerInviteToken ? ["regular_user", "caretaker"] : ["regular_user", "tenant"];
     const canAccept = response.ok
       ? allowedRoles.includes(currentProfile.user?.role)
@@ -1771,9 +1772,10 @@ async function validateSession({ waitForSession = false } = {}) {
       await registerProfile(token, {
         ...pendingRegistration,
         fullName: pendingRegistration.fullName || currentProfile.user?.fullName || "",
-        accountType: pendingRegistration.accountType || "caretaker",
+        accountType: pendingRegistration.accountType || (isTenantInvitation ? "tenant" : "caretaker"),
         invitationToken: caretakerInviteToken,
-        tenantInvitationToken: tenantInviteToken
+        tenantInvitationToken: tenantInviteToken,
+        acceptTenantInvitation: isTenantInvitation
       });
       window.history.replaceState({}, "", window.location.pathname);
       response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
