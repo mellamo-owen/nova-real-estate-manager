@@ -27,10 +27,10 @@ const message = document.getElementById("authMessage");
 const accountStatus = document.getElementById("accountStatus");
 const accountType = document.getElementById("accountType");
 const inviteParams = new URLSearchParams(window.location.search);
-const caretakerInviteToken = inviteParams.get("caretakerInvite") || sessionStorage.getItem("novaCaretakerInviteToken") || "";
-const caretakerInviteEmail = inviteParams.get("caretakerEmail") || sessionStorage.getItem("novaCaretakerInviteEmail") || "";
-const tenantInviteToken = inviteParams.get("tenantInvite") || sessionStorage.getItem("novaTenantInviteToken") || "";
-const tenantInviteEmail = inviteParams.get("tenantEmail") || sessionStorage.getItem("novaTenantInviteEmail") || "";
+let caretakerInviteToken = inviteParams.get("caretakerInvite") || sessionStorage.getItem("novaCaretakerInviteToken") || "";
+let caretakerInviteEmail = inviteParams.get("caretakerEmail") || sessionStorage.getItem("novaCaretakerInviteEmail") || "";
+let tenantInviteToken = inviteParams.get("tenantInvite") || sessionStorage.getItem("novaTenantInviteToken") || "";
+let tenantInviteEmail = inviteParams.get("tenantEmail") || sessionStorage.getItem("novaTenantInviteEmail") || "";
 if (caretakerInviteToken) {
   sessionStorage.setItem("novaCaretakerInviteToken", caretakerInviteToken);
   if (caretakerInviteEmail) sessionStorage.setItem("novaCaretakerInviteEmail", caretakerInviteEmail);
@@ -566,6 +566,12 @@ async function registerProfile(token, details) {
     sessionStorage.removeItem("novaCaretakerInviteEmail");
     sessionStorage.removeItem("novaTenantInviteToken");
     sessionStorage.removeItem("novaTenantInviteEmail");
+    // Clear the in-memory invitation too; otherwise the following sign-in
+    // tries to accept the already-consumed single-use token a second time.
+    caretakerInviteToken = "";
+    caretakerInviteEmail = "";
+    tenantInviteToken = "";
+    tenantInviteEmail = "";
   }
   pendingProfilePhoto = null;
   if (profilePhotoFileName) profilePhotoFileName.textContent = "No photo selected";
@@ -2041,13 +2047,17 @@ signInForm.addEventListener("submit", async (event) => {
   signInButton.disabled = true;
   signInButton.textContent = "Signing in…";
   showMessage("");
+  let credentialsAccepted = false;
   try {
     const result = await auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
+    credentialsAccepted = true;
     const accepted = await validateSession({ waitForSession: true });
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
   } catch (error) {
-    showMessage("Invalid email or password");
+    showMessage(credentialsAccepted
+      ? (error?.message || "Your credentials were accepted, but Nova could not finish opening your workspace.")
+      : "Invalid email or password");
   } finally {
     signInButton.disabled = false;
     signInButton.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
