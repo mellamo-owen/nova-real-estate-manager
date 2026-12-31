@@ -35,6 +35,14 @@ export default async function handler(req, res) {
               WHERE active.unit_id=u.id AND active.actual_end_date IS NULL
                 AND active.status IN ('active'::tenancy_status,'notice_given'::tenancy_status)
             )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM tenancies existing_tenancy
+              JOIN app_users existing_profile ON existing_profile.id=existing_tenancy.tenant_id
+              WHERE existing_profile.auth_subject=${payload.sub}
+                AND existing_tenancy.actual_end_date IS NULL
+                AND existing_tenancy.status IN ('active'::tenancy_status,'notice_given'::tenancy_status)
+            )
           FOR UPDATE OF ti,u
         ),
         provisioned AS (
