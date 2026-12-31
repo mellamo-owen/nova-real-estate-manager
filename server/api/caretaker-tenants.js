@@ -62,7 +62,7 @@ export default async function handler(req, res) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || Number.isNaN(new Date(startDate + "T00:00:00Z").getTime()) || new Date(startDate + "T00:00:00Z").toISOString().slice(0,10) !== startDate || !Number.isFinite(monthlyRent) || monthlyRent <= 0 || monthlyRent > 1000000000 || !Number.isFinite(depositAmount) || depositAmount < 0 || depositAmount > 1000000000) return res.status(400).json({ error: "Enter a valid tenancy start date, monthly rent and deposit." });
 
       const scope = await sql`
-        SELECT u.id,u.monthly_rent,u.status
+        SELECT u.id
         FROM units u JOIN properties p ON p.id=u.property_id
         JOIN property_caretakers pc ON pc.property_id=p.id
         WHERE u.id=${unitId}::uuid AND p.id=${propertyId}::uuid
@@ -70,27 +70,50 @@ export default async function handler(req, res) {
         LIMIT 1
       `;
       if (!scope.length) return res.status(404).json({ error: "That unit is not in one of your assigned properties." });
-      if (scope[0].status !== "vacant") return res.status(409).json({ error: "This unit is not currently marked vacant." });
+
       const existingTenant = await sql`SELECT id,role,is_active FROM app_users WHERE lower(email)=${email} LIMIT 1`;
       if (existingTenant.length && !existingTenant[0].is_active) return res.status(403).json({ error: "That account is inactive and cannot be invited." });
       if (existingTenant.length && !["regular_user","tenant"].includes(existingTenant[0].role)) {
         return res.status(409).json({ error: "That email belongs to an account type that cannot be converted into a tenant account." });
       }
-      if (existingTenant.length && existingTenant[0].role === "tenant") {
+      if (existingTenant.length) {
         const current = await sql`SELECT id FROM tenancies WHERE tenant_id=${existingTenant[0].id} AND actual_end_date IS NULL AND status IN ('active','notice_given') LIMIT 1`;
         if (current.length) return res.status(409).json({ error: "This account already has an active tenancy. Contact the tenant before creating another." });
       }
-      await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE unit_id=${unitId}::uuid AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
-      await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE lower(email)=${email} AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
-      const pendingEmailInvite = await sql`SELECT id FROM tenant_invitations WHERE lower(email)=${email} AND accepted_at IS NULL AND revoked_at IS NULL LIMIT 1`;
-      if (pendingEmailInvite.length) return res.status(409).json({ error: "There is already a pending tenant invitation for this email address." });
+
+      await sql`UPDATE tenant_invitations SET revoked_at=now() WHERE (unit_id=${unitId}::uuid OR lower(email)=${email}) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
       const token = randomBytes(32).toString("base64url");
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const rows = await sql`
-        INSERT INTO tenant_invitations(property_id,unit_id,invited_by,email,full_name,phone,start_date,monthly_rent,deposit_amount,token_hash,expires_at)
-        VALUES (${propertyId}::uuid,${unitId}::uuid,${user.id},${email},${fullName},${phone},${startDate}::date,${monthlyRent},${depositAmount},${tokenHash},now()+interval '7 days')
-        RETURNING id,expires_at
-      `;
+        WITH eligible_unit AS (
+          SELECT u.id
+          FROM units u
+          JOIN properties p ON p.id=u.property_id
+          JOIN property_caretakers pc ON pc.property_id=p.id
+          WHERE u.id=${unitId}::uuid AND p.id=${propertyId}::uuid
+            AND pc.caretaker_id=${user.id} AND pc.active=true
+            AND u.status='vacant'::unit_status
+            AND NOT EXISTS (
+              SELECT 1 FROM tenancies t
+              WHERE t.unit_id=u.id AND t.actual_end_date IS NULL
+                AND t.status IN ('active'::tenancy_status,'notice_given'::tenancy_status)
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM tenant_invitations ti
+              WHERE (ti.unit_id=u.id OR lower(ti.email)=${email})
+                AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()
+            )
+          FOR UPDATE OF u
+        ),
+        created AS (
+          INSERT INTO tenant_invitations(property_id,unit_id,invited_by,email,full_name,phone,start_date,monthly_rent,deposit_amount,token_hash,expires_at)
+          SELECT ${propertyId}::uuid,eligible_unit.id,${user.id},${email},${fullName},${phone},${startDate}::date,${monthlyRent},${depositAmount},${tokenHash},now()+interval '7 days'
+          FROM eligible_unit
+          RETURNING id,expires_at
+        )
+        SELECT id,expires_at FROM created
+      `; 
+      if (!rows.length) return res.status(409).json({ error: "This unit is occupied, has an active tenancy, or already has a pending invitation. Refresh the tenant list and choose another vacant unit." });
       return res.status(201).json({
         invitation: rows[0],
         invitePath: "/?tenantInvite=" + encodeURIComponent(token) + "&tenantEmail=" + encodeURIComponent(email)
