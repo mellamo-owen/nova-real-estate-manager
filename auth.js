@@ -1996,9 +1996,16 @@ verifyForm.addEventListener("submit", async (event) => {
     verifyForm.classList.add("is-complete");
     const token = await getToken();
     const detailsText = sessionStorage.getItem("novaPendingRegistration");
+    let tenantInvitationCompleted = false;
     if (token && detailsText) {
       const details = JSON.parse(detailsText);
       await registerProfile(token, details);
+      tenantInvitationCompleted = Boolean(details.tenantInvitationToken);
+      if (tenantInvitationCompleted) {
+        const opened = await validateSession({ waitForSession: true });
+        if (!opened) throw new Error("Your email is verified, but Nova could not open the tenant workspace. Sign in using this same email to finish.");
+        return;
+      }
       await auth.signOut();
     }
     verifyForm.hidden = true;
