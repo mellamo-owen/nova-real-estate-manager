@@ -13,14 +13,21 @@ export default async function handler(req, res) {
     const existing = await sql`SELECT id, role, profile_photo_key FROM app_users WHERE auth_subject = ${payload.sub} LIMIT 1`;
     const email = String(authUser.email || "").trim().toLowerCase();
     const tenantInvitationToken = String(body.tenantInvitationToken || "").trim();
-    if (tenantInvitationToken) {
-      const tokenHash = createHash("sha256").update(tenantInvitationToken).digest("hex");
+    const acceptTenantInvitation = body.acceptTenantInvitation === true;
+    if (tenantInvitationToken || acceptTenantInvitation) {
+      const tokenHash = tenantInvitationToken
+        ? createHash("sha256").update(tenantInvitationToken).digest("hex")
+        : null;
       const accepted = await sql`
         WITH valid_invite AS (
           SELECT ti.id, ti.unit_id, ti.invited_by, ti.full_name, ti.email, ti.phone, ti.start_date, ti.monthly_rent, ti.deposit_amount
           FROM tenant_invitations ti
           JOIN units u ON u.id=ti.unit_id
-          WHERE ti.token_hash=${tokenHash} AND lower(ti.email)=${email}
+          WHERE (
+              (${tokenHash}::text IS NOT NULL AND ti.token_hash=${tokenHash})
+              OR (${acceptTenantInvitation}::boolean AND lower(ti.email)=${email})
+            )
+            AND lower(ti.email)=${email}
             AND ti.accepted_at IS NULL AND ti.revoked_at IS NULL AND ti.expires_at>now()
             AND u.status='vacant'::unit_status
             AND NOT EXISTS (
