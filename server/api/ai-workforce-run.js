@@ -94,6 +94,12 @@ export default async function handler(req, res) {
     `;
 
     const approvalRequired = APPROVAL_TERMS.test(task.title + " " + task.description);
+    const approvalActionType = /send email/i.test(task.title + " " + task.description) ? "send_email"
+      : /publish|social post/i.test(task.title + " " + task.description) ? "publish_social_post"
+      : /deploy to production/i.test(task.title + " " + task.description) ? "deploy_production"
+      : /merge to main/i.test(task.title + " " + task.description) ? "merge_code"
+      : /billing|charge|refund/i.test(task.title + " " + task.description) ? "change_billing"
+      : /access/i.test(task.title + " " + task.description) ? "change_access" : "other";
     const instructions = [
       "You are " + agent.name + ", " + agent.title + " in Nova Real Estate Manager.",
       "Your authorised department is: " + agent.department + ".",
@@ -138,6 +144,17 @@ export default async function handler(req, res) {
         ${approvalRequired ? "Work prepared; Chairperson approval is required before the requested external action." : "Specialist completed the task."},
         jsonb_build_object('run_id', ${runId}::text, 'model', ${MODEL}::text))
     `;
+    if (approvalRequired) {
+      await access.sql`
+        INSERT INTO ai_approvals
+          (task_id, requested_by_agent_id, action_type, title, rationale, proposed_changes, risk_level, status)
+        VALUES
+          (${task.id}::uuid, ${agent.id}, ${approvalActionType}, ${task.title},
+           ${"The department specialist prepared this draft. Review it before any external or consequential action."},
+           ${JSON.stringify({ draft: output, task_description: task.description })}::jsonb,
+           'high', 'pending')
+      `;
+    }
     return res.status(200).json({ taskId: task.id, runId, status: finalStatus, agent: agent.name, result: output });
   } catch (error) {
     if (sendAuthError(res, error)) return;
