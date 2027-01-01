@@ -1743,7 +1743,7 @@ async function loadTenantPortal(token, user) {
 async function installNovaWorkspaceTools(portal, token, user) {
   if (!portal || portal.dataset.novaToolsReady === "true") return;
   portal.dataset.novaToolsReady = "true";
-  const header = portal.querySelector("header");
+  const header = portal.querySelector("header, .topbar, .admin-topbar, .caretaker-topbar, .tenant-topbar");
   if (header) {
     const nav = document.createElement("nav");
     nav.className = "nova-workspace-tabs";
