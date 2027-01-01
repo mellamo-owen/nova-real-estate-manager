@@ -95,12 +95,15 @@ export default async function handler(req, res) {
       const conversationId = typeof req.query?.conversationId === "string" ? req.query.conversationId : "";
       if (!conversationId) return res.status(200).json({ conversations: rows, contacts });
       const access = await sql`
-        SELECT id FROM conversations
+        SELECT id, CASE WHEN participant_one = ${user.id}::uuid THEN participant_two ELSE participant_one END AS other_id
+        FROM conversations
         WHERE id = ${conversationId}::uuid
           AND (${user.id}::uuid = participant_one OR ${user.id}::uuid = participant_two)
         LIMIT 1
       `;
       if (!access.length) return res.status(404).json({ error: "Conversation not found." });
+      const stillEligible = await canMessage(sql, user, access[0].other_id);
+      if (!stillEligible) return res.status(403).json({ error: "This conversation is no longer available because the property relationship has changed." });
       const messages = await sql`
         SELECT id, sender_id, body, created_at, read_at
         FROM conversation_messages
