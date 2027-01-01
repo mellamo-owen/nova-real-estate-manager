@@ -1,6 +1,6 @@
 import { requireUser, sendAuthError } from "../../lib/auth.js";
 
-const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
 const DEPARTMENTS = new Set(["executive", "sales", "customer_success", "marketing", "product", "engineering"]);
 const APPROVAL_TERMS = /\b(send|publish|post|deploy to production|merge to main|charge|refund|change billing|change access|delete customer|approve landlord|transfer money)\b/i;
 
