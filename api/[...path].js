@@ -7,6 +7,7 @@ import caretakerFinances from "../server/api/caretaker-finances.js";
 import enquiries from "../server/api/enquiries.js";
 import health from "../server/api/health.js";
 import aiWorkforce from "../server/api/ai-workforce.js";
+import authConfig from "../server/api/auth-config.js";
 import landlordFinances from "../server/api/landlord-finances.js";
 import me from "../server/api/me.js";
 import messages from "../server/api/messages.js";
@@ -24,6 +25,7 @@ const handlers = {
   "admin-applications": adminApplications,
   "admin-landlords": adminLandlords,
   "ai-workforce": aiWorkforce,
+  "auth-config": authConfig,
   "caretaker-enquiries": caretakerEnquiries,
   "caretaker-invitations": caretakerInvitations,
   "caretaker-tenants": caretakerTenants,
