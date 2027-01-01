@@ -5943,3 +5943,37 @@ body :is(h1,h2,h3,h4){line-height:1.2}
   .nova-admin-contact-actions{width:100%}
   .nova-admin-contact-actions a{flex:1}
 }
+
+
+/* Nova workspace navigation, glass surfaces and motion */
+.nova-workspace-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;padding:8px 12px;border:1px solid rgba(16,185,129,.18);border-radius:16px;background:rgba(8,11,10,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(8,11,10,.12)}
+.nova-workspace-tabs button{border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:9px 13px;background:rgba(255,255,255,.07);color:#eef8f3;font-size:11px;font-weight:750;transition:transform .2s ease,background .2s ease,border-color .2s ease}
+.nova-workspace-tabs button:hover{transform:translateY(-2px);background:rgba(16,185,129,.2);border-color:#10B981}
+.nova-messaging-panel{scroll-margin-top:105px;margin:26px auto;padding:22px;border:1px solid rgba(16,185,129,.24);border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(232,244,239,.68));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 18px 50px rgba(8,11,10,.09);color:#101d19;animation:novaPanelIn .45s ease both}
+.nova-chat-heading{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:17px}
+.nova-chat-heading h2{font:800 21px Manrope,sans-serif;margin:0;color:#080B0A}
+.nova-chat-heading p{font-size:12px;color:#63756d;margin:6px 0 0}
+.nova-chat-grid{display:grid;grid-template-columns:minmax(210px,.36fr) minmax(0,1fr);gap:14px;min-height:320px}
+.nova-chat-contacts,.nova-chat-thread{border:1px solid rgba(8,11,10,.09);border-radius:15px;background:rgba(255,255,255,.68);padding:12px;min-width:0}
+.nova-chat-contacts{display:flex;flex-direction:column;gap:7px;max-height:440px;overflow:auto}
+.nova-chat-contact{display:grid;gap:4px;text-align:left;border:1px solid transparent;border-radius:11px;background:rgba(8,11,10,.035);padding:11px;color:#13251e;cursor:pointer}
+.nova-chat-contact.active,.nova-chat-contact:hover{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.42)}
+.nova-chat-contact strong{font-size:12px}.nova-chat-contact small{font-size:9px;text-transform:capitalize;color:#547067}.nova-chat-contact span{font-size:10px;color:#6c7e76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nova-chat-thread{display:flex;flex-direction:column;min-height:320px}
+.nova-chat-status{font-size:11px;color:#557067;margin:0 0 10px}
+.nova-chat-messages{flex:1;min-height:220px;max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:6px}
+.nova-chat-bubble{align-self:flex-start;max-width:min(82%,520px);padding:10px 12px;border:1px solid rgba(8,11,10,.08);border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.92);box-shadow:0 5px 15px rgba(8,11,10,.05)}
+.nova-chat-bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#e1f8ee,#e9eeff);border-color:rgba(16,185,129,.25);border-radius:14px 14px 4px 14px}
+.nova-chat-bubble p{font-size:12px;line-height:1.55;margin:0;color:#182a23;white-space:pre-wrap;overflow-wrap:anywhere}
+.nova-chat-bubble small{display:block;margin-top:6px;font-size:9px;color:#71827a}
+.nova-chat-compose{display:flex;gap:9px;align-items:flex-end;border-top:1px solid rgba(8,11,10,.08);padding-top:11px}
+.nova-chat-compose textarea{flex:1;min-width:0;resize:vertical;border:1px solid #d4e2da;border-radius:11px;padding:11px;background:rgba(255,255,255,.9);font:inherit;font-size:12px;color:#14251e}
+.nova-chat-compose button{border:0;border-radius:10px;padding:12px 15px;background:#10B981;color:#04170f;font-size:11px;font-weight:800}
+.nova-chat-compose button:disabled{opacity:.55;cursor:wait}
+@keyframes novaPanelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.nova-workspace-tabs{order:3;width:100%;margin:8px 0 0;justify-content:space-between;gap:5px}.nova-workspace-tabs button{flex:1;padding:9px 7px;font-size:10px}.nova-chat-grid{grid-template-columns:1fr}.nova-chat-contacts{max-height:190px}.nova-messaging-panel{padding:14px;margin:18px auto}.nova-chat-compose{align-items:stretch;flex-direction:column}.nova-chat-compose button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.nova-messaging-panel{animation:none}.nova-workspace-tabs button{transition:none}}
+/* Restrained glass finish for existing cards; content and controls remain unchanged */
+.caretaker-property-card,.caretaker-enquiry-card,.caretaker-empty,.caretaker-tenant-card,.tenant-details-card,.tenant-contact-grid article,.admin-application-card,.admin-stat-card,.stats article,.panel,.property-card{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 12px 32px rgba(8,11,10,.055);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.caretaker-property-card:hover,.caretaker-enquiry-card:hover,.caretaker-tenant-card:hover,.tenant-contact-grid article:hover,.admin-application-card:hover,.stats article:hover,.panel:hover,.property-card:hover{transform:translateY(-3px);box-shadow:0 18px 38px rgba(8,11,10,.09);border-color:rgba(16,185,129,.28)}
+@media(prefers-reduced-motion:reduce){.caretaker-property-card,.caretaker-enquiry-card,.caretaker-tenant-card,.tenant-contact-grid article,.admin-application-card,.stats article,.panel,.property-card{transition:none}.caretaker-property-card:hover,.caretaker-enquiry-card:hover,.caretaker-tenant-card:hover,.tenant-contact-grid article:hover,.admin-application-card:hover,.stats article:hover,.panel:hover,.property-card:hover{transform:none}}
