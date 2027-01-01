@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     const access = await requireUser(req, ["platform_admin"]);
 
     if (req.method === "GET") {
-      const [agents, tasks, approvals, incidents, reports, counts] = await Promise.all([
+      const [agents, tasks, events, approvals, incidents, reports, counts] = await Promise.all([
         access.sql`
           SELECT id, name, department, title, description, permissions, status
           FROM ai_agents
@@ -38,6 +38,12 @@ export default async function handler(req, res) {
             CASE t.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
             t.created_at DESC
           LIMIT 50
+        `,
+        access.sql`
+          SELECT e.id, e.task_id, e.agent_id, e.event_type, e.message, e.details, e.created_at
+          FROM ai_task_events e
+          ORDER BY e.created_at DESC
+          LIMIT 150
         `,
         access.sql`
           SELECT id, task_id, action_type, title, rationale, risk_level, status, created_at
@@ -73,7 +79,7 @@ export default async function handler(req, res) {
       ]);
 
       return res.status(200).json({
-        workforce: { agents, tasks, approvals, incidents, reports, summary: counts[0] || {} }
+        workforce: { agents, tasks, events, approvals, incidents, reports, summary: counts[0] || {} }
       });
     }
 
