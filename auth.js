@@ -213,39 +213,94 @@ async function loadCaretakerPortal(token, user) {
     };
     fillUnits();
     const form = document.getElementById("caretakerTenantForm");
+    form.noValidate = true;
+    let feedback = document.getElementById("tenantInvitationFeedback");
+    if (!feedback) {
+      feedback = document.createElement("p");
+      feedback.id = "tenantInvitationFeedback";
+      feedback.setAttribute("role", "status");
+      feedback.setAttribute("aria-live", "polite");
+      feedback.className = "caretaker-invitation-feedback";
+      form.append(feedback);
+    }
+    const startDateInput = document.getElementById("caretakerTenantStart");
+    if (startDateInput && !startDateInput.value) startDateInput.value = new Date().toISOString().slice(0, 10);
     form.onsubmit = async event => {
       event.preventDefault();
+      feedback.textContent = "";
+      feedback.classList.remove("error", "success");
+      if (!form.checkValidity()) {
+        const invalidField = form.querySelector(":invalid");
+        feedback.textContent = invalidField ? "Please complete the highlighted field: " + (invalidField.labels?.[0]?.textContent || invalidField.getAttribute("aria-label") || invalidField.name || "required information") + "." : "Please complete all required fields.";
+        feedback.classList.add("error");
+        form.reportValidity();
+        return;
+      }
       const selectedUnit = (snapshot.units || []).find(unit => unit.id === unitSelect.value);
-      if (!selectedUnit) { showMessage("Choose a vacant unit before sending an invitation."); return; }
+      if (!selectedUnit) {
+        feedback.textContent = "No vacant unit is selected. Refresh the tenant list and choose an available unit.";
+        feedback.classList.add("error");
+        return;
+      }
       const submit = form.querySelector('button[type="submit"]');
+      const originalLabel = submit.textContent;
       submit.disabled = true;
+      submit.textContent = "Sending invitation…";
+      feedback.textContent = "Sending invitation. Please wait…";
       try {
-        const create = await fetch("/api/caretaker-tenants", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({
-            propertyId: propertySelect.value, unitId: selectedUnit.id,
-            fullName: document.getElementById("caretakerTenantName").value.trim(),
-            email: document.getElementById("caretakerTenantEmail").value.trim(),
-            phone: document.getElementById("caretakerTenantPhone").value.trim(),
-            startDate: document.getElementById("caretakerTenantStart").value,
-            monthlyRent: Number(document.getElementById("caretakerTenantRent").value),
-            depositAmount: Number(document.getElementById("caretakerTenantDeposit").value)
-          })
-        });
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 30000);
+        let create;
+        try {
+          create = await fetch("/api/caretaker-tenants", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+            body: JSON.stringify({
+              propertyId: propertySelect.value, unitId: selectedUnit.id,
+              fullName: document.getElementById("caretakerTenantName").value.trim(),
+              email: document.getElementById("caretakerTenantEmail").value.trim(),
+              phone: document.getElementById("caretakerTenantPhone").value.trim(),
+              startDate: startDateInput.value,
+              monthlyRent: Number(document.getElementById("caretakerTenantRent").value),
+              depositAmount: Number(document.getElementById("caretakerTenantDeposit").value)
+            }),
+            signal: controller.signal
+          });
+        } finally {
+          window.clearTimeout(timeout);
+        }
         const result = await create.json().catch(() => ({}));
-        if (!create.ok) throw new Error(result.error || "Could not create tenant invitation.");
+        if (!create.ok) throw new Error(result.error || "The server could not create the tenant invitation.");
+        if (!result.invitePath) throw new Error("The invitation was created but the server did not return its link. Refresh the tenant list before trying again.");
         const inviteUrl = new URL(result.invitePath, window.location.origin).href;
-        try { await navigator.clipboard.writeText(inviteUrl); showMessage("Tenant invitation created and link copied to clipboard.", true); }
-        catch (error) { window.prompt("Copy this tenant invitation link:", inviteUrl); }
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+          copied = true;
+        } catch (error) {
+          feedback.textContent = "Invitation created. Copy this link to share it: " + inviteUrl;
+        }
         form.reset();
         document.getElementById("caretakerTenantDeposit").value = "0";
-        document.getElementById("caretakerTenantFormWrap").hidden = true;
+        startDateInput.value = new Date().toISOString().slice(0, 10);
+        feedback.textContent = copied
+          ? "Invitation created successfully. The invitation link has been copied."
+          : feedback.textContent;
+        feedback.classList.add("success");
         const refreshed = await fetch("/api/caretaker-tenants", { headers: { Authorization: "Bearer " + token } });
         const next = await refreshed.json().catch(() => ({}));
         if (refreshed.ok) renderCaretakerTenants(next);
-      } catch (error) { showMessage(error.message); }
-      finally { submit.disabled = false; }
+        else feedback.textContent += " The invitation is saved, but the list could not refresh; reload this page to see it.";
+      } catch (error) {
+        feedback.textContent = error.name === "AbortError"
+          ? "The request took too long. Check your connection, then refresh the tenant list before sending again."
+          : (error.message || "Could not send the invitation. Please try again.");
+        feedback.classList.remove("success");
+        feedback.classList.add("error");
+      } finally {
+        submit.disabled = false;
+        submit.textContent = originalLabel;
+      }
     };
     tenantList.replaceChildren();
     (snapshot.tenants || []).forEach(tenant => {
