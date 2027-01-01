@@ -1743,20 +1743,34 @@ async function loadTenantPortal(token, user) {
 async function installNovaWorkspaceTools(portal, token, user) {
   if (!portal || portal.dataset.novaToolsReady === "true") return;
   portal.dataset.novaToolsReady = "true";
-  const header = portal.querySelector("header, .topbar, .admin-topbar, .caretaker-topbar, .tenant-topbar");
-  if (header) {
-    const nav = document.createElement("nav");
-    nav.className = "nova-workspace-tabs";
-    nav.setAttribute("aria-label", "Workspace navigation");
+  const sideNav = portal.querySelector(".admin-sidebar .admin-nav:last-of-type, .caretaker-side-nav, .tenant-side-nav, .sidebar nav, .sidebar .nav");
+  if (sideNav) {
     const items = [
-      ["Overview", () => { window.scrollTo({top:0,behavior:"smooth"}); }],
-      ["Messages", () => { document.getElementById("novaMessagingPanel")?.scrollIntoView({behavior:"smooth",block:"start"}); }],
-      ["Public listings", () => loadVacancies(token,user)]
+      ["Messages", "✉", "messages", () => {
+        document.querySelectorAll(".nova-workspace-nav-item").forEach(item => item.classList.remove("active"));
+        sideNav.querySelector('[data-nova-workspace-action="messages"]')?.classList.add("active");
+        document.getElementById("novaMessagingPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
+      }],
+      ["Public listings", "⌂", "listings", () => {
+        document.querySelectorAll(".nova-workspace-nav-item").forEach(item => item.classList.remove("active"));
+        sideNav.querySelector('[data-nova-workspace-action="listings"]')?.classList.add("active");
+        loadVacancies(token,user);
+      }]
     ];
-    items.forEach(([label,action]) => {
-      const button=document.createElement("button");button.type="button";button.textContent=label;button.addEventListener("click",action);nav.append(button);
+    items.forEach(([label,icon,key,action]) => {
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="admin-nav-item nova-workspace-nav-item";
+      button.dataset.novaWorkspaceAction=key;
+      button.title=label;
+      const glyph=document.createElement("span");
+      glyph.className="admin-nav-icon";
+      glyph.setAttribute("aria-hidden","true");
+      glyph.textContent=icon;
+      button.append(glyph,document.createTextNode(label));
+      button.addEventListener("click",action);
+      sideNav.append(button);
     });
-    header.append(nav);
   }
   const host = portal.querySelector("main") || portal.querySelector(".admin-main") || portal;
   const panel=document.createElement("section");
@@ -1771,7 +1785,7 @@ async function installNovaWorkspaceTools(portal, token, user) {
   const status=document.createElement("p");status.className="nova-chat-status";status.setAttribute("role","status");status.textContent="Loading conversations…";
   const messageList=document.createElement("div");messageList.className="nova-chat-messages";
   const form=document.createElement("form");form.className="nova-chat-compose";
-  const input=document.createElement("textarea");input.maxLength=5000;input.rows=2;input.placeholder="Write a message…";input.required=true;
+  const input=document.createElement("textarea");input.className="nova-chat-input";input.maxLength=5000;input.rows=3;input.placeholder="Write a message…";input.setAttribute("aria-label","Write a message");input.required=true;
   const send=document.createElement("button");send.type="submit";send.textContent="Send message";form.append(input,send);
   thread.append(status,messageList,form);grid.append(contacts,thread);panel.append(title,grid);
   host.append(panel);
