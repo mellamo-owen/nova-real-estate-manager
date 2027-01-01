@@ -6140,3 +6140,10 @@ body :is(h1,h2,h3,h4){line-height:1.2}
 .aiw-live-boardroom .aiw-meeting-controls{display:flex;flex-wrap:wrap;gap:8px}
 .aiw-live-boardroom .aiw-run-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:850px){.aiw-live-layout{grid-template-columns:1fr}.aiw-live-fields{grid-template-columns:1fr}.aiw-live-transcript{max-height:260px}}
+
+
+.aiw-minutes-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.aiw-minutes-content section{border:1px solid #e2eae5;background:#fbfdfb;border-radius:9px;padding:12px;min-width:0}
+.aiw-minutes-content h4{font:700 12px Manrope;color:#1d4c3e;margin:0 0 7px}
+.aiw-minutes-content p{font-size:11px;line-height:1.65;color:#53655d;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+@media(max-width:650px){.aiw-minutes-content{grid-template-columns:1fr}}
