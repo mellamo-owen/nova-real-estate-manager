@@ -1157,7 +1157,7 @@ async function loadSuperAdminPortal(token, user) {
   const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
 
   function showPage(page) {
-    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail" };
+    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail", "ai-workforce":"AI Workforce" };
     portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
     portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
@@ -1519,6 +1519,50 @@ async function loadSuperAdminPortal(token, user) {
   const referralRefresh = document.getElementById("adminReferralRefresh");
   if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
 
+  async function refreshAiWorkforce() {
+    const button=document.getElementById("aiWorkforceRefresh");
+    if(button){button.disabled=true;button.textContent="Refreshing…";}
+    try {
+      const response=await fetch("/api/ai-workforce",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.error || "Could not load the AI workforce.");
+      const w=data.workforce||{}, summary=w.summary||{};
+      document.getElementById("aiwAgentCount").textContent=Number(summary.total_agents||w.agents?.length||0).toLocaleString("en-KE");
+      document.getElementById("aiwTaskCount").textContent=Number(summary.open_tasks||0).toLocaleString("en-KE");
+      document.getElementById("aiwApprovalCount").textContent=Number(summary.pending_approvals||0).toLocaleString("en-KE");
+      document.getElementById("aiwIncidentCount").textContent=Number(summary.open_incidents||0).toLocaleString("en-KE");
+      const deptNames={executive:"Executive",sales:"Sales",customer_success:"Customer success",marketing:"Marketing",product:"Product",engineering:"Engineering"};
+      const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value==null?"":String(value);return n;};
+      const render=(id,rows,empty,build)=>{const host=document.getElementById(id);host.replaceChildren();if(!rows?.length){host.append(make("div","admin-empty-state",empty));return;}rows.forEach(row=>host.append(build(row)));};
+      const select=document.getElementById("aiwAgentSelect"), department=document.querySelector("#aiwTaskForm select[name='department']");
+      const selected=select.value;select.replaceChildren(new Option("Department queue",""));
+      (w.agents||[]).forEach(agent=>{const o=new Option(agent.name+" · "+(deptNames[agent.department]||agent.department),agent.id);o.dataset.department=agent.department;select.append(o);});
+      select.value=selected;
+      const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
+      department.onchange=filter;filter();
+      render("aiwAgents",w.agents,"No agents registered.",agent=>{const card=make("article","aiw-agent-card");const top=make("div","aiw-agent-top",agent.department);top.append(make("span","aiw-status",agent.status));card.append(top,make("h4","",agent.name),make("p","",agent.title),make("small","",deptNames[agent.department]||agent.department));return card;});
+      render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));return card;});
+      render("aiwApprovals",w.approvals,"No pending CEO approvals.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status warning",item.status));card.append(head,make("p","",item.rationale),make("small","",item.action_type+" · "+item.risk_level+" risk"));return card;});
+      render("aiwIncidents",w.incidents,"No open incidents recorded.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status "+(["critical","high"].includes(item.severity)?"danger":"warning"),item.severity+" · "+item.status));card.append(head,make("p","",item.description),make("small","",item.affected_area||"Uncategorised"));return card;});
+      render("aiwReports",w.reports,"No daily reports generated yet.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.report_date),make("span","aiw-status",item.status));card.append(head,make("small","",[(item.dashboard_delivered_at?"Dashboard delivered":"Dashboard pending"),(item.email_delivered_at?"Email delivered":"Email pending"),...(item.missing_sections||[]).map(x=>"Missing: "+x)].join(" · ")));return card;});
+    } catch(error) {
+      document.getElementById("aiwAgents").replaceChildren(Object.assign(document.createElement("div"),{className:"admin-empty-state admin-error-state",textContent:error.message||"Could not load workforce data."}));
+    } finally {if(button){button.disabled=false;button.textContent="↻ Refresh";}}
+  }
+  document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
+  document.getElementById("aiwTaskForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector("button[type='submit']"),message=document.getElementById("aiwTaskMessage");
+    button.disabled=true;button.textContent="Creating task…";message.textContent="";
+    try{
+      const response=await fetch("/api/ai-workforce",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create task.");
+      form.reset();message.textContent="Task recorded in the workforce queue. Automated agent execution is not enabled yet.";
+      await refreshAiWorkforce();
+    }catch(error){message.textContent=error.message||"Could not create task.";}
+    finally{button.disabled=false;button.textContent="Create task →";}
+  });
+
   // Nova dashboards use one fixed brand theme; no theme toggle or saved theme state.
   portal.removeAttribute("data-theme");
   const originalShowPage = showPage;
@@ -1526,6 +1570,7 @@ async function loadSuperAdminPortal(token, user) {
     originalShowPage(page);
     if (page === "subscriptions" && !landlords.length) refreshLandlords();
     if (page === "referrals") refreshReferralOffers();
+    if (page === "ai-workforce") refreshAiWorkforce();
   };
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
     button.onclick = () => showAdminPage(button.dataset.adminPage);
