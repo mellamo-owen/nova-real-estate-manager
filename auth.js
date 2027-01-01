@@ -700,12 +700,16 @@ async function loadVacancies(token, user) {
   gate.hidden = true;
   const landlordWorkspace = document.querySelector(".layout");
   const caretakerWorkspace = document.getElementById("caretakerPortal");
+  const tenantWorkspace = document.getElementById("tenantPortal");
+  const adminWorkspace = document.getElementById("adminPortal");
   if (landlordWorkspace) landlordWorkspace.hidden = true;
   if (caretakerWorkspace) caretakerWorkspace.hidden = true;
+  if (tenantWorkspace) tenantWorkspace.hidden = true;
+  if (adminWorkspace) adminWorkspace.hidden = true;
   portal.hidden = false;
   document.body.classList.add("portal-active");
   const backToWorkspace = document.getElementById("portalBackToWorkspace");
-  const canReturnToWorkspace = user?.role === "landlord" || user?.role === "caretaker";
+  const canReturnToWorkspace = ["landlord","caretaker","tenant","platform_admin"].includes(user?.role);
   if (backToWorkspace) {
     backToWorkspace.hidden = !canReturnToWorkspace;
     backToWorkspace.onclick = () => {
@@ -714,6 +718,8 @@ async function loadVacancies(token, user) {
       document.body.classList.remove("portal-active");
       if (user.role === "landlord" && landlordWorkspace) landlordWorkspace.hidden = false;
       if (user.role === "caretaker" && caretakerWorkspace) caretakerWorkspace.hidden = false;
+      if (user.role === "tenant" && tenantWorkspace) tenantWorkspace.hidden = false;
+      if (user.role === "platform_admin" && adminWorkspace) adminWorkspace.hidden = false;
       backToWorkspace.hidden = true;
     };
   }
