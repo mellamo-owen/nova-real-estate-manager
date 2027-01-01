@@ -15,6 +15,11 @@ function extractText(payload) {
   return chunks.join("\n").trim();
 }
 
+let dbAccess = null;
+let activeTaskId = null;
+let activeRunId = null;
+let activeAgentId = null;
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -25,11 +30,13 @@ export default async function handler(req, res) {
   try {
     if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured." });
     const access = await requireUser(req, ["platform_admin"]);
+    dbAccess = access;
     if (!process.env.OPENAI_API_KEY) {
       return res.status(503).json({ error: "OpenAI is not configured for this preview. Add OPENAI_API_KEY to the feature-branch Preview environment in Vercel." });
     }
 
     const taskId = String(req.body?.taskId || "");
+    activeTaskId = taskId;
     if (!/^[0-9a-f-]{36}$/i.test(taskId)) return res.status(400).json({ error: "A valid task ID is required." });
 
     const tasks = await access.sql`
@@ -63,6 +70,7 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: "No configured or active specialist is available in this department. Activate a department agent before running this task." });
     }
     const agent = agents[0];
+    activeAgentId = agent.id;
     if (agent.department !== task.department) return res.status(403).json({ error: "Department boundary violation. This agent cannot execute this task." });
 
     const claimed = await access.sql`
@@ -78,6 +86,7 @@ export default async function handler(req, res) {
       RETURNING id
     `;
     const runId = runRows[0].id;
+    activeRunId = runId;
     await access.sql`
       INSERT INTO ai_task_events (task_id, agent_id, event_type, message, details)
       VALUES (${task.id}::uuid, ${agent.id}, 'task_started',
@@ -134,6 +143,34 @@ export default async function handler(req, res) {
   } catch (error) {
     if (sendAuthError(res, error)) return;
     console.error("AI workforce execution failed:", error.message);
+    if (dbAccess && activeTaskId) {
+      const failure = String(error.message || "The task could not be executed.").slice(0, 1200);
+      try {
+        await dbAccess.sql`
+          UPDATE ai_tasks SET status = 'failed',
+            result_summary = ${"Execution failed: " + failure},
+            updated_at = now(), completed_at = now()
+          WHERE id = ${activeTaskId}::uuid AND status = 'in_progress'
+        `;
+        if (activeRunId) {
+          await dbAccess.sql`
+            UPDATE ai_agent_runs SET status = 'failed', completed_at = now(),
+              error_summary = ${failure}
+            WHERE id = ${activeRunId}::uuid
+          `;
+        }
+        if (activeAgentId) {
+          await dbAccess.sql`
+            INSERT INTO ai_task_events (task_id, agent_id, event_type, message, details)
+            VALUES (${activeTaskId}::uuid, ${activeAgentId}, 'task_failed',
+              ${"Task execution failed: " + failure},
+              jsonb_build_object('run_id', ${activeRunId || ""}::text))
+          `;
+        }
+      } catch (recordError) {
+        console.error("Could not record AI task failure:", recordError.message);
+      }
+    }
     return res.status(500).json({ error: error.message || "The task could not be executed." });
   }
 }
