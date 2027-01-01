@@ -1527,6 +1527,24 @@ async function loadSuperAdminPortal(token, user) {
   const referralRefresh = document.getElementById("adminReferralRefresh");
   if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
 
+  let aiwPollTimer = null;
+  async function runAiWorkforceTask(taskId, button) {
+    button.disabled = true;
+    button.textContent = "Starting…";
+    const feedback = document.getElementById("aiwTaskMessage");
+    try {
+      const response = await fetch("/api/ai-workforce-run", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ taskId }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The agent could not start this task.");
+      if (feedback) feedback.textContent = data.agent + " started the task. Status: " + data.status.replaceAll("_", " ") + ".";
+      await refreshAiWorkforce();
+    } catch (error) {
+      if (feedback) feedback.textContent = error.message || "Could not start the task.";
+      button.disabled = false;
+      button.textContent = "Retry task";
+    }
+  }
+
   async function refreshAiWorkforce() {
     const button=document.getElementById("aiWorkforceRefresh");
     if(button){button.disabled=true;button.textContent="Refreshing…";}
@@ -1549,13 +1567,18 @@ async function loadSuperAdminPortal(token, user) {
       const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
       department.onchange=filter;filter();
       render("aiwAgents",w.agents,"No agents registered.",agent=>{const card=make("article","aiw-agent-card");const top=make("div","aiw-agent-top",agent.department);top.append(make("span","aiw-status",agent.status));card.append(top,make("h4","",agent.name),make("p","",agent.title),make("small","",deptNames[agent.department]||agent.department));return card;});
-      render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));return card;});
+      render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));const activity=(w.events||[]).filter(item=>item.task_id===task.id).slice(0,5);if(activity.length){const timeline=make("div","aiw-task-timeline");timeline.append(make("strong","","Recent activity"));activity.forEach(item=>timeline.append(make("p","",new Date(item.created_at).toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"})+" · "+item.message)));card.append(timeline);}if(task.status==="queued"){const run=make("button","aiw-run-button","Run task");run.type="button";run.addEventListener("click",()=>runAiWorkforceTask(task.id,run));card.append(run);}return card;});
       render("aiwApprovals",w.approvals,"No pending CEO approvals.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status warning",item.status));card.append(head,make("p","",item.rationale),make("small","",item.action_type+" · "+item.risk_level+" risk"));return card;});
       render("aiwIncidents",w.incidents,"No open incidents recorded.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status "+(["critical","high"].includes(item.severity)?"danger":"warning"),item.severity+" · "+item.status));card.append(head,make("p","",item.description),make("small","",item.affected_area||"Uncategorised"));return card;});
       render("aiwReports",w.reports,"No daily reports generated yet.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.report_date),make("span","aiw-status",item.status));card.append(head,make("small","",[(item.dashboard_delivered_at?"Dashboard delivered":"Dashboard pending"),(item.email_delivered_at?"Email delivered":"Email pending"),...(item.missing_sections||[]).map(x=>"Missing: "+x)].join(" · ")));return card;});
     } catch(error) {
       document.getElementById("aiwAgents").replaceChildren(Object.assign(document.createElement("div"),{className:"admin-empty-state admin-error-state",textContent:error.message||"Could not load workforce data."}));
-    } finally {if(button){button.disabled=false;button.textContent="↻ Refresh";}}
+    } finally {
+      if(button){button.disabled=false;button.textContent="↻ Refresh";}
+      const running=(document.querySelector("#aiwTasks .aiw-status") && [...document.querySelectorAll("#aiwTasks .aiw-row")].some(row=>row.querySelector(".aiw-status")?.textContent==="in progress"));
+      if(running && !aiwPollTimer) aiwPollTimer=setInterval(()=>{if(document.querySelector("[data-admin-page].active")?.dataset.adminPage==="ai-workforce") refreshAiWorkforce();},5000);
+      if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
+    }
   }
   document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
   document.getElementById("aiwTaskForm").addEventListener("submit",async event=>{
@@ -1565,7 +1588,7 @@ async function loadSuperAdminPortal(token, user) {
     try{
       const response=await fetch("/api/ai-workforce",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create task.");
-      form.reset();message.textContent="Task recorded in the workforce queue. Automated agent execution is not enabled yet.";
+      form.reset();message.textContent="Task added to the queue. Use Run task on its card to start the assigned department specialist.";
       await refreshAiWorkforce();
     }catch(error){message.textContent=error.message||"Could not create task.";}
     finally{button.disabled=false;button.textContent="Create task →";}
