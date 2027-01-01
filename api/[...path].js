@@ -9,6 +9,7 @@ import health from "../server/api/health.js";
 import aiWorkforce from "../server/api/ai-workforce.js";
 import aiWorkforceRun from "../server/api/ai-workforce-run.js";
 import aiWorkforceLive from "../server/api/ai-workforce-live.js";
+import aiWorkforceMeetingSave from "../server/api/ai-workforce-meeting-save.js";
 import authConfig from "../server/api/auth-config.js";
 import landlordFinances from "../server/api/landlord-finances.js";
 import me from "../server/api/me.js";
@@ -29,6 +30,7 @@ const handlers = {
   "ai-workforce": aiWorkforce,
   "ai-workforce-run": aiWorkforceRun,
   "ai-workforce-live": aiWorkforceLive,
+  "ai-workforce-meeting-save": aiWorkforceMeetingSave,
   "auth-config": authConfig,
   "caretaker-enquiries": caretakerEnquiries,
   "caretaker-invitations": caretakerInvitations,
