@@ -6104,3 +6104,12 @@ body :is(h1,h2,h3,h4){line-height:1.2}
 .aiw-section-panel{margin:18px 0;padding:18px}
 @media(max-width:900px){.aiw-grid{grid-template-columns:1fr}.aiw-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.aiw-hero{padding:20px}.aiw-hero-mark{display:none}.aiw-agent-grid{grid-template-columns:1fr 1fr}.aiw-task-form{grid-template-columns:1fr}.aiw-task-form .aiw-wide{grid-column:auto}}
+
+
+/* AI Workforce execution controls and task activity */
+.aiw-run-button{margin-top:12px;align-self:flex-start;border:1px solid rgba(16,185,129,.55);border-radius:10px;background:rgba(16,185,129,.12);color:var(--text-primary,#f5f7fb);font:600 13px/1.2 inherit;padding:10px 15px;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.aiw-run-button:hover:not(:disabled){background:rgba(16,185,129,.22);border-color:#10b981}
+.aiw-run-button:disabled{opacity:.6;cursor:wait}
+.aiw-task-timeline{margin-top:12px;padding:10px 12px;border-left:2px solid rgba(16,185,129,.55);background:rgba(148,163,184,.06);border-radius:0 9px 9px 0}
+.aiw-task-timeline strong{display:block;font-size:12px;margin-bottom:6px}
+.aiw-task-timeline p{font-size:12px;line-height:1.45;margin:4px 0;color:var(--muted,#aab3c2)}
