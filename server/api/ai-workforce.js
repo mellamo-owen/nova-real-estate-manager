@@ -115,7 +115,7 @@ export default async function handler(req, res) {
         ${agentId},
         'task_created',
         'Task created by the Super Admin.',
-        jsonb_build_object('priority', ${priority}, 'department', ${department})
+        jsonb_build_object('priority', ${priority}::text, 'department', ${department}::text)
       )
     `;
     await access.sql`
@@ -125,7 +125,7 @@ export default async function handler(req, res) {
         'ai_task',
         ${task.id}::uuid,
         'created',
-        jsonb_build_object('title', ${title}, 'department', ${department}, 'assigned_agent_id', ${agentId})
+        jsonb_build_object('title', ${title}::text, 'department', ${department}::text, 'assigned_agent_id', ${agentId}::text)
       )
     `;
 
