@@ -6090,7 +6090,7 @@ body :is(h1,h2,h3,h4){line-height:1.2}
 .aiw-agent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .aiw-agent-card{min-width:0;padding:14px;border:1px solid rgba(148,163,184,.18);border-radius:13px;background:rgba(255,255,255,.025)}
 .aiw-agent-top,.aiw-row-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.aiw-agent-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(16,185,129,.13);color:#6ee7b7;font-weight:800}
+.aiw-agent-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(16,185,129,.13);color:#6ee7b7;font-weight:800}.aiw-agent-photo{display:block;width:76px;height:76px;margin:12px 0 4px;border-radius:18px;object-fit:cover;background:#111b17;border:1px solid rgba(16,185,129,.24)}
 .aiw-agent-card h4{margin:12px 0 5px;font-size:13px;color:#f1f7f3}
 .aiw-agent-card p,.aiw-row p{margin:5px 0;color:#b6c7bd;font-size:12px;line-height:1.55}
 .aiw-agent-card small,.aiw-row small{display:block;margin-top:8px;color:#8da397;font-size:10px;line-height:1.5}
