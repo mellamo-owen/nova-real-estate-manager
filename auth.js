@@ -1562,7 +1562,8 @@ async function loadSuperAdminPortal(token, user) {
       const render=(id,rows,empty,build)=>{const host=document.getElementById(id);host.replaceChildren();if(!rows?.length){host.append(make("div","admin-empty-state",empty));return;}rows.forEach(row=>host.append(build(row)));};
       const select=document.getElementById("aiwAgentSelect"), department=document.querySelector("#aiwTaskForm select[name='department']");
       const selected=select.value;select.replaceChildren(new Option("Department queue",""));
-      (w.agents||[]).forEach(agent=>{const o=new Option(agent.name+" · "+(deptNames[agent.department]||agent.department),agent.id);o.dataset.department=agent.department;select.append(o);});\n      liveAgents=w.agents||[];const liveChoice=liveAgentSelect.value;liveAgentSelect.replaceChildren(new Option("Choose an agent",""));liveAgents.forEach(agent=>liveAgentSelect.append(new Option(agent.name+" · "+agent.title,agent.id)));liveAgentSelect.value=liveChoice;
+      (w.agents||[]).forEach(agent=>{const o=new Option(agent.name+" · "+(deptNames[agent.department]||agent.department),agent.id);o.dataset.department=agent.department;select.append(o);});
+      liveAgents=w.agents||[];const liveChoice=liveAgentSelect.value;liveAgentSelect.replaceChildren(new Option("Choose an agent",""));liveAgents.forEach(agent=>liveAgentSelect.append(new Option(agent.name+" · "+agent.title,agent.id)));liveAgentSelect.value=liveChoice;
       select.value=selected;
       const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
       department.onchange=filter;filter();
@@ -1599,7 +1600,7 @@ async function loadSuperAdminPortal(token, user) {
         const response=await fetch("/api/ai-workforce-meeting-save",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId:liveMeetingId,transcript:liveTranscriptItems})});
         const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Meeting ended, but minutes could not be saved.");
         const panel=document.getElementById("aiwMinutesPanel"),host=document.getElementById("aiwMinutesContent"),minutes=data.minutes||{};host.replaceChildren();
-        const add=(title,value)=>{const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");h.textContent=title;p.textContent=Array.isArray(value)?(value.length?value.join("\\n"):"None recorded"):(value||"None recorded");section.append(h,p);host.append(section);};
+        const add=(title,value)=>{const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");h.textContent=title;p.textContent=Array.isArray(value)?(value.length?value.join("\n"):"None recorded"):(value||"None recorded");section.append(h,p);host.append(section);};
         add("Summary",minutes.summary);add("Key points",minutes.key_points);add("Decisions",minutes.decisions);
         const tasks=Array.isArray(minutes.action_items)?minutes.action_items.map(item=>[item.task||"Action",item.owner?"Owner: "+item.owner:"Owner: not assigned",item.deadline?"Deadline: "+item.deadline:"Deadline: not specified"].join(" · ")):[];
         add("Action items",tasks);add("Open questions",minutes.open_questions);panel.hidden=false;
