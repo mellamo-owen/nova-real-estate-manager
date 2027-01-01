@@ -15,17 +15,16 @@ function extractText(payload) {
   return chunks.join("\n").trim();
 }
 
-let dbAccess = null;
-let activeTaskId = null;
-let activeRunId = null;
-let activeAgentId = null;
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  let dbAccess = null;
+  let activeTaskId = null;
+  let activeRunId = null;
+  let activeAgentId = null;
 
   try {
     if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured." });
