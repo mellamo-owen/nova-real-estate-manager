@@ -1,6 +1,14 @@
 import { createAuthClient } from "https://esm.sh/@neon/neon-js@latest/auth";
 
-const AUTH_URL = "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth";
+const AUTH_URL = await fetch("/api/auth-config", { cache: "no-store" })
+  .then(async response => {
+    const config = await response.json().catch(() => ({}));
+    if (!response.ok || !config.authUrl) {
+      throw new Error(config.error || "Authentication configuration could not be loaded.");
+    }
+    return config.authUrl;
+  })
+  .catch(() => "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
 const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
@@ -2289,9 +2297,9 @@ signInForm.addEventListener("submit", async (event) => {
     const accepted = await validateSession({ waitForSession: true });
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
   } catch (error) {
-    showMessage(credentialsAccepted
-      ? (error?.message || "Your credentials were accepted, but Nova could not finish opening your workspace.")
-      : "Invalid email or password");
+    showMessage(error?.message || (credentialsAccepted
+      ? "Your credentials were accepted, but Nova could not finish opening your workspace."
+      : "Sign-in failed. Please check your details and try again."));
   } finally {
     signInButton.disabled = false;
     signInButton.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
