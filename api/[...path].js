@@ -8,6 +8,7 @@ import enquiries from "../server/api/enquiries.js";
 import health from "../server/api/health.js";
 import landlordFinances from "../server/api/landlord-finances.js";
 import me from "../server/api/me.js";
+import messages from "../server/api/messages.js";
 import moveOuts from "../server/api/move-outs.js";
 import portfolio from "../server/api/portfolio.js";
 import profilePhoto from "../server/api/profile-photo.js";
@@ -29,6 +30,7 @@ const handlers = {
   "health": health,
   "landlord-finances": landlordFinances,
   "me": me,
+  "messages": messages,
   "move-outs": moveOuts,
   "portfolio": portfolio,
   "profile-photo": profilePhoto,
