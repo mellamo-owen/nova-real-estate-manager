@@ -1733,6 +1733,107 @@ async function loadTenantPortal(token, user) {
   document.getElementById("tenantSignOut").onclick = async () => { await auth.signOut(); window.location.reload(); };
 }
 
+
+async function installNovaWorkspaceTools(portal, token, user) {
+  if (!portal || portal.dataset.novaToolsReady === "true") return;
+  portal.dataset.novaToolsReady = "true";
+  const header = portal.querySelector("header");
+  if (header) {
+    const nav = document.createElement("nav");
+    nav.className = "nova-workspace-tabs";
+    nav.setAttribute("aria-label", "Workspace navigation");
+    const items = [
+      ["Overview", () => { window.scrollTo({top:0,behavior:"smooth"}); }],
+      ["Messages", () => { document.getElementById("novaMessagingPanel")?.scrollIntoView({behavior:"smooth",block:"start"}); }],
+      ["Public listings", () => loadVacancies(token,user)]
+    ];
+    items.forEach(([label,action]) => {
+      const button=document.createElement("button");button.type="button";button.textContent=label;button.addEventListener("click",action);nav.append(button);
+    });
+    header.append(nav);
+  }
+  const host = portal.querySelector("main") || portal.querySelector(".admin-main") || portal;
+  const panel=document.createElement("section");
+  panel.id="novaMessagingPanel";panel.className="nova-messaging-panel";
+  const title=document.createElement("div");title.className="nova-chat-heading";
+  const heading=document.createElement("div");const h=document.createElement("h2");h.textContent="Messages";
+  const p=document.createElement("p");p.textContent="Private conversations with people connected to your property workspace.";
+  heading.append(h,p);title.append(heading);
+  const grid=document.createElement("div");grid.className="nova-chat-grid";
+  const contacts=document.createElement("div");contacts.className="nova-chat-contacts";
+  const thread=document.createElement("div");thread.className="nova-chat-thread";
+  const status=document.createElement("p");status.className="nova-chat-status";status.setAttribute("role","status");status.textContent="Loading conversations…";
+  const messageList=document.createElement("div");messageList.className="nova-chat-messages";
+  const form=document.createElement("form");form.className="nova-chat-compose";
+  const input=document.createElement("textarea");input.maxLength=5000;input.rows=2;input.placeholder="Write a message…";input.required=true;
+  const send=document.createElement("button");send.type="submit";send.textContent="Send message";form.append(input,send);
+  thread.append(status,messageList,form);grid.append(contacts,thread);panel.append(title,grid);
+  host.append(panel);
+  let activeContact=null, activeConversation=null, contactsData=[];
+  function renderContacts(conversations) {
+    contacts.replaceChildren();
+    const seen=new Set();
+    const combined=[];
+    (conversations||[]).forEach(c=>{const key=c.participant_id;if(!seen.has(key)){seen.add(key);combined.push({...c,existing:true});}});
+    contactsData.forEach(c=>{if(!seen.has(c.id)){seen.add(c.id);combined.push({participant_id:c.id,participant_name:c.full_name,participant_role:c.role,existing:false});}});
+    if(!combined.length){const empty=document.createElement("p");empty.textContent="No eligible contacts are available yet.";contacts.append(empty);return;}
+    combined.forEach(c=>{
+      const b=document.createElement("button");b.type="button";b.className="nova-chat-contact"+(activeContact===c.participant_id?" active":"");
+      const name=document.createElement("strong");name.textContent=c.participant_name||"Nova user";
+      const meta=document.createElement("small");meta.textContent=(c.participant_role||"").replace(/_/g," ");
+      const preview=document.createElement("span");preview.textContent=c.last_message||"Start a conversation";
+      b.append(name,meta,preview);b.onclick=()=>openContact(c);contacts.append(b);
+    });
+  }
+  function renderMessages(messages) {
+    messageList.replaceChildren();
+    (messages||[]).forEach(m=>{
+      const bubble=document.createElement("article");bubble.className="nova-chat-bubble"+(m.sender_id===user.id?" mine":"");
+      const body=document.createElement("p");body.textContent=m.body;
+      const time=document.createElement("small");time.textContent=new Date(m.created_at).toLocaleString("en-KE");
+      bubble.append(body,time);messageList.append(bubble);
+    });
+    messageList.scrollTop=messageList.scrollHeight;
+  }
+  async function loadConversations(conversationId) {
+    const url="/api/messages"+(conversationId?"?conversationId="+encodeURIComponent(conversationId):"");
+    const response=await fetch(url,{headers:{Authorization:"Bearer "+token}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Could not load messages.");
+    contactsData=data.contacts||contactsData;
+    renderContacts(data.conversations||[]);
+    if(conversationId)renderMessages(data.messages||[]);
+    return data;
+  }
+  async function openContact(contact) {
+    activeContact=contact.participant_id;activeConversation=contact.conversation_id||null;
+    status.textContent="Loading conversation…";renderContacts([]);
+    try {
+      if(activeConversation){await loadConversations(activeConversation);}
+      else {messageList.replaceChildren();status.textContent="Start a conversation with "+contact.participant_name+".";}
+      renderContacts((await loadConversations()).conversations||[]);
+      const existing=(await loadConversations()).conversations?.find(c=>c.participant_id===activeContact);
+      activeConversation=existing?.conversation_id||null;
+      if(activeConversation)await loadConversations(activeConversation);
+      else status.textContent="Start a conversation with "+contact.participant_name+".";
+    } catch(error){status.textContent=error.message;}
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(!activeContact){status.textContent="Choose a contact first.";return;}
+    const body=input.value.trim();if(!body)return;
+    send.disabled=true;status.textContent="Sending…";
+    try{
+      const response=await fetch("/api/messages",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({recipientId:activeContact,body})});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Message could not be sent.");
+      input.value="";activeConversation=data.conversationId;
+      await loadConversations(activeConversation);status.textContent="Message sent.";
+    }catch(error){status.textContent=error.message;}finally{send.disabled=false;}
+  };
+  try{const data=await loadConversations();status.textContent=contactsData.length?"Choose a contact to view messages.":"No eligible contacts are available yet.";}
+  catch(error){status.textContent=error.message;}
+}
+
 async function routeUser(user, token) {
   // A validated account always leaves the public welcome screen before its workspace opens.
   hideWelcomeScreen();
@@ -1748,14 +1849,17 @@ async function routeUser(user, token) {
   }
   if (user.role === "platform_admin") {
     await loadSuperAdminPortal(token, user);
+    await installNovaWorkspaceTools(document.getElementById("adminPortal"),token,user);
     return;
   }
   if (user.role === "caretaker") {
     await loadCaretakerPortal(token, user);
+    await installNovaWorkspaceTools(document.getElementById("caretakerPortal"),token,user);
     return;
   }
   if (user.role === "tenant") {
     await loadTenantPortal(token, user);
+    await installNovaWorkspaceTools(document.getElementById("tenantPortal"),token,user);
     return;
   }
   if (user.role === "regular_user") {
@@ -1787,6 +1891,7 @@ async function routeUser(user, token) {
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
     const browseHomesButton = document.getElementById("landlordBrowseHomes");
     if (browseHomesButton) browseHomesButton.onclick = () => loadVacancies(token, user);
+    await installNovaWorkspaceTools(document.querySelector(".layout"),token,user);
     return;
   }
   clearStatus("Account status unavailable", "Your Nova account profile needs attention. Please contact the platform administrator.");
