@@ -275,6 +275,7 @@
     <nav class="admin-nav" aria-label="Platform management">
       <button class="admin-nav-item" data-admin-page="access"><span class="admin-nav-icon">♙</span>Users & access</button>
       <button class="admin-nav-item" data-admin-page="audit"><span class="admin-nav-icon">◷</span>Audit trail</button>
+<button class="admin-nav-item" data-admin-page="ai-workforce"><span class="admin-nav-icon">✧</span>AI Workforce</button>
     </nav>
     <div class="admin-sidebar-bottom"><div class="admin-security-card"><span>✦</span><b>Protected workspace</b><p>Administrative actions are restricted to authorised Super Admin accounts.</p></div><div class="admin-profile"><span class="admin-avatar" id="adminAvatar">SA</span><div><b id="adminProfileName">Super Admin</b><small>Platform administrator</small></div><span class="admin-online-dot"></span></div></div>
   </aside>
@@ -333,6 +334,48 @@
         <div class="admin-panel admin-referral-list-panel"><div class="admin-panel-head"><div><h3>Published and past offers</h3><p>Pause or reactivate offers. Expired offers remain in this list for reference.</p></div><button type="button" class="admin-outline-button" id="adminReferralRefresh">↻ Refresh</button></div><div id="adminReferralList" class="admin-referral-list"><div class="admin-empty-state">Loading referral offers…</div></div></div>
       </section>
       <section class="admin-page" id="adminPage-access"><div class="admin-page-heading"><div><span class="admin-eyebrow">PLATFORM GOVERNANCE</span><h1>Users & access</h1><p>Role-based access management for the Nova platform.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">♙</span><h2>User management is being prepared</h2><p>The current release verifies Super Admin access and supports landlord approval. A searchable user directory, role changes and account suspension controls will be connected in a later phase.</p><span class="admin-coming-tag">Not connected yet</span></div></section>
+      <section class="admin-page" id="adminPage-ai-workforce">
+        <div class="admin-page-heading"><div><span class="admin-eyebrow">NOVA INTELLIGENCE</span><h1>AI Workforce</h1><p>Your departments, agent assignments, approvals and operational priorities.</p></div><button type="button" class="admin-outline-button" id="aiWorkforceRefresh">↻ Refresh</button></div>
+        <div class="aiw-hero"><div><span class="aiw-kicker">CEO CONTROL CENTRE</span><h2>Your AI team.<br><em>One operating system.</em></h2><p>Agents are registered and ready for staged integration. Tasks created here are recorded for assignment; autonomous execution is not enabled yet.</p></div><div class="aiw-hero-mark">N<span>.</span></div></div>
+        <div class="admin-kpis aiw-kpis">
+          <article class="admin-kpi"><div class="admin-kpi-top"><span>Registered agents</span><span class="admin-kpi-icon green">✧</span></div><strong id="aiwAgentCount">—</strong><small>Specialist roles in the workforce</small></article>
+          <article class="admin-kpi"><div class="admin-kpi-top"><span>Open tasks</span><span class="admin-kpi-icon blue">▤</span></div><strong id="aiwTaskCount">—</strong><small>Queued, active or awaiting action</small></article>
+          <article class="admin-kpi"><div class="admin-kpi-top"><span>Pending approvals</span><span class="admin-kpi-icon">◷</span></div><strong id="aiwApprovalCount">—</strong><small>Require your decision</small></article>
+          <article class="admin-kpi"><div class="admin-kpi-top"><span>Open incidents</span><span class="admin-kpi-icon">!</span></div><strong id="aiwIncidentCount">—</strong><small>Unresolved operational issues</small></article>
+        </div>
+        <div class="aiw-grid">
+          <article class="admin-panel aiw-task-panel">
+            <div class="admin-panel-head"><div><h3>Create an agent task</h3><p>Record work for a department or a specific specialist.</p></div></div>
+            <form id="aiwTaskForm" class="aiw-task-form">
+              <label>Task title<input name="title" maxlength="160" required placeholder="e.g. Review landlord onboarding journey"></label>
+              <label>Department<select name="department" required><option value="executive">Executive</option><option value="sales">Sales & research</option><option value="customer_success">Customer success</option><option value="marketing">Marketing</option><option value="product">Product</option><option value="engineering">Engineering</option></select></label>
+              <label>Assign specialist<select name="assignedAgentId" id="aiwAgentSelect"><option value="">Department queue</option></select></label>
+              <label>Priority<select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+              <label class="aiw-wide">Instructions<textarea name="description" rows="4" maxlength="5000" required placeholder="Describe the expected outcome, context and constraints."></textarea></label>
+              <button type="submit" class="admin-approve-button">Create task <span>→</span></button>
+              <p id="aiwTaskMessage" class="aiw-message" aria-live="polite"></p>
+            </form>
+          </article>
+          <article class="admin-panel">
+            <div class="admin-panel-head"><div><h3>Approval queue</h3><p>External and production actions stay approval-gated.</p></div></div>
+            <div id="aiwApprovals" class="aiw-list"><div class="admin-loading">Loading approvals…</div></div>
+          </article>
+        </div>
+        <article class="admin-panel aiw-section-panel aiw-live-boardroom">
+<div class="admin-panel-head"><div><span class="admin-eyebrow">CHAIRPERSON'S BOARDROOM</span><h3>Live AI Boardroom</h3><p>Lead a live voice meeting. You control the floor, interruptions and meeting close.</p></div><span class="aiw-status">Chairperson: You</span></div>
+<div class="aiw-live-layout"><div class="aiw-live-main">
+<div class="aiw-meeting-stage"><div class="aiw-meeting-avatar" id="aiwMeetingAvatar">N</div><div><p class="aiw-meeting-label" id="aiwMeetingLabel">Boardroom ready</p><h4 id="aiwMeetingName">Nova AI Workforce</h4><p id="aiwMeetingIntro">Start the live meeting, allow microphone access, and speak naturally. Select an agent and give them the floor when you want their contribution.</p></div></div>
+<div class="aiw-live-fields"><label>Agent with the floor<select id="aiwLiveAgent"><option value="">Choose an agent</option></select></label><label>Meeting agenda / direction<textarea id="aiwLiveAgenda" rows="2" maxlength="1800" placeholder="What should the meeting discuss?"></textarea></label></div>
+<div class="aiw-meeting-controls"><button type="button" class="aiw-run-button" id="aiwLiveStart">Start live meeting</button><button type="button" class="aiw-run-button" id="aiwLiveFloor" disabled>Give agent the floor</button><button type="button" class="aiw-run-button" id="aiwLiveMute" disabled>Mute microphone</button><button type="button" class="aiw-run-button" id="aiwLiveEnd" disabled>End meeting</button></div>
+<p class="aiw-note" id="aiwLiveStatus" aria-live="polite">Live voice requires microphone permission and an internet connection. Your OpenAI API key stays on the server.</p></div>
+<aside class="aiw-live-transcript"><div class="aiw-row-head"><strong>Meeting transcript</strong><span class="aiw-status" id="aiwLiveState">Not started</span></div><div id="aiwLiveTranscript" class="aiw-transcript-body" aria-live="polite"><p class="aiw-note">Meeting notes and spoken turns will appear here.</p></div></aside></div></article>
+<article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Agent directory</h3><p>Registered roles and their current activation state.</p></div></div><div id="aiwAgents" class="aiw-agent-grid"><div class="admin-loading">Loading agents…</div></div></article>
+        <div class="aiw-grid">
+          <article class="admin-panel"><div class="admin-panel-head"><div><h3>Task board</h3><p>Latest assignments and recorded outcomes.</p></div></div><div id="aiwTasks" class="aiw-list"><div class="admin-loading">Loading tasks…</div></div></article>
+          <article class="admin-panel"><div class="admin-panel-head"><div><h3>Incident register</h3><p>Issues requiring investigation or follow-up.</p></div></div><div id="aiwIncidents" class="aiw-list"><div class="admin-loading">Loading incidents…</div></div></article>
+        </div>
+        <article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Daily executive reports</h3><p>Mandatory delivery target: 8:00 PM Africa/Nairobi · Dashboard and email.</p></div></div><div id="aiwReports" class="aiw-list"><div class="admin-loading">Loading report history…</div></div><p class="aiw-note">The report scheduler and email delivery are not active until their integrations are configured and verified.</p></article>
+      </section>
       <section class="admin-page" id="adminPage-audit"><div class="admin-page-heading"><div><span class="admin-eyebrow">ACCOUNTABILITY</span><h1>Audit trail</h1><p>A clear history of platform administration decisions.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">◷</span><h2>Audit history is not connected yet</h2><p>Application decisions are recorded in the database. A complete searchable activity timeline with actor, action, record and timestamp will be added when the audit API is connected.</p><span class="admin-coming-tag">Audit viewer coming next</span></div></section>
       <footer class="admin-footer"><span>© 2026 Nova Real Estate Manager</span><span>Platform administration · Secure workspace</span></footer>
     </div>

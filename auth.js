@@ -1,6 +1,14 @@
 import { createAuthClient } from "https://esm.sh/@neon/neon-js@latest/auth";
 
-const AUTH_URL = "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth";
+const AUTH_URL = await fetch("/api/auth-config", { cache: "no-store" })
+  .then(async response => {
+    const config = await response.json().catch(() => ({}));
+    if (!response.ok || !config.authUrl) {
+      throw new Error(config.error || "Authentication configuration could not be loaded.");
+    }
+    return config.authUrl;
+  })
+  .catch(() => "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
 const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
@@ -1157,7 +1165,7 @@ async function loadSuperAdminPortal(token, user) {
   const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
 
   function showPage(page) {
-    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail" };
+    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail", "ai-workforce":"AI Workforce" };
     portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
     portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
@@ -1519,6 +1527,87 @@ async function loadSuperAdminPortal(token, user) {
   const referralRefresh = document.getElementById("adminReferralRefresh");
   if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
 
+  let aiwPollTimer = null;
+  async function runAiWorkforceTask(taskId, button) {
+    button.disabled = true;
+    button.textContent = "Starting…";
+    const feedback = document.getElementById("aiwTaskMessage");
+    try {
+      const response = await fetch("/api/ai-workforce-run", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ taskId }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The agent could not start this task.");
+      if (feedback) feedback.textContent = data.agent + " started the task. Status: " + data.status.replaceAll("_", " ") + ".";
+      await refreshAiWorkforce();
+    } catch (error) {
+      if (feedback) feedback.textContent = error.message || "Could not start the task.";
+      button.disabled = false;
+      button.textContent = "Retry task";
+    }
+  }
+
+  async function refreshAiWorkforce() {
+    const button=document.getElementById("aiWorkforceRefresh");
+    if(button){button.disabled=true;button.textContent="Refreshing…";}
+    try {
+      const response=await fetch("/api/ai-workforce",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.error || "Could not load the AI workforce.");
+      const w=data.workforce||{}, summary=w.summary||{};
+      document.getElementById("aiwAgentCount").textContent=Number(summary.total_agents||w.agents?.length||0).toLocaleString("en-KE");
+      document.getElementById("aiwTaskCount").textContent=Number(summary.open_tasks||0).toLocaleString("en-KE");
+      document.getElementById("aiwApprovalCount").textContent=Number(summary.pending_approvals||0).toLocaleString("en-KE");
+      document.getElementById("aiwIncidentCount").textContent=Number(summary.open_incidents||0).toLocaleString("en-KE");
+      const deptNames={executive:"Executive",sales:"Sales",customer_success:"Customer success",marketing:"Marketing",product:"Product",engineering:"Engineering"};
+      const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value==null?"":String(value);return n;};
+      const render=(id,rows,empty,build)=>{const host=document.getElementById(id);host.replaceChildren();if(!rows?.length){host.append(make("div","admin-empty-state",empty));return;}rows.forEach(row=>host.append(build(row)));};
+      const select=document.getElementById("aiwAgentSelect"), department=document.querySelector("#aiwTaskForm select[name='department']");
+      const selected=select.value;select.replaceChildren(new Option("Department queue",""));
+      (w.agents||[]).forEach(agent=>{const o=new Option(agent.name+" · "+(deptNames[agent.department]||agent.department),agent.id);o.dataset.department=agent.department;select.append(o);});\n      liveAgents=w.agents||[];const liveChoice=liveAgentSelect.value;liveAgentSelect.replaceChildren(new Option("Choose an agent",""));liveAgents.forEach(agent=>liveAgentSelect.append(new Option(agent.name+" · "+agent.title,agent.id)));liveAgentSelect.value=liveChoice;
+      select.value=selected;
+      const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
+      department.onchange=filter;filter();
+      render("aiwAgents",w.agents,"No agents registered.",agent=>{const card=make("article","aiw-agent-card");const top=make("div","aiw-agent-top",agent.department);top.append(make("span","aiw-status",agent.status));const initials=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();const mark=make("div","aiw-agent-mark",initials);mark.setAttribute("aria-hidden","true");card.append(top,mark,make("h4","",agent.name),make("p","",agent.title),make("small","",deptNames[agent.department]||agent.department));return card;});
+      render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));const activity=(w.events||[]).filter(item=>item.task_id===task.id).slice(0,5);if(activity.length){const timeline=make("div","aiw-task-timeline");timeline.append(make("strong","","Recent activity"));activity.forEach(item=>timeline.append(make("p","",new Date(item.created_at).toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"})+" · "+item.message)));card.append(timeline);}if(task.status==="queued"){const run=make("button","aiw-run-button","Run task");run.type="button";run.addEventListener("click",()=>runAiWorkforceTask(task.id,run));card.append(run);}return card;});
+      render("aiwApprovals",w.approvals,"No pending CEO approvals.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status warning",item.status));card.append(head,make("p","",item.rationale),make("small","",item.action_type+" · "+item.risk_level+" risk"));return card;});
+      render("aiwIncidents",w.incidents,"No open incidents recorded.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status "+(["critical","high"].includes(item.severity)?"danger":"warning"),item.severity+" · "+item.status));card.append(head,make("p","",item.description),make("small","",item.affected_area||"Uncategorised"));return card;});
+      render("aiwReports",w.reports,"No daily reports generated yet.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.report_date),make("span","aiw-status",item.status));card.append(head,make("small","",[(item.dashboard_delivered_at?"Dashboard delivered":"Dashboard pending"),(item.email_delivered_at?"Email delivered":"Email pending"),...(item.missing_sections||[]).map(x=>"Missing: "+x)].join(" · ")));return card;});
+    } catch(error) {
+      document.getElementById("aiwAgents").replaceChildren(Object.assign(document.createElement("div"),{className:"admin-empty-state admin-error-state",textContent:error.message||"Could not load workforce data."}));
+    } finally {
+      if(button){button.disabled=false;button.textContent="↻ Refresh";}
+      const running=(document.querySelector("#aiwTasks .aiw-status") && [...document.querySelectorAll("#aiwTasks .aiw-row")].some(row=>row.querySelector(".aiw-status")?.textContent==="in progress"));
+      if(running && !aiwPollTimer) aiwPollTimer=setInterval(()=>{refreshAiWorkforce();},5000);
+      if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
+    }
+  }
+  let livePeer=null,liveChannel=null,liveStream=null,liveAudio=null,liveMuted=false,liveAgents=[];
+  const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
+  function meetingLine(speaker,text){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;}
+  function selectedLiveAgent(){return liveAgents.find(agent=>agent.id===liveAgentSelect.value)||null;}
+  function liveInstructions(agent){return [(agent?"You are "+agent.name+", "+agent.title+", in the "+agent.department+" department.":"You are Nova's neutral Boardroom facilitator."),"This is a live meeting chaired by the platform Super Admin, who is always the Chairperson.","Speak naturally and concisely. Address the Chairperson. Stay within your department and do not impersonate another employee.","The Chairperson controls speaking turns and may interrupt or redirect you. Discuss another department's work only after an explicit authorised handoff from the Chairperson.","You may analyse, explain, ask clarifying questions and prepare internal recommendations. Never claim to have sent messages, published, deployed, changed access, approved landlords, handled payments, deleted records or modified external systems.","All external or consequential actions require explicit Chairperson approval. Never request or reveal passwords, API keys or secrets.","If asked to introduce yourself, state your name, role, department, responsibilities and the work you can accept."].join("\n");}
+  function sendLiveEvent(event){if(!liveChannel||liveChannel.readyState!=="open")throw new Error("The live meeting connection is not ready.");liveChannel.send(JSON.stringify(event));}
+  function updateLiveSpeaker(requestFloor){const agent=selectedLiveAgent();if(!agent)throw new Error("Choose an agent first.");document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is ready to contribute. You remain in control.";sendLiveEvent({type:"session.update",session:{instructions:liveInstructions(agent)}});if(requestFloor){const agenda=document.getElementById("aiwLiveAgenda").value.trim();sendLiveEvent({type:"response.create",response:{instructions:"The Chairperson has given you the floor. Respond to the current discussion. "+(agenda?"Meeting direction: "+agenda:"If this is the opening turn, introduce yourself and ask how you can assist.")}});}}
+  function closeLiveMeeting(){if(liveChannel){try{liveChannel.close();}catch{}}if(livePeer){try{livePeer.close();}catch{}}if(liveStream)liveStream.getTracks().forEach(track=>track.stop());if(liveAudio){liveAudio.pause();liveAudio.srcObject=null;liveAudio=null;}liveChannel=null;livePeer=null;liveStream=null;document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;liveState.textContent="Ended";liveStatus.textContent="Meeting ended. Microphone and live connection closed.";}
+  document.getElementById("aiwLiveStart").onclick=async()=>{const start=document.getElementById("aiwLiveStart");start.disabled=true;liveStatus.textContent="Connecting securely to live voice…";try{const agent=selectedLiveAgent();if(!agent)throw new Error("Select the first agent who should join.");const tokenResponse=await fetch("/api/ai-workforce-live",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agentId:agent.id})});const tokenData=await tokenResponse.json().catch(()=>({}));if(!tokenResponse.ok)throw new Error(tokenData.error||"Could not create a live meeting session.");const peer=new RTCPeerConnection();livePeer=peer;liveAudio=new Audio();liveAudio.autoplay=true;peer.ontrack=event=>{liveAudio.srcObject=event.streams[0];};liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});liveStream.getTracks().forEach(track=>peer.addTrack(track,liveStream));const channel=peer.createDataChannel("oai-events");liveChannel=channel;channel.onopen=()=>{liveState.textContent="Live";liveStatus.textContent="Connected. Speak naturally; choose an agent and give them the floor to request a response.";document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;sendLiveEvent({type:"session.update",session:{instructions:liveInstructions(agent)}});};channel.onmessage=event=>{let data;try{data=JSON.parse(event.data);}catch{return;}if(data.type==="conversation.item.input_audio_transcription.completed"&&data.transcript)meetingLine("Chairperson",data.transcript);if(data.type==="response.output_audio_transcript.done"&&data.transcript)meetingLine(selectedLiveAgent()?.name||"AI agent",data.transcript);if(data.type==="response.done"&&data.response?.status==="failed")liveStatus.textContent=data.response.status_details?.error?.message||"Agent response failed.";if(data.type==="error")liveStatus.textContent=data.error?.message||"Live conversation error.";};channel.onclose=()=>{if(livePeer)liveState.textContent="Disconnected";};const offer=await peer.createOffer();await peer.setLocalDescription(offer);const sdp=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{Authorization:"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});if(!sdp.ok)throw new Error("OpenAI live connection failed ("+sdp.status+"): "+(await sdp.text()).slice(0,250));await peer.setRemoteDescription({type:"answer",sdp:await sdp.text()});liveStatus.textContent="Waiting for the secure voice channel…";}catch(error){closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start live meeting.";}}
+  document.getElementById("aiwLiveFloor").onclick=()=>{try{updateLiveSpeaker(true);meetingLine("Chairperson","Gave the floor to "+selectedLiveAgent().name+".");}catch(error){liveStatus.textContent=error.message;}};
+  liveAgentSelect.onchange=()=>{if(liveChannel?.readyState==="open"){try{updateLiveSpeaker(false);meetingLine("Chairperson","Changed the selected speaker to "+selectedLiveAgent().name+".");}catch(error){liveStatus.textContent=error.message;}}};
+  document.getElementById("aiwLiveMute").onclick=()=>{if(!liveStream)return;liveMuted=!liveMuted;liveStream.getAudioTracks().forEach(track=>track.enabled=!liveMuted);document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";liveStatus.textContent=liveMuted?"Microphone muted.":"Microphone active.";};
+  document.getElementById("aiwLiveEnd").onclick=closeLiveMeeting;
+  window.addEventListener("beforeunload",closeLiveMeeting);
+  document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
+  document.getElementById("aiwTaskForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector("button[type='submit']"),message=document.getElementById("aiwTaskMessage");
+    button.disabled=true;button.textContent="Creating task…";message.textContent="";
+    try{
+      const response=await fetch("/api/ai-workforce",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create task.");
+      form.reset();message.textContent="Task added to the queue. Use Run task on its card to start the assigned department specialist.";
+      await refreshAiWorkforce();
+    }catch(error){message.textContent=error.message||"Could not create task.";}
+    finally{button.disabled=false;button.textContent="Create task →";}
+  });
+
   // Nova dashboards use one fixed brand theme; no theme toggle or saved theme state.
   portal.removeAttribute("data-theme");
   const originalShowPage = showPage;
@@ -1526,6 +1615,7 @@ async function loadSuperAdminPortal(token, user) {
     originalShowPage(page);
     if (page === "subscriptions" && !landlords.length) refreshLandlords();
     if (page === "referrals") refreshReferralOffers();
+    if (page === "ai-workforce") refreshAiWorkforce();
   };
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
     button.onclick = () => showAdminPage(button.dataset.adminPage);
@@ -1906,7 +1996,7 @@ async function routeUser(user, token) {
     }
     const name = user.fullName || user.email || "Nova account";
     const greeting = document.getElementById("overviewGreeting");
-    if (greeting) greeting.textContent = "Welcome, " + name.split(/\\s+/)[0];
+    if (greeting) greeting.textContent = "Welcome, " + name.split(/\s+/)[0];
     document.querySelectorAll(".workspace b, .user b").forEach((node) => node.textContent = name);
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
     const browseHomesButton = document.getElementById("landlordBrowseHomes");
@@ -2244,9 +2334,9 @@ signInForm.addEventListener("submit", async (event) => {
     const accepted = await validateSession({ waitForSession: true });
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
   } catch (error) {
-    showMessage(credentialsAccepted
-      ? (error?.message || "Your credentials were accepted, but Nova could not finish opening your workspace.")
-      : "Invalid email or password");
+    showMessage(error?.message || (credentialsAccepted
+      ? "Your credentials were accepted, but Nova could not finish opening your workspace."
+      : "Sign-in failed. Please check your details and try again."));
   } finally {
     signInButton.disabled = false;
     signInButton.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
