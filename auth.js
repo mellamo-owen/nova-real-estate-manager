@@ -1576,7 +1576,7 @@ async function loadSuperAdminPortal(token, user) {
     } finally {
       if(button){button.disabled=false;button.textContent="↻ Refresh";}
       const running=(document.querySelector("#aiwTasks .aiw-status") && [...document.querySelectorAll("#aiwTasks .aiw-row")].some(row=>row.querySelector(".aiw-status")?.textContent==="in progress"));
-      if(running && !aiwPollTimer) aiwPollTimer=setInterval(()=>{if(document.querySelector("[data-admin-page].active")?.dataset.adminPage==="ai-workforce") refreshAiWorkforce();},5000);
+      if(running && !aiwPollTimer) aiwPollTimer=setInterval(()=>{refreshAiWorkforce();},5000);
       if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
     }
   }
