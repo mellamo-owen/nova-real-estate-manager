@@ -5984,3 +5984,41 @@ body :is(h1,h2,h3,h4){line-height:1.2}
   .caretaker-topbar .nova-workspace-tabs,.tenant-topbar .nova-workspace-tabs,.admin-portal .admin-topbar .nova-workspace-tabs,.layout .topbar .nova-workspace-tabs{width:100%;margin:7px 0 0;order:5}
   .layout .topbar{padding-top:10px;padding-bottom:10px}
 }
+
+
+/* Welcome page finish: centered Nova logo, visible mobile photography and lively footer. */
+#welcomeScreen .welcome-photo{z-index:0!important;background-size:cover!important;background-position:center 48%!important;transform:scale(1.025);will-change:transform}
+#welcomeScreen .welcome-shade{z-index:1!important}
+#welcomeScreen .welcome-content{position:relative;z-index:2;align-items:center;text-align:center}
+#welcomeScreen .welcome-brand{align-self:center;justify-content:center;width:auto;min-height:78px;margin:4px auto 0}
+#welcomeScreen .welcome-logo-image{display:block;width:clamp(76px,9vw,104px);height:clamp(76px,9vw,104px);object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.32));transition:transform .35s ease,filter .35s ease}
+#welcomeScreen .welcome-brand:hover .welcome-logo-image{transform:translateY(-3px) scale(1.035);filter:drop-shadow(0 12px 28px rgba(16,185,129,.28))}
+#welcomeScreen .welcome-copy{width:min(680px,100%);margin:auto;padding:65px 0 78px}
+#welcomeScreen .welcome-eyebrow{justify-content:center}
+#welcomeScreen .welcome-copy p{margin-left:auto;margin-right:auto}
+#welcomeScreen .welcome-actions{justify-content:center}
+#welcomeScreen .welcome-get-started{justify-content:center;gap:24px;animation:novaWelcomePulse 3s ease-in-out infinite;transform-origin:center}
+#welcomeScreen .welcome-get-started span{transition:transform .25s ease}
+#welcomeScreen .welcome-get-started:hover{transform:translateY(-3px) scale(1.025);animation:none}
+#welcomeScreen .welcome-get-started:hover span{transform:translateX(5px)}
+@keyframes novaWelcomePulse{0%,100%{box-shadow:0 12px 30px rgba(16,185,129,.20)}50%{box-shadow:0 15px 38px rgba(16,185,129,.38)}}
+#welcomeScreen .welcome-footer{width:100%;justify-content:center;gap:14px;text-align:center;letter-spacing:1px;flex-wrap:wrap}
+#welcomeScreen .welcome-footer-copy{color:#e1eee8;font-size:9px;line-height:1.7}
+#welcomeScreen .welcome-footer-line{width:clamp(18px,4vw,42px);height:2px;flex:0 0 auto;animation:novaFooterGlow 2.8s ease-in-out infinite}
+@keyframes novaFooterGlow{0%,100%{opacity:.5;transform:scaleX(.82)}50%{opacity:1;transform:scaleX(1.08)}}
+@media(max-width:640px){
+  #welcomeScreen .welcome-photo{background-position:58% center!important;transform:scale(1.08)}
+  #welcomeScreen .welcome-shade{background:linear-gradient(90deg,rgba(8,11,10,.70),rgba(8,11,10,.36)),linear-gradient(0deg,rgba(8,11,10,.72),rgba(8,11,10,.12) 72%),linear-gradient(135deg,rgba(30,58,158,.18),transparent 58%)!important}
+  #welcomeScreen .welcome-content{padding:24px 20px 22px}
+  #welcomeScreen .welcome-brand{margin-top:8px}
+  #welcomeScreen .welcome-copy{padding:46px 0 54px}
+  #welcomeScreen .welcome-copy h1{text-align:center}
+  #welcomeScreen .welcome-copy p{max-width:390px}
+  #welcomeScreen .welcome-footer{gap:9px}
+  #welcomeScreen .welcome-footer-copy{font-size:8px;letter-spacing:.45px}
+  #welcomeScreen .welcome-footer-line{width:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  #welcomeScreen .welcome-get-started,#welcomeScreen .welcome-footer-line{animation:none!important}
+  #welcomeScreen .welcome-logo-image,#welcomeScreen .welcome-get-started span{transition:none!important}
+}
