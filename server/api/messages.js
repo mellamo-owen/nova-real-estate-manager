@@ -51,6 +51,29 @@ export default async function handler(req, res) {
   try {
     const { sql, user } = await requireUser(req, ["platform_admin", "landlord", "caretaker", "tenant"]);
     if (req.method === "GET") {
+      const contacts = await sql`
+        SELECT target.id, target.full_name, target.email, target.role
+        FROM app_users target
+        WHERE target.id <> ${user.id}::uuid AND target.is_active = true
+          AND (
+            (${user.role} = 'platform_admin' AND target.role = 'landlord'
+              AND EXISTS (SELECT 1 FROM landlord_applications la WHERE la.user_id = target.id AND la.status = 'approved'))
+            OR (${user.role} = 'landlord' AND target.role = 'platform_admin')
+            OR (${user.role} = 'landlord' AND target.role = 'caretaker'
+              AND EXISTS (SELECT 1 FROM property_caretakers pc JOIN properties p ON p.id = pc.property_id
+                          WHERE p.landlord_id = ${user.id} AND pc.caretaker_id = target.id AND pc.active = true))
+            OR (${user.role} = 'caretaker' AND target.role = 'landlord'
+              AND EXISTS (SELECT 1 FROM property_caretakers pc JOIN properties p ON p.id = pc.property_id
+                          WHERE pc.caretaker_id = ${user.id} AND p.landlord_id = target.id AND pc.active = true))
+            OR (${user.role} = 'tenant' AND target.role = 'caretaker'
+              AND EXISTS (SELECT 1 FROM tenancies t JOIN units u ON u.id = t.unit_id JOIN property_caretakers pc ON pc.property_id = u.property_id
+                          WHERE t.tenant_id = ${user.id} AND t.status IN ('active','notice_given') AND pc.caretaker_id = target.id AND pc.active = true))
+            OR (${user.role} = 'caretaker' AND target.role = 'tenant'
+              AND EXISTS (SELECT 1 FROM tenancies t JOIN units u ON u.id = t.unit_id JOIN property_caretakers pc ON pc.property_id = u.property_id
+                          WHERE t.tenant_id = target.id AND t.status IN ('active','notice_given') AND pc.caretaker_id = ${user.id} AND pc.active = true))
+          )
+        ORDER BY target.full_name
+      `;
       const rows = await sql`
         SELECT c.id AS conversation_id, other.id AS participant_id,
                other.full_name AS participant_name, other.email AS participant_email,
@@ -70,7 +93,7 @@ export default async function handler(req, res) {
         ORDER BY c.last_message_at DESC
       `;
       const conversationId = typeof req.query?.conversationId === "string" ? req.query.conversationId : "";
-      if (!conversationId) return res.status(200).json({ conversations: rows });
+      if (!conversationId) return res.status(200).json({ conversations: rows, contacts });
       const access = await sql`
         SELECT id FROM conversations
         WHERE id = ${conversationId}::uuid
@@ -89,7 +112,7 @@ export default async function handler(req, res) {
         WHERE conversation_id = ${conversationId}::uuid
           AND sender_id <> ${user.id}::uuid AND read_at IS NULL
       `;
-      return res.status(200).json({ conversations: rows, messages });
+      return res.status(200).json({ conversations: rows, messages, contacts });
     }
     if (req.method === "POST") {
       const recipientId = String(req.body?.recipientId || "");
