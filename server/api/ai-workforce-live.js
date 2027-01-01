@@ -61,7 +61,19 @@ export default async function handler(req, res) {
       console.error("Realtime client secret request failed:", upstream.status, payload.error?.message || "Unknown error");
       return res.status(502).json({ error: "OpenAI could not create the live voice session. Check the Preview API project and Realtime model access." });
     }
-    return res.status(200).json({ value: payload.value, expires_at: payload.expires_at, agent: { id: agent.id, name: agent.name, title: agent.title, department: agent.department } });
+    const meetings = await access.sql`
+      INSERT INTO ai_meetings (chairperson_id, title, status, started_at)
+      VALUES (${access.user.id}::uuid, 'Nova AI Boardroom Meeting', 'live', now())
+      RETURNING id
+    `;
+    const meetingId = meetings[0].id;
+    await access.sql`
+      INSERT INTO ai_meeting_events (meeting_id, speaker_type, agent_id, event_type, content, metadata)
+      VALUES (${meetingId}::uuid, 'system', ${agent.id}, 'meeting_started',
+        'Chairperson started a live AI Boardroom meeting.',
+        jsonb_build_object('initial_agent_id', ${agent.id}::text))
+    `;
+    return res.status(200).json({ value: payload.value, expires_at: payload.expires_at, meetingId, agent: { id: agent.id, name: agent.name, title: agent.title, department: agent.department } });
   } catch (error) {
     if (sendAuthError(res, error)) return;
     console.error("AI Boardroom session failed:", error.message);
