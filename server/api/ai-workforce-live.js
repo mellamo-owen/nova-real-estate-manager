@@ -50,7 +50,7 @@ export default async function handler(req, res) {
           model: process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1",
           instructions,
           audio: {
-            input: { turn_detection: { type: "server_vad", create_response: true, interrupt_response: true } },
+            input: { transcription: { model: "gpt-4o-mini-transcribe" }, turn_detection: { type: "server_vad", create_response: true, interrupt_response: true } },
             output: { voice: "marin" }
           }
         }
