@@ -5977,3 +5977,10 @@ body :is(h1,h2,h3,h4){line-height:1.2}
 .caretaker-property-card,.caretaker-enquiry-card,.caretaker-empty,.caretaker-tenant-card,.tenant-details-card,.tenant-contact-grid article,.admin-application-card,.admin-stat-card,.stats article,.panel,.property-card{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 12px 32px rgba(8,11,10,.055);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 .caretaker-property-card:hover,.caretaker-enquiry-card:hover,.caretaker-tenant-card:hover,.tenant-contact-grid article:hover,.admin-application-card:hover,.stats article:hover,.panel:hover,.property-card:hover{transform:translateY(-3px);box-shadow:0 18px 38px rgba(8,11,10,.09);border-color:rgba(16,185,129,.28)}
 @media(prefers-reduced-motion:reduce){.caretaker-property-card,.caretaker-enquiry-card,.caretaker-tenant-card,.tenant-contact-grid article,.admin-application-card,.stats article,.panel,.property-card{transition:none}.caretaker-property-card:hover,.caretaker-enquiry-card:hover,.caretaker-tenant-card:hover,.tenant-contact-grid article:hover,.admin-application-card:hover,.stats article:hover,.panel:hover,.property-card:hover{transform:none}}
+
+
+@media(max-width:760px){
+  .caretaker-topbar,.tenant-topbar,.admin-portal .admin-topbar,.layout .topbar{height:auto;min-height:68px;flex-wrap:wrap}
+  .caretaker-topbar .nova-workspace-tabs,.tenant-topbar .nova-workspace-tabs,.admin-portal .admin-topbar .nova-workspace-tabs,.layout .topbar .nova-workspace-tabs{width:100%;margin:7px 0 0;order:5}
+  .layout .topbar{padding-top:10px;padding-bottom:10px}
+}
