@@ -10,6 +10,7 @@ import aiWorkforce from "../server/api/ai-workforce.js";
 import aiWorkforceRun from "../server/api/ai-workforce-run.js";
 import aiWorkforceLive from "../server/api/ai-workforce-live.js";
 import aiWorkforceMeetingSave from "../server/api/ai-workforce-meeting-save.js";
+import aiWorkforceMeetingAbort from "../server/api/ai-workforce-meeting-abort.js";
 import authConfig from "../server/api/auth-config.js";
 import landlordFinances from "../server/api/landlord-finances.js";
 import me from "../server/api/me.js";
@@ -31,6 +32,7 @@ const handlers = {
   "ai-workforce-run": aiWorkforceRun,
   "ai-workforce-live": aiWorkforceLive,
   "ai-workforce-meeting-save": aiWorkforceMeetingSave,
+  "ai-workforce-meeting-abort": aiWorkforceMeetingAbort,
   "auth-config": authConfig,
   "caretaker-enquiries": caretakerEnquiries,
   "caretaker-invitations": caretakerInvitations,
