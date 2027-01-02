@@ -276,6 +276,7 @@
       <button class="admin-nav-item" data-admin-page="access"><span class="admin-nav-icon">♙</span>Users & access</button>
       <button class="admin-nav-item" data-admin-page="audit"><span class="admin-nav-icon">◷</span>Audit trail</button>
 <button class="admin-nav-item" data-admin-page="ai-workforce"><span class="admin-nav-icon">✧</span>AI Workforce</button>
+<button class="admin-nav-item" data-admin-page="boardroom"><span class="admin-nav-icon">◉</span>Boardroom</button>
     </nav>
     <div class="admin-sidebar-bottom"><div class="admin-security-card"><span>✦</span><b>Protected workspace</b><p>Administrative actions are restricted to authorised Super Admin accounts.</p></div><div class="admin-profile"><span class="admin-avatar" id="adminAvatar">SA</span><div><b id="adminProfileName">Super Admin</b><small>Platform administrator</small></div><span class="admin-online-dot"></span></div></div>
   </aside>
@@ -361,7 +362,16 @@
             <div id="aiwApprovals" class="aiw-list"><div class="admin-loading">Loading approvals…</div></div>
           </article>
         </div>
-        <article class="admin-panel aiw-section-panel aiw-live-boardroom">
+        
+<article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Agent directory</h3><p>Registered roles and their current activation state.</p></div></div><div id="aiwAgents" class="aiw-agent-grid"><div class="admin-loading">Loading agents…</div></div></article>
+        <div class="aiw-grid">
+          <article class="admin-panel"><div class="admin-panel-head"><div><h3>Task board</h3><p>Latest assignments and recorded outcomes.</p></div></div><div id="aiwTasks" class="aiw-list"><div class="admin-loading">Loading tasks…</div></div></article>
+          <article class="admin-panel"><div class="admin-panel-head"><div><h3>Incident register</h3><p>Issues requiring investigation or follow-up.</p></div></div><div id="aiwIncidents" class="aiw-list"><div class="admin-loading">Loading incidents…</div></div></article>
+        </div>
+      </section>
+      <section class="admin-page" id="adminPage-boardroom">
+<div class="admin-page-heading"><div><span class="admin-eyebrow">CHAIRPERSON CONTROL ROOM</span><h1>Boardroom</h1><p>Lead executive meetings, manage the speaking floor and review decisions.</p></div><span class="aiw-status">Chairperson-led · Preview</span></div>
+<article class="admin-panel aiw-section-panel aiw-live-boardroom">
 <div class="admin-panel-head"><div><span class="admin-eyebrow">CHAIRPERSON'S BOARDROOM</span><h3>Live AI Boardroom</h3><p>Lead a live voice meeting. You control the floor, interruptions and meeting close.</p></div><span class="aiw-status">Chairperson: You</span></div>
 <div class="aiw-live-layout"><div class="aiw-live-main">
 <div class="aiw-meeting-stage"><div class="aiw-meeting-avatar" id="aiwMeetingAvatar">N</div><div><p class="aiw-meeting-label" id="aiwMeetingLabel">Boardroom ready</p><h4 id="aiwMeetingName">Nova AI Workforce</h4><p id="aiwMeetingIntro">Start the live meeting, allow microphone access, and speak naturally. Select an agent and give them the floor when you want their contribution.</p></div></div>
@@ -369,13 +379,10 @@
 <div class="aiw-meeting-controls"><button type="button" class="aiw-run-button" id="aiwLiveStart">Start live meeting</button><button type="button" class="aiw-run-button" id="aiwLiveFloor" disabled>Give agent the floor</button><button type="button" class="aiw-run-button" id="aiwLiveMute" disabled>Mute microphone</button><button type="button" class="aiw-run-button" id="aiwLiveEnd" disabled>End meeting</button></div>
 <p class="aiw-note" id="aiwLiveStatus" aria-live="polite">LiveKit carries meeting audio. Gemini prepares executive responses, with spoken replies played through your browser.</p></div>
 <aside class="aiw-live-transcript"><div class="aiw-row-head"><strong>Meeting transcript</strong><span class="aiw-status" id="aiwLiveState">Not started</span></div><div id="aiwLiveTranscript" class="aiw-transcript-body" aria-live="polite"><p class="aiw-note">Meeting notes and spoken turns will appear here.</p></div></aside></div></article>
-<article class="admin-panel aiw-section-panel" id="aiwMinutesPanel" hidden><div class="admin-panel-head"><div><span class="admin-eyebrow">MEETING RECORD</span><h3>Minutes & action items</h3><p>Saved from your latest Boardroom meeting.</p></div></div><div id="aiwMinutesContent" class="aiw-minutes-content"></div></article><article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Agent directory</h3><p>Registered roles and their current activation state.</p></div></div><div id="aiwAgents" class="aiw-agent-grid"><div class="admin-loading">Loading agents…</div></div></article>
-        <div class="aiw-grid">
-          <article class="admin-panel"><div class="admin-panel-head"><div><h3>Task board</h3><p>Latest assignments and recorded outcomes.</p></div></div><div id="aiwTasks" class="aiw-list"><div class="admin-loading">Loading tasks…</div></div></article>
-          <article class="admin-panel"><div class="admin-panel-head"><div><h3>Incident register</h3><p>Issues requiring investigation or follow-up.</p></div></div><div id="aiwIncidents" class="aiw-list"><div class="admin-loading">Loading incidents…</div></div></article>
-        </div>
-      </section>
-      <section class="admin-page" id="adminPage-audit"><div class="admin-page-heading"><div><span class="admin-eyebrow">ACCOUNTABILITY</span><h1>Audit trail</h1><p>A clear history of platform administration decisions.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">◷</span><h2>Audit history is not connected yet</h2><p>Application decisions are recorded in the database. A complete searchable activity timeline with actor, action, record and timestamp will be added when the audit API is connected.</p><span class="admin-coming-tag">Audit viewer coming next</span></div></section>
+<article class="admin-panel aiw-section-panel" id="aiwMinutesPanel" hidden><div class="admin-panel-head"><div><span class="admin-eyebrow">MEETING RECORD</span><h3>Minutes & action items</h3><p>Saved from your latest Boardroom meeting.</p></div></div><div id="aiwMinutesContent" class="aiw-minutes-content"></div></article>
+<article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Executive attendance</h3><p>All registered AI executives available for individual floor testing.</p></div><button type="button" class="admin-outline-button" id="aiWorkforceRefresh">↻ Refresh team</button></div><div id="aiwAgents" class="aiw-agent-grid"><div class="admin-loading">Loading executives…</div></div></article>
+</section>
+<section class="admin-page" id="adminPage-audit"><div class="admin-page-heading"><div><span class="admin-eyebrow">ACCOUNTABILITY</span><h1>Audit trail</h1><p>A clear history of platform administration decisions.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">◷</span><h2>Audit history is not connected yet</h2><p>Application decisions are recorded in the database. A complete searchable activity timeline with actor, action, record and timestamp will be added when the audit API is connected.</p><span class="admin-coming-tag">Audit viewer coming next</span></div></section>
       <footer class="admin-footer"><span>© 2026 Nova Real Estate Manager</span><span>Platform administration · Secure workspace</span></footer>
     </div>
   </main>
