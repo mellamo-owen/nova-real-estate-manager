@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   try {
     const access = await requireUser(req, ["platform_admin"]);
     if (!process.env.GEMINI_API_KEY) {
-      return res.status(503).json({ error: "Gemini voice generation is not configured in the Preview environment." });
+      return res.status(503).json({ error: "Gemini voice generation is not configured in the Production environment." });
     }
     const agentId = String(req.body?.agentId || "").trim();
     const text = String(req.body?.text || "").trim();
@@ -39,11 +39,11 @@ export default async function handler(req, res) {
     const rows = await access.sql`SELECT id FROM ai_agents WHERE id = ${agentId} LIMIT 1`;
     if (!rows.length) return res.status(404).json({ error: "The selected Boardroom executive was not found." });
     const [gender, voiceName] = VOICES[agentId] || ["male", "Charon"];
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ parts: [{ text }] }],
+        contents: [{ parts: [{ text, speechMetadata: { style: gender === "male" ? "Use a clearly masculine adult speaking voice, medium-low pitch, steady and confident professional delivery." : "Use a clearly feminine adult speaking voice, natural medium pitch, warm and confident professional delivery." } }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: {
@@ -52,12 +52,14 @@ export default async function handler(req, res) {
             }
           }
         }
-      })
+      }),
+      signal: AbortSignal.timeout(35000)
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error("Boardroom TTS provider error:", payload.error?.message || upstream.status);
-      return res.status(502).json({ error: "The executive voice service could not generate audio. Check that the Gemini API key has access to Gemini text-to-speech." });
+      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\r\n]+/g, " ").slice(0, 300);
+      console.error("Boardroom TTS provider error:", upstream.status, detail);
+      return res.status(502).json({ error: "Executive voice generation failed: " + detail });
     }
     const audioPart = (payload.candidates?.[0]?.content?.parts || []).find(part => part.inlineData?.data);
     if (!audioPart) return res.status(502).json({ error: "The voice service returned no audio for this response." });
