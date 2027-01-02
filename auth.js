@@ -1,6 +1,5 @@
-import { createAuthClient } from "https://esm.sh/@neon/neon-js@latest/auth";
-
-const AUTH_URL = await fetch("/api/auth-config", { cache: "no-store" })
+const authModulePromise = import("https://esm.sh/@neon/neon-js@latest/auth");
+const authConfigPromise = fetch("/api/auth-config", { cache: "no-store" })
   .then(async response => {
     const config = await response.json().catch(() => ({}));
     if (!response.ok || !config.authUrl) {
@@ -9,6 +8,7 @@ const AUTH_URL = await fetch("/api/auth-config", { cache: "no-store" })
     return config.authUrl;
   })
   .catch(() => "https://ep-flat-art-blehklt9.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
+const [{ createAuthClient }, AUTH_URL] = await Promise.all([authModulePromise, authConfigPromise]);
 const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
@@ -583,7 +583,7 @@ async function loadCaretakerPortal(token, user) {
 }
 
 async function getToken({ waitForSession = false } = {}) {
-  const attempts = waitForSession ? 12 : 1;
+  const attempts = waitForSession ? 8 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await auth.getSession();
@@ -593,7 +593,7 @@ async function getToken({ waitForSession = false } = {}) {
       if (attempt === attempts - 1) throw error;
     }
     if (attempt < attempts - 1) {
-      await new Promise(resolve => window.setTimeout(resolve, 500));
+      await new Promise(resolve => window.setTimeout(resolve, 250));
     }
   }
   return "";
@@ -1617,20 +1617,77 @@ async function loadSuperAdminPortal(token, user) {
       setTimeout(resolve,1200);
     });
   }
-  function startRecognition(){
+  let interimTranscriptNode=null;
+  function clearInterimTranscript(){if(interimTranscriptNode){interimTranscriptNode.remove();interimTranscriptNode=null;}}
+  function startRecognition(language="en-GB"){
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SpeechRecognition){liveStatus.textContent="LiveKit is connected. This browser does not support built-in speech recognition; use the transcript input or another supported browser.";return;}
+    if(!SpeechRecognition){liveStatus.textContent="This browser does not provide speech-to-text. Use the Chairperson message box below, or open the meeting in a supported browser.";return;}
     stopRecognition();
-    const recognition=new SpeechRecognition();speechRecognition=recognition;recognition.lang="en-KE";recognition.continuous=true;recognition.interimResults=false;
-    recognition.onresult=event=>{for(let i=event.resultIndex;i<event.results.length;i++){if(event.results[i].isFinal){const spoken=event.results[i][0].transcript.trim();if(spoken)meetingLine("Chairperson",spoken,"chairperson",null);}}};
-    recognition.onerror=event=>{if(event.error!=="no-speech"&&event.error!=="aborted")liveStatus.textContent="Speech recognition: "+event.error+". You can still use the meeting controls.";};
-    recognition.onend=()=>{if(speechRecognition===recognition&&!liveMuted&&!isAgentSpeaking){try{recognition.start();}catch{}}};
-    try{recognition.start();}catch{liveStatus.textContent="Microphone connected. Speech recognition could not start; try the browser microphone permission again.";}
+    clearInterimTranscript();
+    const recognition=new SpeechRecognition();speechRecognition=recognition;
+    recognition.lang=language;recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
+    let recognitionFailed=false;
+    recognition.onstart=()=>{if(!isAgentSpeaking&&!liveMuted)liveStatus.textContent="Listening for the Chairperson. Your words will appear in the transcript as you speak.";};
+    recognition.onresult=event=>{
+      let interim="";
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        const result=event.results[i],spoken=(result[0]?.transcript||"").trim();
+        if(result.isFinal){if(spoken)meetingLine("Chairperson",spoken,"chairperson",null);}
+        else if(spoken)interim+=(interim?" ":"")+spoken;
+      }
+      if(interim){
+        if(!interimTranscriptNode){interimTranscriptNode=document.createElement("p");interimTranscriptNode.className="aiw-interim-transcript";liveTranscript.append(interimTranscriptNode);}
+        interimTranscriptNode.textContent="Chairperson (listening): "+interim;
+        liveTranscript.scrollTop=liveTranscript.scrollHeight;
+      }else clearInterimTranscript();
+    };
+    recognition.onerror=event=>{
+      if(event.error==="language-not-supported"&&language!=="en-US"&&!liveMuted&&!isAgentSpeaking){
+        recognitionFailed=true;
+        setTimeout(()=>{if(!liveMuted&&!isAgentSpeaking&&liveMeetingId)startRecognition("en-US");},250);
+        return;
+      }
+      if(event.error!=="no-speech"&&event.error!=="aborted"){
+        recognitionFailed=true;
+        liveStatus.textContent="Voice transcription stopped ("+event.error+"). Check microphone permission and browser speech recognition, then toggle the microphone to retry. You can also type below.";
+      }
+    };
+    recognition.onend=()=>{
+      clearInterimTranscript();
+      if(speechRecognition===recognition&&!recognitionFailed&&!liveMuted&&!isAgentSpeaking&&liveMeetingId){
+        setTimeout(()=>{if(speechRecognition===recognition&&!liveMuted&&!isAgentSpeaking){try{recognition.start();}catch{liveStatus.textContent="Voice transcription could not restart. Toggle the microphone to retry.";}}},250);
+      }
+    };
+    try{recognition.start();}
+    catch{speechRecognition=null;liveStatus.textContent="Microphone connected, but browser speech-to-text could not start. Check microphone permission and try again.";}
+  }
+  const AGENT_VOICE_GENDER={
+    "customer-relations":"female","customer-success":"male","backend-engineer":"male",
+    "frontend-engineer":"female","qa-engineer":"male","devops":"male",
+    "database-engineer":"female","security-reviewer":"female","chief-operations":"female",
+    "finance":"male","analytics":"male","media-manager":"male","content-manager":"female",
+    "seo-competitor":"female","product-innovation":"male","sales-outreach":"male","property-research":"female"
+  };
+  function selectAgentVoice(agent){
+    const gender=agent.voiceGender||agent.voice_gender||AGENT_VOICE_GENDER[agent.id]||"female";
+    const voices=window.speechSynthesis.getVoices();
+    const femaleNames=/\\bfemale\\b|\\baria\\b|\\bjenny\\b|\\bsonia\\b|\\bhazel\\b|\\bsusan\\b|\\blibby\\b|\\bnatasha\\b|\\bsamantha\\b|\\bvictoria\\b|\\bkaren\\b|\\bmoira\\b|\\btessa\\b|\\bfiona\\b|\\bava\\b|\\bemma\\b|\\bolivia\\b|\\bamy\\b|\\blisa\\b|\\bzira\\b|\\bheera\\b|\\bpriya\\b/;
+    const maleNames=/\\bmale\\b|\\bguy\\b|\\bdavid\\b|\\bmark\\b|\\bryan\\b|\\bthomas\\b|\\bgeorge\\b|\\bjames\\b|\\bdaniel\\b|\\bfred\\b|\\barth ur\\b|\\boliver\\b|\\bliam\\b|\\baaron\\b|\\bandrew\\b|\\bchristopher\\b|\\bjosh\\b|\\bmatthew\\b|\\brichard\\b|\\brishi\\b/;
+    const matcher=gender==="female"?femaleNames:maleNames;
+    const matches=voices.filter(voice=>matcher.test((voice.name||"").toLowerCase()));
+    const voice=matches.find(item=>/en[-_]?(KE|GB)/i.test(item.lang||""))||matches.find(item=>/^en/i.test(item.lang||""))||matches[0]||null;
+    return {gender,voice};
   }
   function speakAgentReply(agent,reply){
     if(!("speechSynthesis" in window)){meetingLine(agent.name,reply,"agent",agent.id);return;}
-    isAgentSpeaking=true;stopRecognition();
-    const utterance=new SpeechSynthesisUtterance(reply);utterance.lang="en-KE";utterance.rate=1;utterance.onstart=()=>{liveStatus.textContent=agent.name+" is speaking. You can interrupt by stopping the response.";};
+    isAgentSpeaking=true;stopRecognition();clearInterimTranscript();
+    const utterance=new SpeechSynthesisUtterance(reply);
+    const selectedVoice=selectAgentVoice(agent);
+    utterance.lang=selectedVoice.voice?.lang||"en-GB";
+    if(selectedVoice.voice)utterance.voice=selectedVoice.voice;
+    utterance.pitch=selectedVoice.gender==="female"?1.1:0.9;
+    utterance.rate=0.98;
+    utterance.onstart=()=>{liveStatus.textContent=agent.name+" is speaking. You can interrupt by stopping the response.";};
     utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
     utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();};
     meetingLine(agent.name,reply,"agent",agent.id);window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
@@ -1754,7 +1811,7 @@ async function loadSuperAdminPortal(token, user) {
   });
 
   showPage("overview");
-  await refresh();
+  refresh().catch(error => showMessage("Workspace opened, but some dashboard data could not refresh: " + (error.message || "Please use Refresh to try again.")));
 }
 
 
@@ -2091,7 +2148,8 @@ async function routeUser(user, token) {
   }
   if (user.role === "platform_admin") {
     await loadSuperAdminPortal(token, user);
-    await installNovaWorkspaceTools(document.getElementById("adminPortal"),token,user);
+    installNovaWorkspaceTools(document.getElementById("adminPortal"),token,user)
+      .catch(error => console.warn("Nova messaging panel could not load:", error));
     return;
   }
   if (user.role === "caretaker") {
@@ -2535,8 +2593,8 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
 } else {
-  // Require a fresh, deliberate sign-in on every visit; do not restore a stored session.
-  await auth.signOut().catch(() => {});
+  // Keep the sign-in screen responsive. A deliberate sign-in is still required
+  // before any protected workspace is opened; stored sessions are never auto-routed.
   signInForm.hidden = false;
   registerForm.hidden = true;
   verifyForm.hidden = true;
