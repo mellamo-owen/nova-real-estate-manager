@@ -1,6 +1,7 @@
 import { requireUser, sendAuthError } from "../../lib/auth.js";
 
-const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
+const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const GEMINI_MODEL = process.env.GEMINI_WORKFORCE_MODEL || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const DEPARTMENTS = new Set(["executive", "sales", "customer_success", "marketing", "product", "engineering"]);
 const APPROVAL_TERMS = /\b(send|publish|post|deploy to production|merge to main|charge|refund|change billing|change access|delete customer|approve landlord|transfer money)\b/i;
 
@@ -30,8 +31,8 @@ export default async function handler(req, res) {
     if (!process.env.DATABASE_URL) return res.status(503).json({ error: "Database is not configured." });
     const access = await requireUser(req, ["platform_admin"]);
     dbAccess = access;
-    if (!process.env.OPENAI_API_KEY) {
-      return res.status(503).json({ error: "OpenAI is not configured for this preview. Add OPENAI_API_KEY to the feature-branch Preview environment in Vercel." });
+    if (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY) {
+      return res.status(503).json({ error: "No AI provider is configured. Add GEMINI_API_KEY or OPENAI_API_KEY to the Production environment." });
     }
 
     const taskId = String(req.body?.taskId || "");
@@ -151,20 +152,30 @@ export default async function handler(req, res) {
       "Return a useful deliverable rather than a description of what you would do."
     ].join("\n");
 
-    const openAiResponse = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        instructions,
-        input: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description + (researchContext ? "\n\n" + researchContext : ""),
-        max_output_tokens: 1800
-      }),
-      signal: AbortSignal.timeout(55000)
-    });
-    const payload = await openAiResponse.json().catch(() => ({}));
-    if (!openAiResponse.ok) throw new Error(payload.error?.message || "OpenAI request failed.");
-    const output = extractText(payload);
+    let output = "", usage = {}, modelUsed = "";
+    if (process.env.OPENAI_API_KEY) {
+      modelUsed = OPENAI_MODEL;
+      const openAiResponse = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: OPENAI_MODEL, instructions, input: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description + (researchContext ? "\n\n" + researchContext : ""), max_output_tokens: 1800 }),
+        signal: AbortSignal.timeout(45000)
+      });
+      const payload = await openAiResponse.json().catch(() => ({}));
+      if (!openAiResponse.ok) throw new Error(payload.error?.message || "OpenAI request failed.");
+      output = extractText(payload); usage = payload.usage || {};
+    } else {
+      modelUsed = GEMINI_MODEL;
+      const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description + (researchContext ? "\n\n" + researchContext : "") }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1800 } }),
+        signal: AbortSignal.timeout(45000)
+      });
+      const payload = await geminiResponse.json().catch(() => ({}));
+      if (!geminiResponse.ok) throw new Error(payload.error?.message || "Gemini request failed.");
+      output = (payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n").trim();
+      usage = payload.usageMetadata || {};
+    }
     if (!output) throw new Error("The AI model returned an empty result.");
 
     const finalStatus = approvalRequired ? "awaiting_approval" : "completed";
@@ -176,14 +187,14 @@ export default async function handler(req, res) {
     await access.sql`
       UPDATE ai_agent_runs SET status = 'succeeded', completed_at = now(),
         output_summary = ${output.slice(0, 12000)},
-        usage = ${JSON.stringify(payload.usage || {})}::jsonb
+        usage = ${JSON.stringify(usage)}::jsonb
       WHERE id = ${runId}::uuid
     `;
     await access.sql`
       INSERT INTO ai_task_events (task_id, agent_id, event_type, message, details)
       VALUES (${task.id}::uuid, ${agent.id}, ${approvalRequired ? "awaiting_approval" : "task_completed"},
         ${approvalRequired ? "Work prepared; Chairperson approval is required before the requested external action." : "Specialist completed the task."},
-        jsonb_build_object('run_id', ${runId}::text, 'model', ${MODEL}::text))
+        jsonb_build_object('run_id', ${runId}::text, 'model', ${modelUsed}::text))
     `;
     if (approvalRequired) {
       await access.sql`

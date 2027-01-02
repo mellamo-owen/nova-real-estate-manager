@@ -1633,8 +1633,37 @@ async function loadSuperAdminPortal(token, user) {
       floor.click();
     },450);
   }
-  let voiceCaptureStream=null,voiceRecorder=null,voiceCaptureChunks=[],voiceCaptureStartPromise=null,activeAgentAudio=null,activeAgentAudioUrl=null;
+  let voiceCaptureStream=null,voiceRecorder=null,voiceCaptureChunks=[],voiceCaptureStartPromise=null,activeAgentAudio=null,activeAgentAudioUrl=null,voiceActivityContext=null,voiceActivityAnalyser=null,voiceActivitySource=null,voiceActivityFrame=null,voiceActivityLastSoundAt=0,voiceActivityStartedAt=0,voiceActivityHasSpeech=false,voiceActivityDispatching=false;
+  function stopVoiceActivityMonitor(){if(voiceActivityFrame)cancelAnimationFrame(voiceActivityFrame);voiceActivityFrame=null;voiceActivityDispatching=false;voiceActivityHasSpeech=false;if(voiceActivitySource){try{voiceActivitySource.disconnect();}catch{}voiceActivitySource=null;}if(voiceActivityContext){const context=voiceActivityContext;voiceActivityContext=null;voiceActivityAnalyser=null;context.close().catch(()=>{});}}
+  async function startVoiceActivityMonitor(recorder){
+    stopVoiceActivityMonitor();
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass||!voiceCaptureStream)return;
+    try{
+      const context=new AudioContextClass();voiceActivityContext=context;
+      if(context.state==="suspended")await context.resume();
+      const source=context.createMediaStreamSource(voiceCaptureStream),analyser=context.createAnalyser();
+      analyser.fftSize=512;source.connect(analyser);voiceActivitySource=source;voiceActivityAnalyser=analyser;
+      const samples=new Uint8Array(analyser.fftSize);voiceActivityStartedAt=Date.now();voiceActivityLastSoundAt=0;
+      const monitor=()=>{
+        if(voiceRecorder!==recorder||recorder.state!=="recording"||voiceActivityAnalyser!==analyser)return;
+        analyser.getByteTimeDomainData(samples);let energy=0;
+        for(let i=0;i<samples.length;i++){const value=(samples[i]-128)/128;energy+=value*value;}
+        const level=Math.sqrt(energy/samples.length),now=Date.now();
+        if(level>0.022){voiceActivityHasSpeech=true;voiceActivityLastSoundAt=now;}
+        if(voiceActivityHasSpeech&&now-voiceActivityLastSoundAt>1000&&now-voiceActivityStartedAt>1100&&!voiceActivityDispatching){
+          voiceActivityDispatching=true;liveStatus.textContent="Speech detected. Transcribing and sending your words to the selected executive…";
+          const floor=document.getElementById("aiwLiveFloor");
+          if(floor&&!floor.disabled){floor.click();return;}
+          voiceActivityDispatching=false;
+        }
+        voiceActivityFrame=requestAnimationFrame(monitor);
+      };
+      voiceActivityFrame=requestAnimationFrame(monitor);
+    }catch(error){stopVoiceActivityMonitor();liveStatus.textContent="Microphone is recording. Automatic silence detection is unavailable in this browser; use Give Floor when you finish speaking.";}
+  }
   function stopRecognition(){
+    stopVoiceActivityMonitor();
     if(speechRecognition){const recognition=speechRecognition;speechRecognition=null;try{recognition.stop();}catch{}}
     if(voiceRecorder&&voiceRecorder.state!=="inactive"){
       const recorder=voiceRecorder;
@@ -1690,12 +1719,13 @@ async function loadSuperAdminPortal(token, user) {
       voiceCaptureChunks=[];voiceRecorder=recorder;
       recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceCaptureChunks.push(event.data);};
       recorder.onerror=()=>{liveStatus.textContent="Microphone recording encountered an error. Check microphone permission and try again.";};
-      recorder.start(500);liveStatus.textContent="Microphone recording fallback active. This browser does not support live word-by-word speech recognition; transcript will arrive after recording is submitted.";
+      recorder.start(500);liveStatus.textContent="Microphone recording fallback active. Speak normally; Nova will detect your pause, transcribe the recording and send it to the selected executive.";startVoiceActivityMonitor(recorder);
     })();
     try{await voiceCaptureStartPromise;}
     catch(error){liveStatus.textContent=error.message||"Could not start microphone recording. Check microphone permission.";voiceCaptureStartPromise=null;}
   }
   async function stopRecognitionAndFlush(){
+    stopVoiceActivityMonitor();
     if(speechRecognition){
       const recognition=speechRecognition;speechRecognition=null;
       await new Promise(resolve=>{
@@ -1716,7 +1746,7 @@ async function loadSuperAdminPortal(token, user) {
     for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
     const response=await fetch("/api/ai-workforce-transcribe",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({audioBase64:btoa(binary),mimeType:blob.type||"audio/webm"})});
     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not transcribe your microphone recording.");
-    const transcript=String(data.transcript||"").trim();if(transcript)meetingLine("Chairperson",transcript,"chairperson",null);
+    const transcript=String(data.transcript||"").trim();if(transcript){meetingLine("Chairperson",transcript,"chairperson",null);lastChairSpeechAt=Date.now();}
   }
   function pcmToWav(pcmBytes,sampleRate){
     const buffer=new ArrayBuffer(44+pcmBytes.length),view=new DataView(buffer);
@@ -1763,7 +1793,7 @@ async function loadSuperAdminPortal(token, user) {
     if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}
     if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
     meetingLine(agent.name,reply,"agent",agent.id);
-    if(cloudVoiceUnavailable&&speakBrowserReply(agent,reply))return;
+    if(speakBrowserReply(agent,reply))return;
     liveStatus.textContent=agent.name+" is preparing a voice response…";
     try{
       const response=await fetch("/api/ai-workforce-tts",{
@@ -1825,7 +1855,9 @@ async function loadSuperAdminPortal(token, user) {
     }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
   };
   document.getElementById("aiwLiveFloor").onclick=async()=>{
+    if(liveTurnDispatching&&document.getElementById("aiwLiveFloor").disabled)return;
     const agent=selectedLiveAgent();if(!agent){liveStatus.textContent="Choose an executive first.";return;}
+    liveTurnDispatching=true;
     const button=document.getElementById("aiwLiveFloor");button.disabled=true;liveSpeakingAgent=agent;
     document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
     document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is preparing a response. You remain in control.";
