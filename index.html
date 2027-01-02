@@ -375,10 +375,20 @@
 <div class="admin-panel-head"><div><span class="admin-eyebrow">CHAIRPERSON'S BOARDROOM</span><h3>Live AI Boardroom</h3><p>Lead a live voice meeting. You control the floor, interruptions and meeting close.</p></div><span class="aiw-status">Chairperson: You</span></div>
 <div class="aiw-live-layout"><div class="aiw-live-main">
 <div class="aiw-meeting-stage"><div class="aiw-meeting-avatar" id="aiwMeetingAvatar">N</div><div><p class="aiw-meeting-label" id="aiwMeetingLabel">Boardroom ready</p><h4 id="aiwMeetingName">Nova AI Workforce</h4><p id="aiwMeetingIntro">Start the live meeting, allow microphone access, and speak naturally. Select an agent and give them the floor when you want their contribution.</p></div></div>
+<div class="aiw-video-room" aria-label="Live meeting participants">
+<div class="aiw-video-room-head"><div><span class="admin-eyebrow">LIVE MEETING ROOM</span><h3>Executive conference</h3></div><span class="aiw-status" id="aiwRoomParticipantCount">1 participant</span></div>
+<div class="aiw-video-grid" id="aiwVideoGrid">
+<div class="aiw-video-tile chairperson-tile" id="aiwChairpersonTile"><div class="aiw-video-avatar">You</div><div class="aiw-video-caption"><strong>Chairperson</strong><span>Meeting host · You</span></div><span class="aiw-video-mic" id="aiwChairpersonMic">MIC ON</span></div>
+<div class="aiw-video-tile aiw-empty-tile"><div class="aiw-video-avatar">＋</div><div class="aiw-video-caption"><strong>Invite executives</strong><span>Select a registered executive below</span></div></div>
+</div>
+<div class="aiw-video-foot"><span><i></i> Private board meeting</span><span>Only invited executives take the floor</span></div>
+</div>
 <div class="aiw-live-fields"><label>Agent with the floor<select id="aiwLiveAgent"><option value="">Choose an agent</option></select></label><label>Meeting agenda / direction<textarea id="aiwLiveAgenda" rows="2" maxlength="1800" placeholder="What should the meeting discuss?"></textarea></label></div>
 <div class="aiw-meeting-controls"><button type="button" class="aiw-run-button" id="aiwLiveStart">Start live meeting</button><button type="button" class="aiw-run-button" id="aiwLiveFloor" disabled>Give agent the floor</button><button type="button" class="aiw-run-button" id="aiwLiveMute" disabled>Mute microphone</button><button type="button" class="aiw-run-button" id="aiwLiveEnd" disabled>End meeting</button></div>
 <p class="aiw-note" id="aiwLiveStatus" aria-live="polite">LiveKit carries meeting audio. Gemini prepares executive responses, with spoken replies played through your browser.</p></div>
-<aside class="aiw-live-transcript"><div class="aiw-row-head"><strong>Meeting transcript</strong><span class="aiw-status" id="aiwLiveState">Not started</span></div><div id="aiwLiveTranscript" class="aiw-transcript-body" aria-live="polite"><p class="aiw-note">Meeting notes and spoken turns will appear here.</p></div></aside></div></article>
+<aside class="aiw-live-transcript"><div class="aiw-row-head"><strong>Meeting transcript</strong><span class="aiw-status" id="aiwLiveState">Not started</span></div><div id="aiwLiveTranscript" class="aiw-transcript-body" aria-live="polite"><p class="aiw-note">Meeting notes and spoken turns will appear here.</p></div>
+<div class="aiw-transcript-fallback"><label for="aiwChairpersonText">Chairperson message (voice fallback)</label><textarea id="aiwChairpersonText" rows="2" placeholder="If speech recognition misses your words, type your contribution here…"></textarea><button type="button" class="aiw-run-button" id="aiwSendChairpersonText">Add to meeting transcript</button></div>
+</aside></div></article>
 <article class="admin-panel aiw-section-panel" id="aiwMinutesPanel" hidden><div class="admin-panel-head"><div><span class="admin-eyebrow">MEETING RECORD</span><h3>Minutes & action items</h3><p>Saved from your latest Boardroom meeting.</p></div></div><div id="aiwMinutesContent" class="aiw-minutes-content"></div></article>
 <article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Executive attendance</h3><p>Registered roles and their current activation state.</p></div></div><div id="aiwAgents" class="aiw-agent-grid"><div class="admin-loading">Loading agents…</div></div></article>
 </section>
