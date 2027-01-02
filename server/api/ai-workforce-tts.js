@@ -56,8 +56,9 @@ export default async function handler(req, res) {
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error("Boardroom TTS provider error:", payload.error?.message || upstream.status);
-      return res.status(502).json({ error: "The executive voice service could not generate audio. Check that the Gemini API key has access to Gemini text-to-speech." });
+      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\\r\\n]+/g, " ").slice(0, 300);
+      console.error("Boardroom TTS provider error:", upstream.status, detail);
+      return res.status(502).json({ error: "Executive voice generation failed: " + detail });
     }
     const audioPart = (payload.candidates?.[0]?.content?.parts || []).find(part => part.inlineData?.data);
     if (!audioPart) return res.status(502).json({ error: "The voice service returned no audio for this response." });
