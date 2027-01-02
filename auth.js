@@ -10,6 +10,7 @@ const authConfigPromise = fetch("/api/auth-config", { cache: "no-store" })
   .catch(() => "https://ep-flat-art-blehklt9.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
 const [{ createAuthClient }, AUTH_URL] = await Promise.all([authModulePromise, authConfigPromise]);
 const auth = createAuthClient(AUTH_URL);
+let initialSignOutPromise = Promise.resolve();
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
 
@@ -2515,6 +2516,7 @@ signInForm.addEventListener("submit", async (event) => {
   showMessage("");
   let credentialsAccepted = false;
   try {
+    await initialSignOutPromise;
     const result = await auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
     credentialsAccepted = true;
@@ -2593,8 +2595,9 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
 } else {
-  // Keep the sign-in screen responsive. A deliberate sign-in is still required
-  // before any protected workspace is opened; stored sessions are never auto-routed.
+  // Clear any previous session without blocking the login screen from appearing.
+  // The sign-in action waits for this to finish before authenticating new credentials.
+  initialSignOutPromise = auth.signOut().catch(() => {});
   signInForm.hidden = false;
   registerForm.hidden = true;
   verifyForm.hidden = true;
