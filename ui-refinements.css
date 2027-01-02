@@ -184,3 +184,24 @@
   .welcome-photo,.welcome-actions button,.welcome-get-started span{transition:none!important}
   .welcome-screen:hover .welcome-photo{transform:scale(1.025)}
 }
+
+/* Dedicated Chairperson Boardroom workspace */
+#adminPage-boardroom .admin-page-heading{align-items:center}
+#adminPage-boardroom .aiw-live-boardroom{margin-top:18px;border-color:#244c3b;background:linear-gradient(135deg,#101b17 0%,#0b1110 100%);color:#edf7f1}
+#adminPage-boardroom .aiw-live-boardroom .admin-panel-head h3,#adminPage-boardroom .aiw-live-boardroom .admin-panel-head p{color:#edf7f1}
+#adminPage-boardroom .aiw-live-layout{grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:18px}
+#adminPage-boardroom .aiw-meeting-stage{min-height:180px;border:1px solid #254a3a;border-radius:16px;background:radial-gradient(circle at 15% 20%,#1b3c2e 0%,#101b17 55%,#0b1110 100%);padding:24px;grid-template-columns:92px minmax(0,1fr)}
+#adminPage-boardroom .aiw-meeting-avatar{width:82px;height:82px;border-radius:24px;font-size:28px;background:#10b981;color:#04110c}
+#adminPage-boardroom .aiw-meeting-label{color:#10b981}
+#adminPage-boardroom .aiw-meeting-stage h4{font-size:24px}
+#adminPage-boardroom .aiw-live-fields label{color:#b8c9c0}
+#adminPage-boardroom .aiw-live-fields select,#adminPage-boardroom .aiw-live-fields textarea{background:#111b17;border-color:#294638;color:#f3fff8}
+#adminPage-boardroom .aiw-live-transcript{background:#0e1713;border-color:#294638;max-height:520px}
+#adminPage-boardroom .aiw-transcript-body{max-height:460px;min-height:300px}
+#adminPage-boardroom .aiw-transcript-body p{color:#c1d2c9;border-color:#21352b;font-size:13px}
+#adminPage-boardroom .aiw-transcript-body strong{color:#10b981}
+#adminPage-boardroom .aiw-live-boardroom .aiw-run-button{background:#10b981;color:#06130d;border:1px solid #10b981}
+#adminPage-boardroom .aiw-live-boardroom .aiw-run-button:hover{background:#0d9f70}
+#adminPage-boardroom .aiw-note{color:#b8c9c0}
+#adminPage-boardroom #aiwMinutesPanel{margin-top:16px}
+@media(max-width:850px){#adminPage-boardroom .aiw-live-layout{grid-template-columns:1fr}#adminPage-boardroom .aiw-meeting-stage{grid-template-columns:64px minmax(0,1fr);padding:16px}#adminPage-boardroom .aiw-meeting-avatar{width:58px;height:58px;border-radius:18px}}
