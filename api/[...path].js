@@ -11,6 +11,8 @@ import aiWorkforceRun from "../server/api/ai-workforce-run.js";
 import aiWorkforceLive from "../server/api/ai-workforce-live.js";
 import aiWorkforceGroqTurn from "../server/api/ai-workforce-groq-turn.js";
 import aiWorkforceGeminiTurn from "../server/api/ai-workforce-gemini-turn.js";
+import aiWorkforceTranscribe from "../server/api/ai-workforce-transcribe.js";
+import aiWorkforceTts from "../server/api/ai-workforce-tts.js";
 import aiWorkforceLivekitToken from "../server/api/ai-workforce-livekit-token.js";
 import aiWorkforceMeetingSave from "../server/api/ai-workforce-meeting-save.js";
 import aiWorkforceMeetingAbort from "../server/api/ai-workforce-meeting-abort.js";
@@ -36,6 +38,8 @@ const handlers = {
   "ai-workforce-live": aiWorkforceLive,
   "ai-workforce-groq-turn": aiWorkforceGroqTurn,
   "ai-workforce-gemini-turn": aiWorkforceGeminiTurn,
+  "ai-workforce-transcribe": aiWorkforceTranscribe,
+  "ai-workforce-tts": aiWorkforceTts,
   "ai-workforce-livekit-token": aiWorkforceLivekitToken,
   "ai-workforce-meeting-save": aiWorkforceMeetingSave,
   "ai-workforce-meeting-abort": aiWorkforceMeetingAbort,
