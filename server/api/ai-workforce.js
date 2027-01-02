@@ -63,7 +63,7 @@ export default async function handler(req, res) {
           LIMIT 30
         `,
         access.sql`
-          SELECT id, report_date, status, generated_at, dashboard_delivered_at,
+          SELECT id, report_date, status, report_content, generated_at, dashboard_delivered_at,
                  email_delivered_at, missing_sections
           FROM ai_daily_reports
           ORDER BY report_date DESC
