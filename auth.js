@@ -1600,7 +1600,7 @@ async function loadSuperAdminPortal(token, user) {
       if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
     }
   }
-  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,nativeSpeechUnavailable=false,isAgentSpeaking=false,cloudVoiceUnavailable=false;
+  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,nativeSpeechUnavailable=false,isAgentSpeaking=false,cloudVoiceUnavailable=sessionStorage.getItem("novaBoardroomCloudVoiceUnavailable")==="1";
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
   function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
     document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
@@ -1658,7 +1658,7 @@ async function loadSuperAdminPortal(token, user) {
       voiceCaptureChunks=[];voiceRecorder=recorder;
       recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceCaptureChunks.push(event.data);};
       recorder.onerror=()=>{liveStatus.textContent="Microphone recording encountered an error. Check microphone permission and try again.";};
-      recorder.start();liveStatus.textContent="Listening to your microphone. Speak naturally; your words will be transcribed when you give the executive the floor.";
+      recorder.start(1000);liveStatus.textContent="Listening to your microphone. Speak naturally; your words will be transcribed when you give the executive the floor.";
     })();
     try{await voiceCaptureStartPromise;}
     catch(error){liveStatus.textContent=error.message||"Could not start microphone recording. Check microphone permission.";voiceCaptureStartPromise=null;}
@@ -1699,11 +1699,11 @@ async function loadSuperAdminPortal(token, user) {
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return false;
     const genderByAgent={
       "customer-relations":"female","customer-success":"male","backend-engineer":"male",
-      "frontend-engineer":"female","qa-engineer":"male","devops":"male",
-      "database-engineer":"female","security-reviewer":"female","chief-operations":"female",
-      "finance":"male","analytics":"male","media-manager":"male","content-manager":"female",
-      "seo-competitor":"female","product-innovation":"male","sales-outreach":"male",
-      "property-research":"female"
+      "frontend-engineer":"male","qa-engineer":"female","devops":"male",
+      "database-engineer":"female","security-reviewer":"male","chief-operations":"female",
+      "finance":"female","analytics":"male","media-manager":"female","content-manager":"male",
+      "seo-competitor":"male","product-innovation":"female","sales-outreach":"female",
+      "property-research":"male"
     };
     const gender=genderByAgent[agent.id]||"male";
     const voices=window.speechSynthesis.getVoices();
@@ -1765,6 +1765,7 @@ async function loadSuperAdminPortal(token, user) {
       await audio.play();
     }catch(error){
       cloudVoiceUnavailable=true;
+      sessionStorage.setItem("novaBoardroomCloudVoiceUnavailable","1");
       if(speakBrowserReply(agent,reply))return;
       isAgentSpeaking=false;liveStatus.textContent=(error.message||"Could not play the executive voice.")+" The written response remains in the transcript.";
       if(!liveMuted)startRecognition();
