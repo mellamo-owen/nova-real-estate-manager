@@ -1585,7 +1585,18 @@ async function loadSuperAdminPortal(token, user) {
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
   function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});}
   function selectedLiveAgent(){return liveAgents.find(agent=>agent.id===liveAgentSelect.value)||null;}
-  function stopRecognition(){if(speechRecognition){try{speechRecognition.stop();}catch{}speechRecognition=null;}}
+  function stopRecognition(){if(speechRecognition){const current=speechRecognition;speechRecognition=null;try{current.stop();}catch{}}}
+  function stopRecognitionAndFlush(){
+    return new Promise(resolve=>{
+      const current=speechRecognition;
+      if(!current){resolve();return;}
+      speechRecognition=null;
+      const finish=()=>resolve();
+      current.addEventListener("end",finish,{once:true});
+      try{current.stop();}catch{resolve();}
+      setTimeout(resolve,1200);
+    });
+  }
   function startRecognition(){
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SpeechRecognition){liveStatus.textContent="LiveKit is connected. This browser does not support built-in speech recognition; use the transcript input or another supported browser.";return;}
@@ -1630,14 +1641,20 @@ async function loadSuperAdminPortal(token, user) {
     document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
     document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is preparing a response. You remain in control.";
     try{
-      stopRecognition();const agenda=document.getElementById("aiwLiveAgenda").value.trim();
+      await stopRecognitionAndFlush();
+      const agenda=document.getElementById("aiwLiveAgenda").value.trim();
       const recent=liveTranscriptItems.slice(-20).map(item=>item.speaker+": "+item.text).join("\n");
       const latestChairpersonMessage=[...liveTranscriptItems].reverse().find(item=>item.speakerType==="chairperson"&&item.text.trim());
+      if(!latestChairpersonMessage){
+        liveStatus.textContent="I haven't captured your question yet. Please speak clearly into the microphone, wait for your words to appear in the transcript, then give the executive the floor.";
+        startRecognition();
+        return;
+      }
       const prompt=[
         agenda?"MEETING AGENDA (background only): "+agenda:"",
         recent?"MEETING CONVERSATION SO FAR:\n"+recent:"",
-        latestChairpersonMessage?"CHAIRPERSON'S LATEST CONTRIBUTION (respond to this directly):\n"+latestChairpersonMessage.text:"The Chairperson has not yet spoken in this meeting. Greet them briefly and ask what they would like to discuss.",
-        "Do not give a generic job description or repeat your role. Address the Chairperson's latest contribution directly, using the conversation above as context."
+        "CHAIRPERSON'S LATEST CONTRIBUTION (answer this directly):\n"+latestChairpersonMessage.text,
+        "Use your professional judgement and the conversation context. Agree or respectfully disagree with reasons. Do not greet the Chairperson unless they greeted you, and do not give a generic role introduction."
       ].filter(Boolean).join("\n\n");
       const response=await fetch("/api/ai-workforce-gemini-turn",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agentId:agent.id,prompt})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Gemini could not prepare the executive response.");
