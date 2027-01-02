@@ -461,3 +461,26 @@
 @media (prefers-reduced-motion: reduce) {
   #adminPortal .admin-nav-item { transition: none !important; }
 }
+
+
+/* Messaging surface — match the Super Admin dark workspace.
+   Visual treatment only; keep message controls and DOM placement unchanged. */
+.nova-messaging-panel{
+  background:linear-gradient(145deg,#17221e 0%,#0d1511 100%)!important;
+  border:1px solid rgba(16,185,129,.24)!important;
+  border-radius:20px!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.24)!important;
+  color:#edf7f1!important;
+}
+.nova-messaging-panel .nova-chat-heading h2{color:#f2faf5!important}
+.nova-messaging-panel .nova-chat-heading p{color:#9aada4!important}
+.nova-messaging-panel .nova-chat-compose{border-top-color:#294638!important}
+.nova-messaging-panel .nova-chat-compose textarea{
+  background:#111c17!important;color:#f4fbf7!important;
+  border-color:#365343!important;
+}
+.nova-messaging-panel .nova-chat-compose textarea::placeholder{color:#9aada4!important}
+.nova-messaging-panel .nova-chat-compose button{
+  border:1px solid #10B981!important;border-radius:11px!important;
+  background:#10B981!important;color:#04170f!important;font-weight:800!important;
+}
