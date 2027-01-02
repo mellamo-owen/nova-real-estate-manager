@@ -46,7 +46,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 420 }
+        generationConfig: { temperature: 0.5, maxOutputTokens: 300 }
       }),
       signal: AbortSignal.timeout(45000)
     });
