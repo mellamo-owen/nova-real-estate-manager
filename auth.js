@@ -967,12 +967,39 @@ async function loadVacancies(token, user) {
             rent.textContent = "KSh " + Number(vacancy.monthly_rent || 0).toLocaleString("en-KE") + " / month";
             const description = document.createElement("p");
             description.textContent = vacancy.description || "Contact the caretaker for more information.";
-            const enquire = document.createElement("button");
-            enquire.type = "button";
-            enquire.className = "vacancy-enquire";
-            enquire.textContent = "Enquire from caretaker";
-            enquire.onclick = () => makeEnquiryForm(property, vacancy, "rental", enquire);
-            unit.append(unitTitle, unitInfo, rent, description, enquire);
+            if (token && user?.role === "regular_user") {
+              const enquire = document.createElement("button");
+              enquire.type = "button";
+              enquire.className = "vacancy-enquire";
+              enquire.textContent = "Send caretaker enquiry";
+              enquire.onclick = () => makeEnquiryForm(property, vacancy, "rental", enquire);
+              unit.append(unitTitle, unitInfo, rent, description, enquire);
+            } else {
+              const contact = property.caretaker || null;
+              const contactActions = document.createElement("div");
+              contactActions.className = "vacancy-enquiry-actions";
+              if (contact?.phone) {
+                const call = document.createElement("a");
+                call.className = "vacancy-enquire";
+                call.href = "tel:" + contact.phone;
+                call.textContent = "Call caretaker";
+                contactActions.append(call);
+              }
+              if (contact?.email) {
+                const email = document.createElement("a");
+                email.className = "vacancy-enquire";
+                email.href = "mailto:" + contact.email;
+                email.textContent = "Email caretaker";
+                contactActions.append(email);
+              }
+              if (!contactActions.children.length) {
+                const unavailable = document.createElement("p");
+                unavailable.className = "property-directory-note";
+                unavailable.textContent = "Caretaker contact details have not been published for this vacancy yet.";
+                contactActions.append(unavailable);
+              }
+              unit.append(unitTitle, unitInfo, rent, description, contactActions);
+            }
             panel.append(unit);
           });
         }
@@ -985,12 +1012,16 @@ async function loadVacancies(token, user) {
           asking.textContent = property.asking_price ? "Asking price: KSh " + Number(property.asking_price).toLocaleString("en-KE") : "Contact landlord for asking price";
           const details = document.createElement("p");
           details.textContent = property.sale_description || "Contact the landlord to learn more about this property.";
-          const enquire = document.createElement("button");
-          enquire.type = "button";
-          enquire.className = "vacancy-enquire";
-          enquire.textContent = "Enquire from landlord";
-          enquire.onclick = () => makeEnquiryForm(property, null, "sale", enquire);
-          saleBlock.append(saleTitle, asking, details, enquire);
+          if (token && user?.role === "regular_user") {
+            const enquire = document.createElement("button");
+            enquire.type = "button";
+            enquire.className = "vacancy-enquire";
+            enquire.textContent = "Enquire from landlord";
+            enquire.onclick = () => makeEnquiryForm(property, null, "sale", enquire);
+            saleBlock.append(saleTitle, asking, details, enquire);
+          } else {
+            saleBlock.append(saleTitle, asking, details);
+          }
           panel.append(saleBlock);
         }
         if (!property.vacancies?.length && !property.sale_enabled) {
@@ -2743,7 +2774,7 @@ document.body.classList.add("auth-locked");
 const welcomeGetStartedButton = document.getElementById("welcomeGetStartedButton");
 const hasPendingAuthFlow = Boolean(sessionStorage.getItem("novaPendingEmail") || sessionStorage.getItem("novaGoogleSignInPending") === "true" || caretakerInviteToken || tenantInviteToken);
 gate.hidden = !hasPendingAuthFlow;
-if (welcomeScreen) welcomeScreen.hidden = hasPendingAuthFlow;
+if (welcomeScreen) welcomeScreen.hidden = true;
 function openNovaAuth(mode) {
   const publicPortal = document.getElementById("regularPortal");
   if (publicPortal) publicPortal.hidden = true;
@@ -2757,7 +2788,7 @@ function openNovaAuth(mode) {
   verifyForm.hidden = true;
   resetPasswordForm.hidden = true;
   accountStatus.hidden = true;
-  if (googleSignInGroup) googleSignInGroup.hidden = mode === "signup" ? false : Boolean(caretakerInviteToken || tenantInviteToken);
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
   document.querySelector(".auth-switch").hidden = mode === "signup";
   showMessage("");
   if (mode === "signup") syncGoogleRegistrationOption();
