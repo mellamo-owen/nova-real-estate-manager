@@ -1584,7 +1584,7 @@ async function loadSuperAdminPortal(token, user) {
       select.value=selected;
       const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
       department.onchange=filter;filter();
-      const portraitSlots={"chief-operations":0,"analytics":1,"finance":2,"backend-engineer":3,"frontend-engineer":4,"database-engineer":5,"devops":6,"qa-engineer":7,"security-reviewer":8,"product-innovation":9,"content-manager":10,"media-manager":11,"seo-competitor":12,"property-research":13,"sales-outreach":14,"customer-success":15,"customer-relations":16};render("aiwAgents",w.agents,"No agents registered.",agent=>{const card=make("article","aiw-agent-card");const top=make("div","aiw-agent-top",agent.department);top.append(make("span","aiw-status",agent.status));const initials=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();const mark=make("div","aiw-agent-mark",initials);mark.setAttribute("aria-hidden","true");const portrait=make("div","aiw-agent-photo");portrait.setAttribute("role","img");portrait.setAttribute("aria-label",agent.name+" profile portrait");const slot=portraitSlots[agent.id];if(Number.isInteger(slot)){const col=slot%5,row=Math.floor(slot/5);portrait.style.backgroundImage="url(\"/assets/agent-portraits-grid.svg\")";portrait.style.backgroundSize="500% 400%";portrait.style.backgroundPosition=(col*25)+"% "+(row*100/3)+"%";}else{portrait.append(mark);}card.append(top,portrait,make("h4","",agent.name),make("p","",agent.title),make("small","",deptNames[agent.department]||agent.department));return card;});
+      const portraitSlots={"chief-operations":0,"analytics":1,"finance":3,"backend-engineer":2,"frontend-engineer":4,"database-engineer":5,"devops":6,"qa-engineer":7,"security-reviewer":8,"product-innovation":10,"content-manager":9,"media-manager":12,"seo-competitor":13,"property-research":11,"sales-outreach":16,"customer-success":15,"customer-relations":14};render("aiwAgents",w.agents,"No agents registered.",agent=>{const card=make("article","aiw-agent-card");const top=make("div","aiw-agent-top",agent.department);top.append(make("span","aiw-status",agent.status));const initials=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();const mark=make("div","aiw-agent-mark",initials);mark.setAttribute("aria-hidden","true");const portrait=make("div","aiw-agent-photo");portrait.setAttribute("role","img");portrait.setAttribute("aria-label",agent.name+" profile portrait");const slot=portraitSlots[agent.id];if(Number.isInteger(slot)){const col=slot%5,row=Math.floor(slot/5);portrait.style.backgroundImage="url(\"/assets/agent-portraits-grid.svg\")";portrait.style.backgroundSize="500% 400%";portrait.style.backgroundPosition=(col*25)+"% "+(row*100/3)+"%";}else{portrait.append(mark);}card.append(top,portrait,make("h4","",agent.name),make("p","",agent.title),make("small","",deptNames[agent.department]||agent.department));return card;});
       render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));const activity=(w.events||[]).filter(item=>item.task_id===task.id).slice(0,5);if(activity.length){const timeline=make("div","aiw-task-timeline");timeline.append(make("strong","","Recent activity"));activity.forEach(item=>timeline.append(make("p","",new Date(item.created_at).toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"})+" · "+item.message)));card.append(timeline);}if(task.status==="queued"){const run=make("button","aiw-run-button","Run task");run.type="button";run.addEventListener("click",()=>runAiWorkforceTask(task.id,run));card.append(run);}return card;});
       render("aiwApprovals",w.approvals,"No pending CEO approvals.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status warning",item.status));card.append(head,make("p","",item.rationale),make("small","",item.action_type+" · "+item.risk_level+" risk"));return card;});
       render("aiwIncidents",w.incidents,"No open incidents recorded.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status "+(["critical","high"].includes(item.severity)?"danger":"warning"),item.severity+" · "+item.status));card.append(head,make("p","",item.description),make("small","",item.affected_area||"Uncategorised"));return card;});
@@ -1600,7 +1600,7 @@ async function loadSuperAdminPortal(token, user) {
       if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
     }
   }
-  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false,cloudVoiceUnavailable=false;
+  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,nativeSpeechUnavailable=false,isAgentSpeaking=false,cloudVoiceUnavailable=false;
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
   function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
     document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
@@ -1620,7 +1620,8 @@ async function loadSuperAdminPortal(token, user) {
     if(liveMuted||isAgentSpeaking||!liveMeetingId||speechRecognition)return;
     if(voiceRecorder&&voiceRecorder.state==="recording")return;
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(SpeechRecognition){
+    const preferRecorder=/Android/i.test(navigator.userAgent||"");
+    if(SpeechRecognition&&!nativeSpeechUnavailable&&!preferRecorder){
       try{
         const recognition=new SpeechRecognition();
         recognition.lang="en-GB";recognition.continuous=true;recognition.interimResults=true;
@@ -1633,7 +1634,14 @@ async function loadSuperAdminPortal(token, user) {
           }
           liveStatus.textContent=interim.trim()?"Listening: "+interim.trim():"Your speech is being transcribed live.";
         };
-        recognition.onerror=event=>{if(!["no-speech","aborted"].includes(event.error))liveStatus.textContent="Live speech recognition interrupted ("+event.error+"). You can use the message box if needed.";};
+        recognition.onerror=event=>{
+          if(["no-speech","aborted"].includes(event.error))return;
+          if(speechRecognition===recognition){
+            speechRecognition=null;nativeSpeechUnavailable=true;
+            liveStatus.textContent="Live speech recognition is unavailable. Switching to microphone transcription…";
+            if(liveMeetingId&&!liveMuted&&!isAgentSpeaking)startRecognition();
+          }
+        };
         recognition.onend=()=>{if(speechRecognition===recognition&&liveMeetingId&&!liveMuted&&!isAgentSpeaking){try{recognition.start();}catch{}}};
         speechRecognition=recognition;recognition.start();
         liveStatus.textContent="Listening. Your words will appear in the transcript as you speak.";
