@@ -15,6 +15,7 @@ import aiWorkforceTranscribe from "../server/api/ai-workforce-transcribe.js";
 import aiWorkforceTts from "../server/api/ai-workforce-tts.js";
 import aiWorkforceLivekitToken from "../server/api/ai-workforce-livekit-token.js";
 import aiWorkforceMeetingSave from "../server/api/ai-workforce-meeting-save.js";
+import aiWorkforceMeetings from "../server/api/ai-workforce-meetings.js";
 import aiWorkforceMeetingAbort from "../server/api/ai-workforce-meeting-abort.js";
 import authConfig from "../server/api/auth-config.js";
 import landlordFinances from "../server/api/landlord-finances.js";
@@ -42,6 +43,7 @@ const handlers = {
   "ai-workforce-tts": aiWorkforceTts,
   "ai-workforce-livekit-token": aiWorkforceLivekitToken,
   "ai-workforce-meeting-save": aiWorkforceMeetingSave,
+  "ai-workforce-meetings": aiWorkforceMeetings,
   "ai-workforce-meeting-abort": aiWorkforceMeetingAbort,
   "auth-config": authConfig,
   "caretaker-enquiries": caretakerEnquiries,

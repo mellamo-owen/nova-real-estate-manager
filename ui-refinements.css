@@ -484,3 +484,12 @@
   border:1px solid #10B981!important;border-radius:11px!important;
   background:#10B981!important;color:#04170f!important;font-weight:800!important;
 }
+
+/* Boardroom archive and agent report readability. */
+.aiw-meeting-history{display:grid;gap:14px}
+.aiw-meeting-record{padding:18px}
+.aiw-meeting-agenda{font-weight:700;color:var(--nova-green,#10B981)}
+.aiw-meeting-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.aiw-delete-meeting{border-color:rgba(220,70,70,.4);color:#f0a0a0}
+.aiw-report-panel{margin-top:18px}
+.aiw-report-content{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;margin:12px 0 0;padding:14px;border-radius:12px;background:rgba(0,0,0,.22);color:inherit;font:inherit;font-size:.88rem;line-height:1.55}

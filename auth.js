@@ -10,7 +10,6 @@ const authConfigPromise = fetch("/api/auth-config", { cache: "no-store" })
   .catch(() => "https://ep-flat-art-blehklt9.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
 const [{ createAuthClient }, AUTH_URL] = await Promise.all([authModulePromise, authConfigPromise]);
 const auth = createAuthClient(AUTH_URL);
-let initialSignOutPromise = Promise.resolve();
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
 
@@ -584,7 +583,7 @@ async function loadCaretakerPortal(token, user) {
 }
 
 async function getToken({ waitForSession = false } = {}) {
-  const attempts = waitForSession ? 8 : 1;
+  const attempts = waitForSession ? 4 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await auth.getSession();
@@ -594,7 +593,7 @@ async function getToken({ waitForSession = false } = {}) {
       if (attempt === attempts - 1) throw error;
     }
     if (attempt < attempts - 1) {
-      await new Promise(resolve => window.setTimeout(resolve, 250));
+      await new Promise(resolve => window.setTimeout(resolve, 120));
     }
   }
   return "";
@@ -1166,7 +1165,7 @@ async function loadSuperAdminPortal(token, user) {
   const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
 
   function showPage(page) {
-    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail", "ai-workforce":"AI Workforce" };
+    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail", "ai-workforce":"AI Workforce", boardroom:"Boardroom", "meeting-minutes":"Meeting minutes" };
     portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
     portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
@@ -1589,6 +1588,8 @@ async function loadSuperAdminPortal(token, user) {
       render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));const activity=(w.events||[]).filter(item=>item.task_id===task.id).slice(0,5);if(activity.length){const timeline=make("div","aiw-task-timeline");timeline.append(make("strong","","Recent activity"));activity.forEach(item=>timeline.append(make("p","",new Date(item.created_at).toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"})+" · "+item.message)));card.append(timeline);}if(task.status==="queued"){const run=make("button","aiw-run-button","Run task");run.type="button";run.addEventListener("click",()=>runAiWorkforceTask(task.id,run));card.append(run);}return card;});
       render("aiwApprovals",w.approvals,"No pending CEO approvals.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status warning",item.status));card.append(head,make("p","",item.rationale),make("small","",item.action_type+" · "+item.risk_level+" risk"));return card;});
       render("aiwIncidents",w.incidents,"No open incidents recorded.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status "+(["critical","high"].includes(item.severity)?"danger":"warning"),item.severity+" · "+item.status));card.append(head,make("p","",item.description),make("small","",item.affected_area||"Uncategorised"));return card;});
+      const reportRows=[...(w.reports||[]).map(report=>({...report,recordType:"daily"})),...(w.runs||[]).map(run=>({...run,recordType:"agent"}))];
+      render("aiwReports",reportRows,"No agent reports have been received yet.",report=>{const card=make("article","aiw-row aiw-report-row"),head=make("div","aiw-row-head");head.append(make("strong","",report.recordType==="daily"?"Daily report · "+dateLabel(report.report_date):(report.agent_name||"AI agent")+" · "+(report.task_title||"Agent work")),make("span","aiw-status",String(report.status||"received").replaceAll("_"," ")));card.append(head);const body=report.recordType==="daily"?(typeof report.report_content==="string"?report.report_content:JSON.stringify(report.report_content||{},null,2)):(report.output_summary||report.error_summary||"No written result was recorded.");card.append(make("pre","aiw-report-content",body));card.append(make("small","",report.recordType==="daily"?(report.generated_at?"Generated "+new Date(report.generated_at).toLocaleString("en-KE"):"Report date: "+dateLabel(report.report_date)):(report.completed_at?"Completed "+new Date(report.completed_at).toLocaleString("en-KE"):"Started "+new Date(report.started_at).toLocaleString("en-KE"))));return card;});
       // CEO briefing history is intentionally hidden while automated briefings are paused.
     } catch(error) {
       document.getElementById("aiwAgents").replaceChildren(Object.assign(document.createElement("div"),{className:"admin-empty-state admin-error-state",textContent:error.message||"Could not load workforce data."}));
@@ -1599,7 +1600,7 @@ async function loadSuperAdminPortal(token, user) {
       if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
     }
   }
-  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false;
+  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false,cloudVoiceUnavailable=false;
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
   function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
     document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
@@ -1608,6 +1609,7 @@ async function loadSuperAdminPortal(token, user) {
   function selectedLiveAgent(){return liveAgents.find(agent=>agent.id===liveAgentSelect.value)||null;}
   let voiceCaptureStream=null,voiceRecorder=null,voiceCaptureChunks=[],voiceCaptureStartPromise=null,activeAgentAudio=null,activeAgentAudioUrl=null;
   function stopRecognition(){
+    if(speechRecognition){const recognition=speechRecognition;speechRecognition=null;try{recognition.stop();}catch{}}
     if(voiceRecorder&&voiceRecorder.state!=="inactive"){
       const recorder=voiceRecorder;
       recorder.onstop=()=>{if(voiceRecorder===recorder){voiceCaptureChunks=[];voiceRecorder=null;}};
@@ -1615,57 +1617,66 @@ async function loadSuperAdminPortal(token, user) {
     }
   }
   async function startRecognition(){
-    if(liveMuted||isAgentSpeaking||!liveMeetingId)return;
+    if(liveMuted||isAgentSpeaking||!liveMeetingId||speechRecognition)return;
     if(voiceRecorder&&voiceRecorder.state==="recording")return;
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SpeechRecognition){
+      try{
+        const recognition=new SpeechRecognition();
+        recognition.lang="en-GB";recognition.continuous=true;recognition.interimResults=true;
+        recognition.onresult=event=>{
+          let interim="";
+          for(let i=event.resultIndex;i<event.results.length;i++){
+            const phrase=String(event.results[i][0]?.transcript||"").trim();
+            if(event.results[i].isFinal&&phrase)meetingLine("Chairperson",phrase,"chairperson",null);
+            else interim+=phrase+" ";
+          }
+          liveStatus.textContent=interim.trim()?"Listening: "+interim.trim():"Your speech is being transcribed live.";
+        };
+        recognition.onerror=event=>{if(!["no-speech","aborted"].includes(event.error))liveStatus.textContent="Live speech recognition interrupted ("+event.error+"). You can use the message box if needed.";};
+        recognition.onend=()=>{if(speechRecognition===recognition&&liveMeetingId&&!liveMuted&&!isAgentSpeaking){try{recognition.start();}catch{}}};
+        speechRecognition=recognition;recognition.start();
+        liveStatus.textContent="Listening. Your words will appear in the transcript as you speak.";
+        return;
+      }catch(error){speechRecognition=null;}
+    }
     voiceCaptureStartPromise=(async()=>{
-      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
-        throw new Error("This browser cannot record microphone audio for transcription. Open the Boardroom in Chrome or another supported browser.");
-      }
-      if(!voiceCaptureStream){
-        voiceCaptureStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      }
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error("This browser cannot access microphone recording. Open the Boardroom in Chrome or another supported browser.");
+      if(!voiceCaptureStream)voiceCaptureStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(liveMuted||isAgentSpeaking||!liveMeetingId)return;
       const preferred=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
       const mimeType=preferred.find(type=>MediaRecorder.isTypeSupported(type));
       const recorder=new MediaRecorder(voiceCaptureStream,mimeType?{mimeType}:undefined);
-      voiceCaptureChunks=[];
-      voiceRecorder=recorder;
+      voiceCaptureChunks=[];voiceRecorder=recorder;
       recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceCaptureChunks.push(event.data);};
       recorder.onerror=()=>{liveStatus.textContent="Microphone recording encountered an error. Check microphone permission and try again.";};
-      recorder.start();
-      liveStatus.textContent="Listening to your microphone. Speak naturally; your words will be transcribed when you give the executive the floor.";
+      recorder.start();liveStatus.textContent="Listening to your microphone. Speak naturally; your words will be transcribed when you give the executive the floor.";
     })();
     try{await voiceCaptureStartPromise;}
     catch(error){liveStatus.textContent=error.message||"Could not start microphone recording. Check microphone permission.";voiceCaptureStartPromise=null;}
   }
   async function stopRecognitionAndFlush(){
+    if(speechRecognition){
+      const recognition=speechRecognition;speechRecognition=null;
+      await new Promise(resolve=>{
+        const finish=()=>resolve();recognition.onend=finish;
+        window.setTimeout(finish,1200);
+        try{recognition.stop();}catch{resolve();}
+      });
+      return;
+    }
     if(voiceCaptureStartPromise)await voiceCaptureStartPromise;
-    const recorder=voiceRecorder;
-    if(!recorder||recorder.state==="inactive")return;
-    const recordingStopped=new Promise(resolve=>{
-      recorder.addEventListener("stop",resolve,{once:true});
-      try{recorder.stop();}catch{resolve();}
-    });
-    await recordingStopped;
-    if(voiceRecorder===recorder)voiceRecorder=null;
-    const blob=new Blob(voiceCaptureChunks,{type:recorder.mimeType||"audio/webm"});
-    voiceCaptureChunks=[];
+    const recorder=voiceRecorder;if(!recorder||recorder.state==="inactive")return;
+    const recordingStopped=new Promise(resolve=>{recorder.addEventListener("stop",resolve,{once:true});try{recorder.stop();}catch{resolve();}});
+    await recordingStopped;if(voiceRecorder===recorder)voiceRecorder=null;
+    const blob=new Blob(voiceCaptureChunks,{type:recorder.mimeType||"audio/webm"});voiceCaptureChunks=[];
     if(blob.size<1500)return;
     if(blob.size>2_800_000)throw new Error("That recording is too long to transcribe in one turn. Please speak in shorter sections.");
-    const bytes=new Uint8Array(await blob.arrayBuffer());
-    let binary="";
-    for(let offset=0;offset<bytes.length;offset+=0x8000){
-      binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
-    }
-    const response=await fetch("/api/ai-workforce-transcribe",{
-      method:"POST",
-      headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-      body:JSON.stringify({audioBase64:btoa(binary),mimeType:blob.type||"audio/webm"})
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||"Could not transcribe your microphone recording.");
-    const transcript=String(data.transcript||"").trim();
-    if(transcript)meetingLine("Chairperson",transcript,"chairperson",null);
+    const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+    const response=await fetch("/api/ai-workforce-transcribe",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({audioBase64:btoa(binary),mimeType:blob.type||"audio/webm"})});
+    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not transcribe your microphone recording.");
+    const transcript=String(data.transcript||"").trim();if(transcript)meetingLine("Chairperson",transcript,"chairperson",null);
   }
   function pcmToWav(pcmBytes,sampleRate){
     const buffer=new ArrayBuffer(44+pcmBytes.length),view=new DataView(buffer);
@@ -1676,12 +1687,22 @@ async function loadSuperAdminPortal(token, user) {
     new Uint8Array(buffer,44).set(pcmBytes);
     return new Blob([buffer],{type:"audio/wav"});
   }
+  function speakBrowserReply(agent,reply){
+    if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return false;
+    const utterance=new SpeechSynthesisUtterance(reply);utterance.rate=1;
+    utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
+    utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The browser voice could not play. The written response remains in the transcript.";};
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+    liveStatus.textContent=agent.name+" is speaking with the browser voice because the cloud voice service is unavailable.";
+    return true;
+  }
   async function speakAgentReply(agent,reply){
     isAgentSpeaking=true;
     stopRecognition();
     if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}
     if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
     meetingLine(agent.name,reply,"agent",agent.id);
+    if(cloudVoiceUnavailable&&speakBrowserReply(agent,reply))return;
     liveStatus.textContent=agent.name+" is preparing a voice response…";
     try{
       const response=await fetch("/api/ai-workforce-tts",{
@@ -1714,8 +1735,9 @@ async function loadSuperAdminPortal(token, user) {
       liveStatus.textContent=agent.name+" is speaking with the assigned "+(data.gender||"executive")+" voice.";
       await audio.play();
     }catch(error){
-      isAgentSpeaking=false;
-      liveStatus.textContent=(error.message||"Could not play the executive voice.")+" The written response remains in the transcript.";
+      cloudVoiceUnavailable=true;
+      if(speakBrowserReply(agent,reply))return;
+      isAgentSpeaking=false;liveStatus.textContent=(error.message||"Could not play the executive voice.")+" The written response remains in the transcript.";
       if(!liveMuted)startRecognition();
     }
   }
@@ -1730,7 +1752,8 @@ async function loadSuperAdminPortal(token, user) {
     const start=document.getElementById("aiwLiveStart");start.disabled=true;liveStatus.textContent="Creating your secure LiveKit meeting room…";
     try{
       const roomModule=await import("https://esm.sh/livekit-client@2");const room=new roomModule.Room({adaptiveStream:true,dynacast:true});liveRoom=room;
-      const response=await fetch("/api/ai-workforce-livekit-token",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({})});
+      const meetingAgenda=document.getElementById("aiwLiveAgenda").value.trim();
+      const response=await fetch("/api/ai-workforce-livekit-token",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agenda:meetingAgenda})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create the LiveKit meeting room.");
       liveMeetingId=data.meetingId;liveTranscriptItems=[];liveTranscript.replaceChildren();
       await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC ON";
@@ -1747,7 +1770,7 @@ async function loadSuperAdminPortal(token, user) {
     try{
       await stopRecognitionAndFlush();
       const agenda=document.getElementById("aiwLiveAgenda").value.trim();
-      const recent=liveTranscriptItems.slice(-20).map(item=>item.speaker+": "+item.text).join("\n");
+      const recent=liveTranscriptItems.slice(-10).map(item=>item.speaker+": "+item.text).join("\n");
       const latestChairpersonMessage=[...liveTranscriptItems].reverse().find(item=>item.speakerType==="chairperson"&&item.text.trim());
       if(!latestChairpersonMessage){
         speakAgentReply(agent,"My apologies, Chairperson. I didn't catch that. Could you please repeat your point?");
@@ -1809,6 +1832,38 @@ async function loadSuperAdminPortal(token, user) {
     document.getElementById("aiwMeetingIntro").textContent="You may continue the discussion or redirect the executive.";
   };
   document.getElementById("aiwLiveEnd").onclick=endLiveMeeting;
+  async function refreshMeetingMinutes(){
+    const host=document.getElementById("aiwMeetingHistory");if(!host)return;
+    host.replaceChildren(Object.assign(document.createElement("div"),{className:"admin-loading",textContent:"Loading saved meeting minutes…"}));
+    try{
+      const response=await fetch("/api/ai-workforce-meetings",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not load meeting history.");
+      host.replaceChildren();const meetings=data.meetings||[];
+      if(!meetings.length){host.append(Object.assign(document.createElement("div"),{className:"admin-empty-state",textContent:"No completed meetings have been saved yet."}));return;}
+      meetings.forEach(meeting=>{
+        const card=document.createElement("article");card.className="aiw-row aiw-meeting-record";
+        const heading=document.createElement("div");heading.className="aiw-row-head";
+        const title=document.createElement("strong");title.textContent="Meeting held · "+dateLabel(meeting.ended_at||meeting.started_at);
+        const status=document.createElement("span");status.className="aiw-status";status.textContent="Saved";heading.append(title,status);
+        const agenda=document.createElement("p");agenda.className="aiw-meeting-agenda";agenda.textContent="Agenda: "+(meeting.title||"Nova AI Boardroom Meeting");
+        const minutes=meeting.minutes||{};const summary=document.createElement("p");summary.textContent=minutes.summary||"No summary was generated for this meeting.";
+        card.append(heading,agenda,summary);
+        const detail=document.createElement("pre");detail.className="aiw-report-content";
+        const actionItems=Array.isArray(minutes.action_items)?minutes.action_items:[];
+        detail.textContent=[
+          "MEETING: "+(meeting.title||"Nova AI Boardroom Meeting"),
+          "HELD: "+(meeting.started_at?new Date(meeting.started_at).toLocaleString("en-KE"):"Unknown"),
+          "ENDED: "+(meeting.ended_at?new Date(meeting.ended_at).toLocaleString("en-KE"):"Unknown"),
+          "", "SUMMARY",minutes.summary||"None recorded", "", "KEY POINTS",...(minutes.key_points||[]), "", "DECISIONS",...(minutes.decisions||[]), "", "ACTION ITEMS",...actionItems.map(item=>[item.task||"Action",item.owner?"Owner: "+item.owner:"Owner: not assigned",item.deadline?"Deadline: "+item.deadline:"Deadline: not specified"].join(" · ")), "", "OPEN QUESTIONS",...(minutes.open_questions||[]), "", "TRANSCRIPT",...(meeting.transcript||[]).map(item=>(item.speaker||"Participant")+": "+(item.text||""))
+        ].join("\n");
+        const controls=document.createElement("div");controls.className="aiw-meeting-actions";
+        const download=document.createElement("button");download.type="button";download.className="aiw-run-button";download.textContent="Download minutes";download.addEventListener("click",()=>{const blob=new Blob([detail.textContent],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="nova-meeting-minutes-"+String(meeting.id).slice(0,8)+".txt";link.click();URL.revokeObjectURL(url);});
+        const remove=document.createElement("button");remove.type="button";remove.className="aiw-run-button aiw-delete-meeting";remove.textContent="Delete";remove.addEventListener("click",async()=>{if(!window.confirm("Delete this meeting and its saved minutes permanently?"))return;remove.disabled=true;try{const deleted=await fetch("/api/ai-workforce-meetings",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId:meeting.id})});const result=await deleted.json().catch(()=>({}));if(!deleted.ok)throw new Error(result.error||"Could not delete this meeting.");await refreshMeetingMinutes();}catch(error){remove.disabled=false;window.alert(error.message||"Could not delete this meeting.");}});
+        controls.append(download,remove);card.append(controls);host.append(card);
+      });
+    }catch(error){host.replaceChildren(Object.assign(document.createElement("div"),{className:"admin-empty-state admin-error-state",textContent:error.message||"Could not load meeting history."}));}
+  }
+  document.getElementById("aiwMeetingMinutesRefresh")?.addEventListener("click",refreshMeetingMinutes);
   window.addEventListener("beforeunload",()=>{if(liveMeetingId){const meetingId=liveMeetingId;fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive:true}).catch(()=>{});liveMeetingId=null;}closeLiveMeeting();});
   document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
   const boardroomRefresh=document.getElementById("aiwBoardroomRefresh");if(boardroomRefresh)boardroomRefresh.onclick=refreshAiWorkforce;
@@ -1833,6 +1888,7 @@ async function loadSuperAdminPortal(token, user) {
     if (page === "subscriptions" && !landlords.length) refreshLandlords();
     if (page === "referrals") refreshReferralOffers();
     if (page === "ai-workforce" || page === "boardroom") refreshAiWorkforce();
+    if (page === "meeting-minutes") refreshMeetingMinutes();
   };
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
     button.onclick = () => showAdminPage(button.dataset.adminPage);
@@ -2543,7 +2599,6 @@ signInForm.addEventListener("submit", async (event) => {
   showMessage("");
   let credentialsAccepted = false;
   try {
-    await initialSignOutPromise;
     const result = await auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
     credentialsAccepted = true;
@@ -2622,9 +2677,7 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
 } else {
-  // Clear any previous session without blocking the login screen from appearing.
-  // The sign-in action waits for this to finish before authenticating new credentials.
-  initialSignOutPromise = auth.signOut().catch(() => {});
+  // Keep the login screen responsive; a new sign-in replaces the active auth session.
   signInForm.hidden = false;
   registerForm.hidden = true;
   verifyForm.hidden = true;
