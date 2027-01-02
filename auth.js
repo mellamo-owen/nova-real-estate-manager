@@ -1600,7 +1600,7 @@ async function loadSuperAdminPortal(token, user) {
       if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
     }
   }
-  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false;
+  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false,cloudVoiceUnavailable=false;
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
   function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
     document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
@@ -1623,7 +1623,7 @@ async function loadSuperAdminPortal(token, user) {
     if(SpeechRecognition){
       try{
         const recognition=new SpeechRecognition();
-        recognition.lang="en-KE";recognition.continuous=true;recognition.interimResults=true;
+        recognition.lang="en-GB";recognition.continuous=true;recognition.interimResults=true;
         recognition.onresult=event=>{
           let interim="";
           for(let i=event.resultIndex;i<event.results.length;i++){
@@ -1687,12 +1687,22 @@ async function loadSuperAdminPortal(token, user) {
     new Uint8Array(buffer,44).set(pcmBytes);
     return new Blob([buffer],{type:"audio/wav"});
   }
+  function speakBrowserReply(agent,reply){
+    if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return false;
+    const utterance=new SpeechSynthesisUtterance(reply);utterance.rate=1;
+    utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
+    utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The browser voice could not play. The written response remains in the transcript.";};
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+    liveStatus.textContent=agent.name+" is speaking with the browser voice because the cloud voice service is unavailable.";
+    return true;
+  }
   async function speakAgentReply(agent,reply){
     isAgentSpeaking=true;
     stopRecognition();
     if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}
     if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
     meetingLine(agent.name,reply,"agent",agent.id);
+    if(cloudVoiceUnavailable&&speakBrowserReply(agent,reply))return;
     liveStatus.textContent=agent.name+" is preparing a voice response…";
     try{
       const response=await fetch("/api/ai-workforce-tts",{
@@ -1725,14 +1735,8 @@ async function loadSuperAdminPortal(token, user) {
       liveStatus.textContent=agent.name+" is speaking with the assigned "+(data.gender||"executive")+" voice.";
       await audio.play();
     }catch(error){
-      if("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window){
-        const utterance=new SpeechSynthesisUtterance(reply);utterance.rate=1;
-        utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
-        utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The browser voice could not play. The written response remains in the transcript.";};
-        window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
-        liveStatus.textContent=agent.name+" is speaking with the browser voice because the cloud voice service is unavailable.";
-        return;
-      }
+      cloudVoiceUnavailable=true;
+      if(speakBrowserReply(agent,reply))return;
       isAgentSpeaking=false;liveStatus.textContent=(error.message||"Could not play the executive voice.")+" The written response remains in the transcript.";
       if(!liveMuted)startRecognition();
     }
