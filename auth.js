@@ -1640,7 +1640,7 @@ async function loadSuperAdminPortal(token, user) {
     stopRecognition();if("speechSynthesis" in window)window.speechSynthesis.cancel();
     if(liveRoom){try{liveRoom.disconnect();}catch{}liveRoom=null;}
     document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveInterrupt").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;
-    liveState.textContent="Ended";liveStatus.textContent="Meeting ended. LiveKit room and microphone connection closed.";
+    liveState.textContent="Ended";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC OFF";liveStatus.textContent="Meeting ended. LiveKit room and microphone connection closed.";
   }
   document.getElementById("aiwLiveStart").onclick=async()=>{
     const start=document.getElementById("aiwLiveStart");start.disabled=true;liveStatus.textContent="Creating your secure LiveKit meeting room…";
@@ -1649,7 +1649,7 @@ async function loadSuperAdminPortal(token, user) {
       const response=await fetch("/api/ai-workforce-livekit-token",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create the LiveKit meeting room.");
       liveMeetingId=data.meetingId;liveTranscriptItems=[];liveTranscript.replaceChildren();
-      await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);
+      await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC ON";
       liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Select an executive and give them the floor.";
       document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
       startRecognition();
