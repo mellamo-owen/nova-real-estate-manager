@@ -25,8 +25,10 @@ export default async function handler(req,res) {
     })).filter(item=>item.text);
     const transcriptText=transcript.map(item=>item.speaker+": "+item.text).join("\n").slice(0,30000);
     let minutes={summary:"No spoken discussion was captured.",key_points:[],decisions:[],action_items:[],open_questions:[]};
+    let minutesGenerated=false;
+    let minutesError=null;
     if(transcriptText && process.env.GEMINI_API_KEY) {
-      const model=process.env.GEMINI_MODEL||"gemini-2.5-flash";
+      const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite";
       const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
         method:"POST",
         headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},
@@ -40,11 +42,22 @@ export default async function handler(req,res) {
       const payload=await response.json().catch(()=>({}));
       if(response.ok) {
         const output=(payload.candidates?.[0]?.content?.parts||[]).map(part=>part.text||"").join("").trim();
-        try { const parsed=JSON.parse(output); if(parsed&&typeof parsed==="object")minutes={...minutes,...parsed}; }
-        catch { minutes.summary=output||minutes.summary; }
+        try {
+          const parsed=JSON.parse(output);
+          if(parsed&&typeof parsed==="object") {
+            minutes={...minutes,...parsed};
+            minutesGenerated=true;
+          } else {
+            minutesError="Gemini returned an unexpected minutes format.";
+          }
+        } catch {
+          minutesError="Gemini returned minutes that could not be parsed.";
+          minutes.summary=output||minutes.summary;
+        }
       } else {
-        console.error("Gemini meeting minutes failed:",response.status,payload.error?.message||"Unknown error");
-        minutes.summary="The transcript was saved, but automatic minutes generation failed. Review the transcript and try again later.";
+        minutesError="Gemini minutes error ("+response.status+"): "+String(payload.error?.message||"Unknown provider error").replace(/[\\r\\n]+/g," ").slice(0,400);
+        console.error("Gemini meeting minutes failed:",minutesError);
+        minutes.summary="The transcript was saved, but automatic minutes generation failed: "+minutesError;
       }
     } else if(transcriptText) {
       minutes.summary="The transcript was saved, but Gemini is not configured for automatic minutes generation.";
@@ -72,7 +85,7 @@ export default async function handler(req,res) {
       VALUES (${meetingId}::uuid,'system','meeting_ended','Chairperson ended the live meeting.',
         jsonb_build_object('transcript_turns',${transcript.length}::int))
     `;
-    return res.status(200).json({meetingId,minutes,transcriptTurns:transcript.length});
+    return res.status(200).json({meetingId,minutes,minutesGenerated,minutesError,transcriptTurns:transcript.length});
   } catch(error) {
     if(sendAuthError(res,error))return;
     console.error("Boardroom minutes save failed:",error.message);
