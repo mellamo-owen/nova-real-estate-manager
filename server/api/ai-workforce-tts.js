@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   try {
     const access = await requireUser(req, ["platform_admin"]);
     if (!process.env.GEMINI_API_KEY) {
-      return res.status(503).json({ error: "Gemini voice generation is not configured in the Preview environment." });
+      return res.status(503).json({ error: "Gemini voice generation is not configured in the Production environment." });
     }
     const agentId = String(req.body?.agentId || "").trim();
     const text = String(req.body?.text || "").trim();
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     const rows = await access.sql`SELECT id FROM ai_agents WHERE id = ${agentId} LIMIT 1`;
     if (!rows.length) return res.status(404).json({ error: "The selected Boardroom executive was not found." });
     const [gender, voiceName] = VOICES[agentId] || ["male", "Charon"];
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
