@@ -158,7 +158,7 @@ export default async function handler(req, res) {
       const openAiResponse = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: OPENAI_MODEL, instructions, input: "TASK TITLE: " + task.title + "\\nDEPARTMENT: " + task.department + "\\nPRIORITY: " + task.priority + "\\nINSTRUCTIONS:\\n" + task.description + (researchContext ? "\\n\\n" + researchContext : ""), max_output_tokens: 1800 }),
+        body: JSON.stringify({ model: OPENAI_MODEL, instructions, input: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description + (researchContext ? "\n\n" + researchContext : ""), max_output_tokens: 1800 }),
         signal: AbortSignal.timeout(45000)
       });
       const payload = await openAiResponse.json().catch(() => ({}));
@@ -168,12 +168,12 @@ export default async function handler(req, res) {
       modelUsed = GEMINI_MODEL;
       const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: "TASK TITLE: " + task.title + "\\nDEPARTMENT: " + task.department + "\\nPRIORITY: " + task.priority + "\\nINSTRUCTIONS:\\n" + task.description + (researchContext ? "\\n\\n" + researchContext : "") }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1800 } }),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description + (researchContext ? "\n\n" + researchContext : "") }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1800 } }),
         signal: AbortSignal.timeout(45000)
       });
       const payload = await geminiResponse.json().catch(() => ({}));
       if (!geminiResponse.ok) throw new Error(payload.error?.message || "Gemini request failed.");
-      output = (payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\\n").trim();
+      output = (payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n").trim();
       usage = payload.usageMetadata || {};
     }
     if (!output) throw new Error("The AI model returned an empty result.");
