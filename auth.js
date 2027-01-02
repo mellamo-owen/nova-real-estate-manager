@@ -1752,9 +1752,13 @@ async function loadSuperAdminPortal(token, user) {
       return;
     }
     if(voiceCaptureStartPromise)await voiceCaptureStartPromise;
-    const recorder=voiceRecorder;if(!recorder||recorder.state==="inactive")return;
-    const recordingStopped=new Promise(resolve=>{recorder.addEventListener("stop",resolve,{once:true});try{recorder.stop();}catch{resolve();}});
-    await recordingStopped;if(voiceRecorder===recorder)voiceRecorder=null;
+    const recorder=voiceRecorder;if(!recorder)return;
+    if(recorder.state!=="inactive"){
+      const recordingStopped=new Promise(resolve=>{recorder.addEventListener("stop",resolve,{once:true});try{recorder.stop();}catch{resolve();}});
+      await recordingStopped;
+    }
+    if(voiceRecorder===recorder)voiceRecorder=null;
+    if(!voiceCaptureChunks.length)return;
     const blob=new Blob(voiceCaptureChunks,{type:recorder.mimeType||"audio/webm"});voiceCaptureChunks=[];
     if(blob.size<700)return;
     if(blob.size>2_800_000)throw new Error("That recording is too long to transcribe in one turn. Please speak in shorter sections.");
@@ -1853,7 +1857,7 @@ async function loadSuperAdminPortal(token, user) {
   }
   async function abortLiveMeeting(keepalive=false){if(!liveMeetingId)return;const meetingId=liveMeetingId;try{await fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive});}catch{}finally{liveMeetingId=null;}}
   function closeLiveMeeting(){
-    if(liveAutoFloorTimer){clearTimeout(liveAutoFloorTimer);liveAutoFloorTimer=null;}renderLiveInterim("");stopRecognition();if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}if(voiceCaptureStream){voiceCaptureStream.getTracks().forEach(track=>track.stop());voiceCaptureStream=null;}
+    if(liveAutoFloorTimer){clearTimeout(liveAutoFloorTimer);liveAutoFloorTimer=null;}renderLiveInterim("");stopRecognition();if("speechSynthesis" in window)window.speechSynthesis.cancel();if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}if(voiceCaptureStream){voiceCaptureStream.getTracks().forEach(track=>track.stop());voiceCaptureStream=null;}
     if(liveRoom){try{liveRoom.disconnect();}catch{}liveRoom=null;}
     document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveInterrupt").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;
     liveState.textContent="Ended";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC OFF";liveStatus.textContent="Meeting ended. LiveKit room and microphone connection closed.";
