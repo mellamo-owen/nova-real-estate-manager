@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const providerMessage = String(payload.error?.message || "No error message returned by Gemini").replace(/[\\r\n]+/g, " ").slice(0, 500);
+      const providerMessage = String(payload.error?.message || "No error message returned by Gemini").replace(/[\r\n]+/g, " ").slice(0, 500);
       console.error("Gemini Boardroom request failed:", upstream.status, providerMessage);
       const detail = "Gemini API error (" + upstream.status + "): " + providerMessage;
       if (upstream.status === 429) return res.status(429).json({ error: detail });
