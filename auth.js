@@ -8,7 +8,7 @@ const AUTH_URL = await fetch("/api/auth-config", { cache: "no-store" })
     }
     return config.authUrl;
   })
-  .catch(() => "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
+  .catch(() => "https://ep-flat-art-blehklt9.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
 const auth = createAuthClient(AUTH_URL);
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
@@ -2151,15 +2151,12 @@ async function validateSession({ waitForSession = false } = {}) {
     return false;
   }
   if (result.user?.profilePhotoKey) { /* the server retains only the private object key */ }
-  let profilePhotoUrl = "";
-  try {
-    const photoResponse = await fetch("/api/profile-photo", { headers: { Authorization: `Bearer ${token}` } });
-    const photoData = await photoResponse.json().catch(() => ({}));
-    if (photoResponse.ok) profilePhotoUrl = photoData.url || "";
-  } catch (error) {}
   await routeUser(result.user, token);
-  if (profilePhotoUrl) applyProfilePhoto(profilePhotoUrl);
   if (result.user?.profilePhotoUrl) applyProfilePhoto(result.user.profilePhotoUrl);
+  fetch("/api/profile-photo", { headers: { Authorization: `Bearer ${token}` } })
+    .then(response => response.ok ? response.json() : null)
+    .then(photoData => { if (photoData?.url) applyProfilePhoto(photoData.url); })
+    .catch(() => {});
   if (googleFlow) sessionStorage.removeItem("novaGoogleSignInPending");
   return true;
 }
