@@ -72,6 +72,45 @@ export default async function handler(req, res) {
     activeAgentId = agent.id;
     if (agent.department !== task.department) return res.status(403).json({ error: "Department boundary violation. This agent cannot execute this task." });
 
+    const taskText = task.title + " " + task.description;
+    const researchRequested = Array.isArray(agent.permissions)
+      && agent.permissions.includes("public_web_research")
+      && /research|lead|landlord|property|competitor|market|listing|rental/i.test(taskText);
+    let researchContext = "";
+    if (researchRequested) {
+      if (!process.env.TINYFISH_API_KEY) {
+        return res.status(503).json({ error: "Live research is not connected yet. Add TINYFISH_API_KEY to the Vercel Production and Preview environments, then redeploy." });
+      }
+      const query = ("Egerton University Njoro Nakuru Kenya " + taskText + " property management landlords real estate public business listings").slice(0, 1800);
+      const searchUrl = new URL("https://api.search.tinyfish.ai/");
+      searchUrl.searchParams.set("query", query);
+      searchUrl.searchParams.set("location", "KE");
+      searchUrl.searchParams.set("language", "en");
+      searchUrl.searchParams.set("purpose", "Find publicly advertised real estate and property-management businesses or market information strictly within Njoro near Egerton University. Return source URLs and distinguish local evidence from wider Nakuru results.");
+      const searchResponse = await fetch(searchUrl, {
+        headers: { "X-API-Key": process.env.TINYFISH_API_KEY, "Accept": "application/json" },
+        signal: AbortSignal.timeout(12000)
+      });
+      const searchPayload = await searchResponse.json().catch(() => ({}));
+      if (!searchResponse.ok) {
+        throw new Error("TinyFish live research failed (" + searchResponse.status + "). Check TINYFISH_API_KEY and its access.");
+      }
+      const researchSources = (Array.isArray(searchPayload.results) ? searchPayload.results : [])
+        .filter(item => item && typeof item.url === "string" && /^https?:\/\//i.test(item.url))
+        .slice(0, 8)
+        .map(item => ({
+          title: String(item.title || "").slice(0, 300),
+          source: String(item.site_name || "").slice(0, 200),
+          url: item.url,
+          snippet: String(item.snippet || "").slice(0, 1000),
+          published_at: item.date || null,
+          collected_at: new Date().toISOString()
+        }));
+      researchContext = researchSources.length
+        ? "LIVE TINYFISH WEB SEARCH RESULTS (not independently verified; inspect source URLs before treating a business as a qualified lead):\n" + JSON.stringify(researchSources)
+        : "TinyFish search returned no usable source results. Do not invent leads; report that no matching public sources were found.";
+    }
+
     const claimed = await access.sql`
       UPDATE ai_tasks SET status = 'in_progress', assigned_agent_id = ${agent.id}, updated_at = now()
       WHERE id = ${task.id}::uuid AND status = 'queued'
@@ -105,7 +144,7 @@ export default async function handler(req, res) {
       "Your authorised department is: " + agent.department + ".",
       "You may only perform work within this department. Do not take work for, impersonate, or claim authority over another department.",
       "Nova starts from scratch in Egerton University and Njoro, Nakuru County, Kenya. Njoro is the exclusive initial market; do not expand to other towns or regions unless the Chairperson explicitly approves. Do not invent landlords, properties, customers, leads, prices, market figures, contacts, sources or completed work. Treat all baseline metrics as zero or unknown until verified evidence is supplied.",
-      "For research tasks, use only source material actually supplied to you. Record source name, exact URL, collection date and verification status when available. Distinguish verified facts from unverified leads and assumptions. If no browsing/search tool or source material is available, state clearly that external research was not performed and provide a research plan or structured template instead. Google Maps, directories and listing sites are not connected to this task runner by default; never claim to have searched them.",
+      "For research tasks, use live TinyFish search results supplied in the task context when available. Include each source name, exact URL and collection date. Treat snippets as unverified leads until the source page confirms the information. Distinguish Njoro results from businesses elsewhere in Nakuru County. Never claim a Google Maps listing was checked unless a Google Maps URL or listing is present in the supplied results. Never invent contact details, ownership, availability or property counts.",
       "Complete the internal analytical or drafting task using only the information supplied. Do not claim to have accessed external systems, sent messages, published content, deployed code, changed accounts, moved money, or modified customer records.",
       "If the request involves an external or consequential action, prepare a recommendation or draft only and clearly state that the Chairperson must approve it before execution.",
       "Be factual, structured, concise, and explicit about assumptions, missing information, risks, and next steps.",
@@ -118,7 +157,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: MODEL,
         instructions,
-        input: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description,
+        input: "TASK TITLE: " + task.title + "\nDEPARTMENT: " + task.department + "\nPRIORITY: " + task.priority + "\nINSTRUCTIONS:\n" + task.description + (researchContext ? "\n\n" + researchContext : ""),
         max_output_tokens: 1800
       }),
       signal: AbortSignal.timeout(55000)
