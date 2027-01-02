@@ -1658,6 +1658,7 @@ async function loadSuperAdminPortal(token, user) {
               renderLiveInterim("");
               meetingLine("Chairperson",phrase,"chairperson",null);
               lastChairSpeechAt=Date.now();
+              scheduleAutomaticAgentHandoff(recognition);
             }else interim+=phrase+" ";
           }
           renderLiveInterim(interim);
@@ -1750,7 +1751,7 @@ async function loadSuperAdminPortal(token, user) {
     }
     const utterance=new SpeechSynthesisUtterance(reply);
     utterance.voice=selected;utterance.lang=selected.lang;utterance.rate=0.96;
-    utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
+    utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Speak naturally; the selected executive will respond when you pause.";};
     utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The assigned "+gender+" browser voice could not play. The written response remains in the transcript.";};
     window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
     liveStatus.textContent=agent.name+" is speaking with the assigned "+gender+" voice.";
@@ -1818,7 +1819,7 @@ async function loadSuperAdminPortal(token, user) {
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create the LiveKit meeting room.");
       liveMeetingId=data.meetingId;liveTranscriptItems=[];lastChairSpeechAt=0;lastAutoDispatchedSpeechAt=0;liveTurnDispatching=false;renderLiveInterim("");liveTranscript.replaceChildren();
       await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC ON";
-      liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Select an executive and give them the floor.";
+      liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Speak naturally; the selected executive responds automatically when you pause.";
       document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
       await startRecognition();
     }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
