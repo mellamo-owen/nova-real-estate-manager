@@ -1610,7 +1610,7 @@ async function loadSuperAdminPortal(token, user) {
   function stopRecognition(){
     if(voiceRecorder&&voiceRecorder.state!=="inactive"){
       const recorder=voiceRecorder;
-      recorder.onstop=()=>{voiceCaptureChunks=[];if(voiceRecorder===recorder)voiceRecorder=null;};
+      recorder.onstop=()=>{if(voiceRecorder===recorder){voiceCaptureChunks=[];voiceRecorder=null;}};
       try{recorder.stop();}catch{}
     }
   }
@@ -1651,7 +1651,7 @@ async function loadSuperAdminPortal(token, user) {
     const blob=new Blob(voiceCaptureChunks,{type:recorder.mimeType||"audio/webm"});
     voiceCaptureChunks=[];
     if(blob.size<1500)return;
-    if(blob.size>3_500_000)throw new Error("That recording is too long to transcribe in one turn. Please speak in shorter sections.");
+    if(blob.size>2_800_000)throw new Error("That recording is too long to transcribe in one turn. Please speak in shorter sections.");
     const bytes=new Uint8Array(await blob.arrayBuffer());
     let binary="";
     for(let offset=0;offset<bytes.length;offset+=0x8000){
