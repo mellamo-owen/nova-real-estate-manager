@@ -1564,6 +1564,23 @@ async function loadSuperAdminPortal(token, user) {
       const selected=select.value;select.replaceChildren(new Option("Department queue",""));
       (w.agents||[]).forEach(agent=>{const o=new Option(agent.name+" · "+(deptNames[agent.department]||agent.department),agent.id);o.dataset.department=agent.department;select.append(o);});
       liveAgents=w.agents||[];const liveChoice=liveAgentSelect.value;liveAgentSelect.replaceChildren(new Option("Choose an agent",""));liveAgents.forEach(agent=>liveAgentSelect.append(new Option(agent.name+" · "+agent.title,agent.id)));liveAgentSelect.value=liveChoice;
+      const videoGrid=document.getElementById("aiwVideoGrid");
+      if(videoGrid){
+        videoGrid.querySelectorAll("[data-agent-id]").forEach(tile=>tile.remove());
+        liveAgents.forEach(agent=>{
+          const tile=document.createElement("button");tile.type="button";tile.className="aiw-video-tile";tile.dataset.agentId=agent.id;tile.setAttribute("aria-label","Select "+agent.name+" for the speaking floor");
+          const initials=agent.name.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase();
+          const avatar=document.createElement("span");avatar.className="aiw-video-avatar";avatar.textContent=initials;
+          const caption=document.createElement("span");caption.className="aiw-video-caption";
+          const name=document.createElement("strong");name.textContent=agent.name;
+          const role=document.createElement("span");role.textContent=agent.title+" · "+String(agent.status||"registered").replaceAll("_"," ");
+          caption.append(name,role);const mic=document.createElement("span");mic.className="aiw-video-mic";mic.textContent="READY";
+          tile.append(avatar,caption,mic);tile.addEventListener("click",()=>{liveAgentSelect.value=agent.id;liveAgentSelect.dispatchEvent(new Event("change"));});
+          videoGrid.append(tile);
+        });
+        const count=videoGrid.querySelectorAll("[data-agent-id]").length+1;
+        document.getElementById("aiwRoomParticipantCount").textContent=count+" participant"+(count===1?"":"s")+" available";
+      }
       select.value=selected;
       const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
       department.onchange=filter;filter();
@@ -1583,7 +1600,10 @@ async function loadSuperAdminPortal(token, user) {
   }
   let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false;
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
-  function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});}
+  function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
+    document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
+    const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
+  }
   function selectedLiveAgent(){return liveAgents.find(agent=>agent.id===liveAgentSelect.value)||null;}
   function stopRecognition(){if(speechRecognition){const current=speechRecognition;speechRecognition=null;try{current.stop();}catch{}}}
   function stopRecognitionAndFlush(){
@@ -1663,11 +1683,19 @@ async function loadSuperAdminPortal(token, user) {
     }catch(error){liveStatus.textContent=error.message||"Could not get the executive response.";if(!liveMuted)startRecognition();}
     finally{button.disabled=false;}
   };
-  liveAgentSelect.onchange=()=>{const agent=selectedLiveAgent();if(agent){document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();document.getElementById("aiwMeetingLabel").textContent="Selected executive";document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.title+" · "+agent.department;}}
+  liveAgentSelect.onchange=()=>{const agent=selectedLiveAgent();if(agent){document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();document.getElementById("aiwMeetingLabel").textContent="Selected executive";document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.title+" · "+agent.department;}};
+  document.getElementById("aiwSendChairpersonText").onclick=()=>{
+    const field=document.getElementById("aiwChairpersonText"),message=field.value.trim();
+    if(!liveMeetingId){liveStatus.textContent="Start the live meeting before adding a Chairperson contribution.";return;}
+    if(!message){liveStatus.textContent="Enter your contribution first.";return;}
+    meetingLine("Chairperson",message,"chairperson",null);field.value="";liveStatus.textContent="Your message is in the transcript. Select an executive and give them the floor.";
+  };
+  document.getElementById("aiwChairpersonText").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();document.getElementById("aiwSendChairpersonText").click();}});
+
   document.getElementById("aiwLiveMute").onclick=async()=>{
     if(!liveRoom)return;liveMuted=!liveMuted;try{await liveRoom.localParticipant.setMicrophoneEnabled(!liveMuted);}catch(error){liveMuted=!liveMuted;liveStatus.textContent=error.message||"Could not change microphone state.";return;}
     if(liveMuted)stopRecognition();else startRecognition();
-    document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";liveStatus.textContent=liveMuted?"Microphone muted.":"Microphone active.";
+    document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";liveStatus.textContent=liveMuted?"Microphone muted.":"Microphone active.";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
   };
   async function endLiveMeeting(){
     const end=document.getElementById("aiwLiveEnd");end.disabled=true;liveStatus.textContent="Saving transcript and generating meeting minutes…";
