@@ -1699,11 +1699,11 @@ async function loadSuperAdminPortal(token, user) {
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return false;
     const genderByAgent={
       "customer-relations":"female","customer-success":"male","backend-engineer":"male",
-      "frontend-engineer":"male","qa-engineer":"female","devops":"male",
-      "database-engineer":"female","security-reviewer":"male","chief-operations":"female",
-      "finance":"female","analytics":"male","media-manager":"female","content-manager":"male",
-      "seo-competitor":"male","product-innovation":"female","sales-outreach":"female",
-      "property-research":"male"
+      "frontend-engineer":"female","qa-engineer":"male","devops":"male",
+      "database-engineer":"female","security-reviewer":"female","chief-operations":"female",
+      "finance":"male","analytics":"male","media-manager":"male","content-manager":"female",
+      "seo-competitor":"female","product-innovation":"male","sales-outreach":"male",
+      "property-research":"female"
     };
     const gender=genderByAgent[agent.id]||"male";
     const voices=window.speechSynthesis.getVoices();
