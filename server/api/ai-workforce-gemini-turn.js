@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   try {
     const access = await requireUser(req, ["platform_admin"]);
     if (!process.env.GEMINI_API_KEY) {
-      return res.status(503).json({ error: "Gemini is not configured. Add GEMINI_API_KEY to the Preview environment." });
+      return res.status(503).json({ error: "Gemini is not configured. Add GEMINI_API_KEY to the Production environment." });
     }
     const agentId = String(req.body?.agentId || "").trim();
     const prompt = String(req.body?.prompt || "").trim();
