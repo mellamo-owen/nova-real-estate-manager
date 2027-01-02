@@ -16,12 +16,21 @@ export default async function handler(req, res) {
     const properties = await sql`
       SELECT p.id, p.name, p.address, p.county, p.property_photo_key,
         p.sale_enabled, p.asking_price, p.sale_description,
+        caretaker.full_name AS caretaker_name, caretaker.phone AS caretaker_phone, caretaker.email AS caretaker_email,
         COALESCE(unit_summary.total_units, 0)::int AS total_units,
         COALESCE(unit_summary.available_units, 0)::int AS available_units
       FROM properties p
       JOIN landlord_applications la ON la.user_id=p.landlord_id AND la.status='approved'
       JOIN landlord_subscriptions ls ON ls.landlord_id=p.landlord_id
         AND (ls.trial_ends_at > now() OR ls.paid_through > now())
+      LEFT JOIN LATERAL (
+        SELECT au.full_name, au.phone, au.email
+        FROM property_caretakers pc
+        JOIN app_users au ON au.id=pc.caretaker_id AND au.is_active=true
+        WHERE pc.property_id=p.id AND pc.active=true
+        ORDER BY pc.assigned_at DESC
+        LIMIT 1
+      ) caretaker ON true
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int AS total_units,
           COUNT(*) FILTER (WHERE vl.published=true
@@ -118,6 +127,7 @@ export default async function handler(req, res) {
       return {
         id: property.id, name: property.name, address: property.address, county: property.county,
         total_units: property.total_units, available_units: property.available_units,
+        caretaker: property.caretaker_name ? { name: property.caretaker_name, phone: property.caretaker_phone || null, email: property.caretaker_email || null } : null,
         sale_enabled: Boolean(property.sale_enabled),
         asking_price: property.sale_enabled ? Number(property.asking_price || 0) : null,
         sale_description: property.sale_enabled ? property.sale_description : "",
