@@ -1647,7 +1647,7 @@ async function loadSuperAdminPortal(token, user) {
       if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
     }
   }
-  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,nativeSpeechUnavailable=false,isAgentSpeaking=false,cloudVoiceUnavailable=sessionStorage.getItem("novaBoardroomCloudVoiceUnavailable")==="1",liveInterimNode=null,liveAutoFloorTimer=null,lastChairSpeechAt=0,lastAgentResponseAt=0,lastAutoDispatchedSpeechAt=0,liveTurnDispatching=false;
+  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,nativeSpeechUnavailable=false,isAgentSpeaking=false,cloudVoiceUnavailable=sessionStorage.getItem("novaBoardroomCloudVoiceUnavailable")==="1",liveInterimNode=null,liveAutoFloorTimer=null,lastChairSpeechAt=0,lastAgentResponseAt=0,lastAutoDispatchedSpeechAt=0,liveTurnDispatching=false,voiceCaptureError="";
   const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
   function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
     document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
@@ -1736,8 +1736,8 @@ async function loadSuperAdminPortal(token, user) {
       liveStatus.textContent="Listening. Speak naturally; Nova transcribes your words after a short pause.";
       await startVoiceActivityMonitor(recorder);
     })();
-    try{await voiceCaptureStartPromise;}
-    catch(error){liveStatus.textContent=error.message||"Could not start microphone recording. Check microphone permission.";}
+    try{await voiceCaptureStartPromise;voiceCaptureError="";}
+    catch(error){voiceCaptureError=error.message||"Could not start microphone recording. Check microphone permission.";liveStatus.textContent=voiceCaptureError;}
     finally{voiceCaptureStartPromise=null;}
   }
   async function stopRecognitionAndFlush(){
@@ -1867,8 +1867,8 @@ async function loadSuperAdminPortal(token, user) {
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create the LiveKit meeting room.");
       liveMeetingId=data.meetingId;liveTranscriptItems=[];lastChairSpeechAt=0;lastAgentResponseAt=0;lastAutoDispatchedSpeechAt=0;liveTurnDispatching=false;renderLiveInterim("");liveTranscript.replaceChildren();
       await startRecognition();
-      await room.connect(data.url,data.token);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC ON";
-      liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Speak naturally; the selected executive responds automatically when you pause.";
+      await room.connect(data.url,data.token);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=voiceRecorder?.state==="recording"?"MIC ON":"MIC OFF";
+      liveState.textContent="Connected";liveStatus.textContent=voiceRecorder?.state==="recording"?"LiveKit room connected. Microphone is recording. Speak naturally; Nova transcribes your words after a short pause.":(voiceCaptureError||"Room connected, but microphone capture did not start. Check browser microphone permission and retry.");
       document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
     }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
   };
