@@ -277,6 +277,7 @@
       <button class="admin-nav-item" data-admin-page="audit"><span class="admin-nav-icon">◷</span>Audit trail</button>
 <button class="admin-nav-item" data-admin-page="ai-workforce"><span class="admin-nav-icon">✧</span>AI Workforce</button>
 <button class="admin-nav-item" data-admin-page="boardroom"><span class="admin-nav-icon">◉</span>Boardroom</button>
+<button class="admin-nav-item" data-admin-page="meeting-minutes"><span class="admin-nav-icon">▤</span>Meeting minutes</button>
     </nav>
     <div class="admin-sidebar-bottom"><div class="admin-security-card"><span>✦</span><b>Protected workspace</b><p>Administrative actions are restricted to authorised Super Admin accounts.</p></div><div class="admin-profile"><span class="admin-avatar" id="adminAvatar">SA</span><div><b id="adminProfileName">Super Admin</b><small>Platform administrator</small></div><span class="admin-online-dot"></span></div></div>
   </aside>
@@ -368,6 +369,7 @@
           <article class="admin-panel"><div class="admin-panel-head"><div><h3>Task board</h3><p>Latest assignments and recorded outcomes.</p></div></div><div id="aiwTasks" class="aiw-list"><div class="admin-loading">Loading tasks…</div></div></article>
           <article class="admin-panel"><div class="admin-panel-head"><div><h3>Incident register</h3><p>Issues requiring investigation or follow-up.</p></div></div><div id="aiwIncidents" class="aiw-list"><div class="admin-loading">Loading incidents…</div></div></article>
         </div>
+        <article class="admin-panel aiw-report-panel"><div class="admin-panel-head"><div><h3>Agent daily reports</h3><p>Submitted workforce reports appear here for review.</p></div><span class="aiw-status">Reports</span></div><div id="aiwReports" class="aiw-list"><div class="admin-loading">Loading agent reports…</div></div></article>
       </section>
       <section class="admin-page" id="adminPage-boardroom">
 <div class="admin-page-heading"><div><span class="admin-eyebrow">CHAIRPERSON CONTROL ROOM</span><h1>Boardroom</h1><p>Lead executive meetings, manage the speaking floor and review decisions.</p></div><span class="aiw-status">Chairperson-led · Preview</span></div>
@@ -392,6 +394,7 @@
 <article class="admin-panel aiw-section-panel" id="aiwMinutesPanel" hidden><div class="admin-panel-head"><div><span class="admin-eyebrow">MEETING RECORD</span><h3>Minutes & action items</h3><p>Saved from your latest Boardroom meeting.</p></div></div><div id="aiwMinutesContent" class="aiw-minutes-content"></div></article>
 <article class="admin-panel aiw-section-panel"><div class="admin-panel-head"><div><h3>Executive attendance</h3><p>Registered roles and their current activation state.</p></div></div><div id="aiwAgents" class="aiw-agent-grid"><div class="admin-loading">Loading agents…</div></div></article>
 </section>
+<section class="admin-page" id="adminPage-meeting-minutes"><div class="admin-page-heading"><div><span class="admin-eyebrow">BOARDROOM ARCHIVE</span><h1>Meeting minutes</h1><p>Every completed meeting, its agenda, decisions and action items.</p></div><button type="button" class="admin-outline-button" id="aiwMeetingMinutesRefresh">↻ Refresh meetings</button></div><div id="aiwMeetingHistory" class="aiw-meeting-history"><div class="admin-loading">Loading saved meeting minutes…</div></div></section>
 <section class="admin-page" id="adminPage-audit"><div class="admin-page-heading"><div><span class="admin-eyebrow">ACCOUNTABILITY</span><h1>Audit trail</h1><p>A clear history of platform administration decisions.</p></div></div><div class="admin-coming-panel"><span class="admin-coming-icon">◷</span><h2>Audit history is not connected yet</h2><p>Application decisions are recorded in the database. A complete searchable activity timeline with actor, action, record and timestamp will be added when the audit API is connected.</p><span class="admin-coming-tag">Audit viewer coming next</span></div></section>
       <footer class="admin-footer"><span>© 2026 Nova Real Estate Manager</span><span>Platform administration · Secure workspace</span></footer>
     </div>
