@@ -1856,8 +1856,8 @@ async function loadSuperAdminPortal(token, user) {
   };
   document.getElementById("aiwLiveFloor").onclick=async()=>{
     if(liveTurnDispatching&&document.getElementById("aiwLiveFloor").disabled)return;
-    liveTurnDispatching=true;
     const agent=selectedLiveAgent();if(!agent){liveStatus.textContent="Choose an executive first.";return;}
+    liveTurnDispatching=true;
     const button=document.getElementById("aiwLiveFloor");button.disabled=true;liveSpeakingAgent=agent;
     document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
     document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is preparing a response. You remain in control.";
