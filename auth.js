@@ -1,7 +1,16 @@
-import { createAuthClient } from "https://esm.sh/@neon/neon-js@latest/auth";
-
-const AUTH_URL = "https://ep-broad-band-bl7wt6tk.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth";
+const authModulePromise = import("https://esm.sh/@neon/neon-js@latest/auth");
+const authConfigPromise = fetch("/api/auth-config", { cache: "no-store" })
+  .then(async response => {
+    const config = await response.json().catch(() => ({}));
+    if (!response.ok || !config.authUrl) {
+      throw new Error(config.error || "Authentication configuration could not be loaded.");
+    }
+    return config.authUrl;
+  })
+  .catch(() => "https://ep-flat-art-blehklt9.neonauth.c-17.us-east-1.aws.neon.tech/neondb/auth");
+const [{ createAuthClient }, AUTH_URL] = await Promise.all([authModulePromise, authConfigPromise]);
 const auth = createAuthClient(AUTH_URL);
+let initialSignOutPromise = Promise.resolve();
 const gate = document.getElementById("authGate");
 const welcomeScreen = document.getElementById("welcomeScreen");
 
@@ -575,7 +584,7 @@ async function loadCaretakerPortal(token, user) {
 }
 
 async function getToken({ waitForSession = false } = {}) {
-  const attempts = waitForSession ? 12 : 1;
+  const attempts = waitForSession ? 8 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await auth.getSession();
@@ -585,7 +594,7 @@ async function getToken({ waitForSession = false } = {}) {
       if (attempt === attempts - 1) throw error;
     }
     if (attempt < attempts - 1) {
-      await new Promise(resolve => window.setTimeout(resolve, 500));
+      await new Promise(resolve => window.setTimeout(resolve, 250));
     }
   }
   return "";
@@ -1157,7 +1166,7 @@ async function loadSuperAdminPortal(token, user) {
   const refreshButtons = [document.getElementById("adminRefresh"), document.getElementById("adminApplicationsRefresh")];
 
   function showPage(page) {
-    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail" };
+    const titles = { overview:"Overview", applications:"Landlord applications", subscriptions:"Landlord subscriptions", referrals:"Referral offers", access:"Users & access", audit:"Audit trail", "ai-workforce":"AI Workforce" };
     portal.querySelectorAll(".admin-page").forEach(section => section.classList.toggle("active", section.id === "adminPage-" + page));
     portal.querySelectorAll("[data-admin-page]").forEach(button => button.classList.toggle("active", button.classList.contains("admin-nav-item") && button.dataset.adminPage === page));
     document.getElementById("adminCrumb").textContent = titles[page] || "Overview";
@@ -1519,6 +1528,303 @@ async function loadSuperAdminPortal(token, user) {
   const referralRefresh = document.getElementById("adminReferralRefresh");
   if (referralRefresh) referralRefresh.onclick = refreshReferralOffers;
 
+  let aiwPollTimer = null;
+  async function runAiWorkforceTask(taskId, button) {
+    button.disabled = true;
+    button.textContent = "Starting…";
+    const feedback = document.getElementById("aiwTaskMessage");
+    try {
+      const response = await fetch("/api/ai-workforce-run", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ taskId }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The agent could not start this task.");
+      if (feedback) feedback.textContent = data.agent + " started the task. Status: " + data.status.replaceAll("_", " ") + ".";
+      await refreshAiWorkforce();
+    } catch (error) {
+      if (feedback) feedback.textContent = error.message || "Could not start the task.";
+      button.disabled = false;
+      button.textContent = "Retry task";
+    }
+  }
+
+  async function refreshAiWorkforce() {
+    const button=document.getElementById("aiWorkforceRefresh");
+    if(button){button.disabled=true;button.textContent="Refreshing…";}
+    try {
+      const response=await fetch("/api/ai-workforce",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.error || "Could not load the AI workforce.");
+      const w=data.workforce||{}, summary=w.summary||{};
+      document.getElementById("aiwAgentCount").textContent=Number(summary.total_agents||w.agents?.length||0).toLocaleString("en-KE");
+      document.getElementById("aiwTaskCount").textContent=Number(summary.open_tasks||0).toLocaleString("en-KE");
+      document.getElementById("aiwApprovalCount").textContent=Number(summary.pending_approvals||0).toLocaleString("en-KE");
+      document.getElementById("aiwIncidentCount").textContent=Number(summary.open_incidents||0).toLocaleString("en-KE");
+      const deptNames={executive:"Executive",sales:"Sales",customer_success:"Customer success",marketing:"Marketing",product:"Product",engineering:"Engineering"};
+      const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value==null?"":String(value);return n;};
+      const render=(id,rows,empty,build)=>{const host=document.getElementById(id);host.replaceChildren();if(!rows?.length){host.append(make("div","admin-empty-state",empty));return;}rows.forEach(row=>host.append(build(row)));};
+      const select=document.getElementById("aiwAgentSelect"), department=document.querySelector("#aiwTaskForm select[name='department']");
+      const selected=select.value;select.replaceChildren(new Option("Department queue",""));
+      (w.agents||[]).forEach(agent=>{const o=new Option(agent.name+" · "+(deptNames[agent.department]||agent.department),agent.id);o.dataset.department=agent.department;select.append(o);});
+      liveAgents=w.agents||[];const liveChoice=liveAgentSelect.value;liveAgentSelect.replaceChildren(new Option("Choose an agent",""));liveAgents.forEach(agent=>liveAgentSelect.append(new Option(agent.name+" · "+agent.title,agent.id)));liveAgentSelect.value=liveChoice;
+      const videoGrid=document.getElementById("aiwVideoGrid");
+      if(videoGrid){
+        videoGrid.querySelectorAll("[data-agent-id]").forEach(tile=>tile.remove());
+        liveAgents.forEach(agent=>{
+          const tile=document.createElement("button");tile.type="button";tile.className="aiw-video-tile";tile.dataset.agentId=agent.id;tile.setAttribute("aria-label","Select "+agent.name+" for the speaking floor");
+          const initials=agent.name.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase();
+          const avatar=document.createElement("span");avatar.className="aiw-video-avatar";avatar.textContent=initials;
+          const caption=document.createElement("span");caption.className="aiw-video-caption";
+          const name=document.createElement("strong");name.textContent=agent.name;
+          const role=document.createElement("span");role.textContent=agent.title+" · "+String(agent.status||"registered").replaceAll("_"," ");
+          caption.append(name,role);const mic=document.createElement("span");mic.className="aiw-video-mic";mic.textContent="READY";
+          tile.append(avatar,caption,mic);tile.addEventListener("click",()=>{liveAgentSelect.value=agent.id;liveAgentSelect.dispatchEvent(new Event("change"));});
+          videoGrid.append(tile);
+        });
+        const count=videoGrid.querySelectorAll("[data-agent-id]").length+1;
+        document.getElementById("aiwRoomParticipantCount").textContent=count+" participant"+(count===1?"":"s")+" available";
+      }
+      select.value=selected;
+      const filter=()=>{[...select.options].forEach((o,i)=>{if(i)o.hidden=o.dataset.department!==department.value;});if(select.selectedOptions[0]?.hidden)select.value="";};
+      department.onchange=filter;filter();
+      const portraitSlots={"chief-operations":0,"analytics":1,"finance":2,"backend-engineer":3,"frontend-engineer":4,"database-engineer":5,"devops":6,"qa-engineer":7,"security-reviewer":8,"product-innovation":9,"content-manager":10,"media-manager":11,"seo-competitor":12,"property-research":13,"sales-outreach":14,"customer-success":15,"customer-relations":16};render("aiwAgents",w.agents,"No agents registered.",agent=>{const card=make("article","aiw-agent-card");const top=make("div","aiw-agent-top",agent.department);top.append(make("span","aiw-status",agent.status));const initials=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();const mark=make("div","aiw-agent-mark",initials);mark.setAttribute("aria-hidden","true");const portrait=make("div","aiw-agent-photo");portrait.setAttribute("role","img");portrait.setAttribute("aria-label",agent.name+" profile portrait");const slot=portraitSlots[agent.id];if(Number.isInteger(slot)){const col=slot%5,row=Math.floor(slot/5);portrait.style.backgroundImage="url(\"/assets/agent-portraits-grid.svg\")";portrait.style.backgroundSize="500% 400%";portrait.style.backgroundPosition=(col*25)+"% "+(row*100/3)+"%";}else{portrait.append(mark);}card.append(top,portrait,make("h4","",agent.name),make("p","",agent.title),make("small","",deptNames[agent.department]||agent.department));return card;});
+      render("aiwTasks",w.tasks,"No tasks have been created.",task=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",task.title),make("span","aiw-status",task.status.replaceAll("_"," ")));card.append(head,make("p","",task.description),make("small","",[deptNames[task.department],task.assigned_agent_name||"Department queue","Priority: "+task.priority,new Date(task.created_at).toLocaleString("en-KE")].join(" · ")));if(task.result_summary)card.append(make("p","aiw-result",task.result_summary));const activity=(w.events||[]).filter(item=>item.task_id===task.id).slice(0,5);if(activity.length){const timeline=make("div","aiw-task-timeline");timeline.append(make("strong","","Recent activity"));activity.forEach(item=>timeline.append(make("p","",new Date(item.created_at).toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"})+" · "+item.message)));card.append(timeline);}if(task.status==="queued"){const run=make("button","aiw-run-button","Run task");run.type="button";run.addEventListener("click",()=>runAiWorkforceTask(task.id,run));card.append(run);}return card;});
+      render("aiwApprovals",w.approvals,"No pending CEO approvals.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status warning",item.status));card.append(head,make("p","",item.rationale),make("small","",item.action_type+" · "+item.risk_level+" risk"));return card;});
+      render("aiwIncidents",w.incidents,"No open incidents recorded.",item=>{const card=make("article","aiw-row"),head=make("div","aiw-row-head");head.append(make("strong","",item.title),make("span","aiw-status "+(["critical","high"].includes(item.severity)?"danger":"warning"),item.severity+" · "+item.status));card.append(head,make("p","",item.description),make("small","",item.affected_area||"Uncategorised"));return card;});
+      // CEO briefing history is intentionally hidden while automated briefings are paused.
+    } catch(error) {
+      document.getElementById("aiwAgents").replaceChildren(Object.assign(document.createElement("div"),{className:"admin-empty-state admin-error-state",textContent:error.message||"Could not load workforce data."}));
+    } finally {
+      if(button){button.disabled=false;button.textContent="↻ Refresh";}
+      const running=(document.querySelector("#aiwTasks .aiw-status") && [...document.querySelectorAll("#aiwTasks .aiw-row")].some(row=>row.querySelector(".aiw-status")?.textContent==="in progress"));
+      if(running && !aiwPollTimer) aiwPollTimer=setInterval(()=>{refreshAiWorkforce();},5000);
+      if(!running && aiwPollTimer){clearInterval(aiwPollTimer);aiwPollTimer=null;}
+    }
+  }
+  let liveRoom=null,liveAgents=[],liveMeetingId=null,liveTranscriptItems=[],liveSpeakingAgent=null,liveMuted=false,speechRecognition=null,isAgentSpeaking=false;
+  const liveTranscript=document.getElementById("aiwLiveTranscript"),liveStatus=document.getElementById("aiwLiveStatus"),liveState=document.getElementById("aiwLiveState"),liveAgentSelect=document.getElementById("aiwLiveAgent");
+  function meetingLine(speaker,text,speakerType="system",agentId=null){const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=speaker+": ";p.append(strong,document.createTextNode(text));liveTranscript.append(p);liveTranscript.scrollTop=liveTranscript.scrollHeight;liveTranscriptItems.push({speaker,text,speakerType,agentId});
+    document.querySelectorAll("#aiwVideoGrid .aiw-video-tile").forEach(tile=>tile.classList.toggle("is-speaking",speakerType==="chairperson"?tile.id==="aiwChairpersonTile":(speakerType==="agent"&&tile.dataset.agentId===agentId)));
+    const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
+  }
+  function selectedLiveAgent(){return liveAgents.find(agent=>agent.id===liveAgentSelect.value)||null;}
+  let voiceCaptureStream=null,voiceRecorder=null,voiceCaptureChunks=[],voiceCaptureStartPromise=null,activeAgentAudio=null,activeAgentAudioUrl=null;
+  function stopRecognition(){
+    if(voiceRecorder&&voiceRecorder.state!=="inactive"){
+      const recorder=voiceRecorder;
+      recorder.onstop=()=>{if(voiceRecorder===recorder){voiceCaptureChunks=[];voiceRecorder=null;}};
+      try{recorder.stop();}catch{}
+    }
+  }
+  async function startRecognition(){
+    if(liveMuted||isAgentSpeaking||!liveMeetingId)return;
+    if(voiceRecorder&&voiceRecorder.state==="recording")return;
+    voiceCaptureStartPromise=(async()=>{
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+        throw new Error("This browser cannot record microphone audio for transcription. Open the Boardroom in Chrome or another supported browser.");
+      }
+      if(!voiceCaptureStream){
+        voiceCaptureStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      }
+      if(liveMuted||isAgentSpeaking||!liveMeetingId)return;
+      const preferred=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+      const mimeType=preferred.find(type=>MediaRecorder.isTypeSupported(type));
+      const recorder=new MediaRecorder(voiceCaptureStream,mimeType?{mimeType}:undefined);
+      voiceCaptureChunks=[];
+      voiceRecorder=recorder;
+      recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceCaptureChunks.push(event.data);};
+      recorder.onerror=()=>{liveStatus.textContent="Microphone recording encountered an error. Check microphone permission and try again.";};
+      recorder.start();
+      liveStatus.textContent="Listening to your microphone. Speak naturally; your words will be transcribed when you give the executive the floor.";
+    })();
+    try{await voiceCaptureStartPromise;}
+    catch(error){liveStatus.textContent=error.message||"Could not start microphone recording. Check microphone permission.";voiceCaptureStartPromise=null;}
+  }
+  async function stopRecognitionAndFlush(){
+    if(voiceCaptureStartPromise)await voiceCaptureStartPromise;
+    const recorder=voiceRecorder;
+    if(!recorder||recorder.state==="inactive")return;
+    const recordingStopped=new Promise(resolve=>{
+      recorder.addEventListener("stop",resolve,{once:true});
+      try{recorder.stop();}catch{resolve();}
+    });
+    await recordingStopped;
+    if(voiceRecorder===recorder)voiceRecorder=null;
+    const blob=new Blob(voiceCaptureChunks,{type:recorder.mimeType||"audio/webm"});
+    voiceCaptureChunks=[];
+    if(blob.size<1500)return;
+    if(blob.size>2_800_000)throw new Error("That recording is too long to transcribe in one turn. Please speak in shorter sections.");
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    let binary="";
+    for(let offset=0;offset<bytes.length;offset+=0x8000){
+      binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+    }
+    const response=await fetch("/api/ai-workforce-transcribe",{
+      method:"POST",
+      headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({audioBase64:btoa(binary),mimeType:blob.type||"audio/webm"})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Could not transcribe your microphone recording.");
+    const transcript=String(data.transcript||"").trim();
+    if(transcript)meetingLine("Chairperson",transcript,"chairperson",null);
+  }
+  function pcmToWav(pcmBytes,sampleRate){
+    const buffer=new ArrayBuffer(44+pcmBytes.length),view=new DataView(buffer);
+    const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+    write(0,"RIFF");view.setUint32(4,36+pcmBytes.length,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);
+    view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
+    view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcmBytes.length,true);
+    new Uint8Array(buffer,44).set(pcmBytes);
+    return new Blob([buffer],{type:"audio/wav"});
+  }
+  async function speakAgentReply(agent,reply){
+    isAgentSpeaking=true;
+    stopRecognition();
+    if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}
+    if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
+    meetingLine(agent.name,reply,"agent",agent.id);
+    liveStatus.textContent=agent.name+" is preparing a voice response…";
+    try{
+      const response=await fetch("/api/ai-workforce-tts",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({agentId:agent.id,text:reply})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"The executive voice could not be generated.");
+      const audioBytes=Uint8Array.from(atob(data.audioBase64||""),character=>character.charCodeAt(0));
+      if(!audioBytes.length)throw new Error("The executive voice service returned an empty recording.");
+      const mimeType=String(data.mimeType||"audio/L16;rate=24000");
+      const rate=Number(mimeType.match(/rate=(\d+)/i)?.[1]||24000);
+      const audioBlob=/wav|mpeg|mp3|ogg/i.test(mimeType)
+        ?new Blob([audioBytes],{type:mimeType.split(";")[0]})
+        :pcmToWav(audioBytes,rate);
+      activeAgentAudioUrl=URL.createObjectURL(audioBlob);
+      const audio=new Audio(activeAgentAudioUrl);
+      activeAgentAudio=audio;
+      audio.onended=()=>{
+        if(activeAgentAudioUrl)URL.revokeObjectURL(activeAgentAudioUrl);
+        activeAgentAudioUrl=null;activeAgentAudio=null;isAgentSpeaking=false;
+        if(!liveMuted)startRecognition();
+        liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";
+      };
+      audio.onerror=()=>{
+        isAgentSpeaking=false;liveStatus.textContent="The generated executive voice could not be played by this browser.";
+        if(!liveMuted)startRecognition();
+      };
+      liveStatus.textContent=agent.name+" is speaking with the assigned "+(data.gender||"executive")+" voice.";
+      await audio.play();
+    }catch(error){
+      isAgentSpeaking=false;
+      liveStatus.textContent=(error.message||"Could not play the executive voice.")+" The written response remains in the transcript.";
+      if(!liveMuted)startRecognition();
+    }
+  }
+  async function abortLiveMeeting(keepalive=false){if(!liveMeetingId)return;const meetingId=liveMeetingId;try{await fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive});}catch{}finally{liveMeetingId=null;}}
+  function closeLiveMeeting(){
+    stopRecognition();if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}if(voiceCaptureStream){voiceCaptureStream.getTracks().forEach(track=>track.stop());voiceCaptureStream=null;}
+    if(liveRoom){try{liveRoom.disconnect();}catch{}liveRoom=null;}
+    document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveInterrupt").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;
+    liveState.textContent="Ended";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC OFF";liveStatus.textContent="Meeting ended. LiveKit room and microphone connection closed.";
+  }
+  document.getElementById("aiwLiveStart").onclick=async()=>{
+    const start=document.getElementById("aiwLiveStart");start.disabled=true;liveStatus.textContent="Creating your secure LiveKit meeting room…";
+    try{
+      const roomModule=await import("https://esm.sh/livekit-client@2");const room=new roomModule.Room({adaptiveStream:true,dynacast:true});liveRoom=room;
+      const response=await fetch("/api/ai-workforce-livekit-token",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({})});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create the LiveKit meeting room.");
+      liveMeetingId=data.meetingId;liveTranscriptItems=[];liveTranscript.replaceChildren();
+      await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC ON";
+      liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Select an executive and give them the floor.";
+      document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
+      await startRecognition();
+    }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
+  };
+  document.getElementById("aiwLiveFloor").onclick=async()=>{
+    const agent=selectedLiveAgent();if(!agent){liveStatus.textContent="Choose an executive first.";return;}
+    const button=document.getElementById("aiwLiveFloor");button.disabled=true;liveSpeakingAgent=agent;
+    document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
+    document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is preparing a response. You remain in control.";
+    try{
+      await stopRecognitionAndFlush();
+      const agenda=document.getElementById("aiwLiveAgenda").value.trim();
+      const recent=liveTranscriptItems.slice(-20).map(item=>item.speaker+": "+item.text).join("\n");
+      const latestChairpersonMessage=[...liveTranscriptItems].reverse().find(item=>item.speakerType==="chairperson"&&item.text.trim());
+      if(!latestChairpersonMessage){
+        speakAgentReply(agent,"My apologies, Chairperson. I didn't catch that. Could you please repeat your point?");
+        liveStatus.textContent="The executive is asking you to repeat your point.";
+        return;
+        return;
+      }
+      const prompt=[
+        agenda?"MEETING AGENDA (background only): "+agenda:"",
+        recent?"MEETING CONVERSATION SO FAR:\n"+recent:"",
+        "CHAIRPERSON'S LATEST CONTRIBUTION (answer this directly):\n"+latestChairpersonMessage.text,
+        "Use your professional judgement and the conversation context. Agree or respectfully disagree with reasons. Do not greet the Chairperson unless they greeted you, and do not give a generic role introduction."
+      ].filter(Boolean).join("\n\n");
+      const response=await fetch("/api/ai-workforce-gemini-turn",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agentId:agent.id,prompt})});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Gemini could not prepare the executive response.");
+      speakAgentReply(agent,data.reply);
+    }catch(error){liveStatus.textContent=error.message||"Could not get the executive response.";if(!liveMuted)startRecognition();}
+    finally{button.disabled=false;}
+  };
+  liveAgentSelect.onchange=()=>{const agent=selectedLiveAgent();if(agent){document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();document.getElementById("aiwMeetingLabel").textContent="Selected executive";document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.title+" · "+agent.department;}};
+  document.getElementById("aiwSendChairpersonText").onclick=()=>{
+    const field=document.getElementById("aiwChairpersonText"),message=field.value.trim();
+    if(!liveMeetingId){liveStatus.textContent="Start the live meeting before adding a Chairperson contribution.";return;}
+    if(!message){liveStatus.textContent="Enter your contribution first.";return;}
+    meetingLine("Chairperson",message,"chairperson",null);field.value="";liveStatus.textContent="Your message is in the transcript. Select an executive and give them the floor.";
+  };
+  document.getElementById("aiwChairpersonText").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();document.getElementById("aiwSendChairpersonText").click();}});
+
+  document.getElementById("aiwLiveMute").onclick=async()=>{
+    if(!liveRoom)return;liveMuted=!liveMuted;try{await liveRoom.localParticipant.setMicrophoneEnabled(!liveMuted);}catch(error){liveMuted=!liveMuted;liveStatus.textContent=error.message||"Could not change microphone state.";return;}
+    if(liveMuted)stopRecognition();else startRecognition();
+    document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";liveStatus.textContent=liveMuted?"Microphone muted.":"Microphone active.";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
+  };
+  async function endLiveMeeting(){
+    const end=document.getElementById("aiwLiveEnd");end.disabled=true;liveStatus.textContent="Finishing voice transcription and saving meeting minutes…";
+    try{
+      if(liveMeetingId){
+        if(!liveMuted)await stopRecognitionAndFlush();
+        const response=await fetch("/api/ai-workforce-meeting-save",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId:liveMeetingId,transcript:liveTranscriptItems})});
+        const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Meeting ended, but minutes could not be saved.");
+        const panel=document.getElementById("aiwMinutesPanel"),host=document.getElementById("aiwMinutesContent"),minutes=data.minutes||{};host.replaceChildren();
+        const add=(title,value)=>{const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");h.textContent=title;p.textContent=Array.isArray(value)?(value.length?value.join("\n"):"None recorded"):(value||"None recorded");section.append(h,p);host.append(section);};
+        add("Summary",minutes.summary);add("Key points",minutes.key_points);add("Decisions",minutes.decisions);
+        const tasks=Array.isArray(minutes.action_items)?minutes.action_items.map(item=>[item.task||"Action",item.owner?"Owner: "+item.owner:"Owner: not assigned",item.deadline?"Deadline: "+item.deadline:"Deadline: not specified"].join(" · ")):[];
+        add("Action items",tasks);add("Open questions",minutes.open_questions);panel.hidden=false;
+        liveStatus.textContent=data.minutesGenerated?"Meeting saved and AI minutes generated. "+data.transcriptTurns+" transcript turns recorded.":"Transcript saved, but AI minutes were not generated. "+(data.minutesError||"Please review the minutes panel.")+" Transcript turns: "+data.transcriptTurns;
+      }else liveStatus.textContent="Meeting closed. No session record was available to save.";
+    }catch(error){await abortLiveMeeting();liveStatus.textContent=error.message||"Could not save meeting minutes.";}
+    closeLiveMeeting();liveMeetingId=null;
+  }
+  document.getElementById("aiwLiveInterrupt").onclick=()=>{
+    if(!isAgentSpeaking){liveStatus.textContent="No executive is currently speaking.";return;}
+    if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
+    isAgentSpeaking=false;liveSpeakingAgent=null;
+    if(!liveMuted)startRecognition();
+    liveStatus.textContent="Executive interrupted by the Chairperson. The floor is yours.";
+    document.getElementById("aiwMeetingLabel").textContent="Chairperson has the floor";
+    document.getElementById("aiwMeetingName").textContent="Chairperson";
+    document.getElementById("aiwMeetingIntro").textContent="You may continue the discussion or redirect the executive.";
+  };
+  document.getElementById("aiwLiveEnd").onclick=endLiveMeeting;
+  window.addEventListener("beforeunload",()=>{if(liveMeetingId){const meetingId=liveMeetingId;fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive:true}).catch(()=>{});liveMeetingId=null;}closeLiveMeeting();});
+  document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
+  const boardroomRefresh=document.getElementById("aiwBoardroomRefresh");if(boardroomRefresh)boardroomRefresh.onclick=refreshAiWorkforce;
+  document.getElementById("aiwTaskForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector("button[type='submit']"),message=document.getElementById("aiwTaskMessage");
+    button.disabled=true;button.textContent="Creating task…";message.textContent="";
+    try{
+      const response=await fetch("/api/ai-workforce",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create task.");
+      form.reset();message.textContent="Task added to the queue. Use Run task on its card to start the assigned department specialist.";
+      await refreshAiWorkforce();
+    }catch(error){message.textContent=error.message||"Could not create task.";}
+    finally{button.disabled=false;button.textContent="Create task →";}
+  });
+
   // Nova dashboards use one fixed brand theme; no theme toggle or saved theme state.
   portal.removeAttribute("data-theme");
   const originalShowPage = showPage;
@@ -1526,13 +1832,14 @@ async function loadSuperAdminPortal(token, user) {
     originalShowPage(page);
     if (page === "subscriptions" && !landlords.length) refreshLandlords();
     if (page === "referrals") refreshReferralOffers();
+    if (page === "ai-workforce" || page === "boardroom") refreshAiWorkforce();
   };
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
     button.onclick = () => showAdminPage(button.dataset.adminPage);
   });
 
   showPage("overview");
-  await refresh();
+  refresh().catch(error => showMessage("Workspace opened, but some dashboard data could not refresh: " + (error.message || "Please use Refresh to try again.")));
 }
 
 
@@ -1869,7 +2176,8 @@ async function routeUser(user, token) {
   }
   if (user.role === "platform_admin") {
     await loadSuperAdminPortal(token, user);
-    await installNovaWorkspaceTools(document.getElementById("adminPortal"),token,user);
+    installNovaWorkspaceTools(document.getElementById("adminPortal"),token,user)
+      .catch(error => console.warn("Nova messaging panel could not load:", error));
     return;
   }
   if (user.role === "caretaker") {
@@ -1906,7 +2214,7 @@ async function routeUser(user, token) {
     }
     const name = user.fullName || user.email || "Nova account";
     const greeting = document.getElementById("overviewGreeting");
-    if (greeting) greeting.textContent = "Welcome, " + name.split(/\\s+/)[0];
+    if (greeting) greeting.textContent = "Welcome, " + name.split(/\s+/)[0];
     document.querySelectorAll(".workspace b, .user b").forEach((node) => node.textContent = name);
     document.querySelectorAll(".workspace small, .user small").forEach((node) => node.textContent = "Approved landlord");
     const browseHomesButton = document.getElementById("landlordBrowseHomes");
@@ -1992,15 +2300,12 @@ async function validateSession({ waitForSession = false } = {}) {
     return false;
   }
   if (result.user?.profilePhotoKey) { /* the server retains only the private object key */ }
-  let profilePhotoUrl = "";
-  try {
-    const photoResponse = await fetch("/api/profile-photo", { headers: { Authorization: `Bearer ${token}` } });
-    const photoData = await photoResponse.json().catch(() => ({}));
-    if (photoResponse.ok) profilePhotoUrl = photoData.url || "";
-  } catch (error) {}
   await routeUser(result.user, token);
-  if (profilePhotoUrl) applyProfilePhoto(profilePhotoUrl);
   if (result.user?.profilePhotoUrl) applyProfilePhoto(result.user.profilePhotoUrl);
+  fetch("/api/profile-photo", { headers: { Authorization: `Bearer ${token}` } })
+    .then(response => response.ok ? response.json() : null)
+    .then(photoData => { if (photoData?.url) applyProfilePhoto(photoData.url); })
+    .catch(() => {});
   if (googleFlow) sessionStorage.removeItem("novaGoogleSignInPending");
   return true;
 }
@@ -2238,15 +2543,16 @@ signInForm.addEventListener("submit", async (event) => {
   showMessage("");
   let credentialsAccepted = false;
   try {
+    await initialSignOutPromise;
     const result = await auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw new Error(result.error.message || "Sign-in failed.");
     credentialsAccepted = true;
     const accepted = await validateSession({ waitForSession: true });
     if (!accepted && !message.textContent) showMessage("Your session could not be verified. Please try again.");
   } catch (error) {
-    showMessage(credentialsAccepted
-      ? (error?.message || "Your credentials were accepted, but Nova could not finish opening your workspace.")
-      : "Invalid email or password");
+    showMessage(error?.message || (credentialsAccepted
+      ? "Your credentials were accepted, but Nova could not finish opening your workspace."
+      : "Sign-in failed. Please check your details and try again."));
   } finally {
     signInButton.disabled = false;
     signInButton.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
@@ -2316,8 +2622,9 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
 } else {
-  // Require a fresh, deliberate sign-in on every visit; do not restore a stored session.
-  await auth.signOut().catch(() => {});
+  // Clear any previous session without blocking the login screen from appearing.
+  // The sign-in action waits for this to finish before authenticating new credentials.
+  initialSignOutPromise = auth.signOut().catch(() => {});
   signInForm.hidden = false;
   registerForm.hidden = true;
   verifyForm.hidden = true;

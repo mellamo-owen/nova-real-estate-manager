@@ -6067,3 +6067,83 @@ body :is(h1,h2,h3,h4){line-height:1.2}
   #adminPortal .admin-sidebar .nova-workspace-nav-item{font-size:0;justify-content:center;padding:0}
   #adminPortal .admin-sidebar .nova-workspace-nav-item .admin-nav-icon{font-size:19px}
 }
+
+
+/* Nova AI Workforce Super Admin workspace */
+.aiw-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px 30px;margin:22px 0;border:1px solid rgba(16,185,129,.22);border-radius:20px;background:linear-gradient(120deg,#101b16,#101725 72%,#14251e);color:#f4fff8;overflow:hidden}
+.aiw-kicker{font-size:10px;font-weight:800;letter-spacing:2px;color:#6ee7b7}
+.aiw-hero h2{font-size:clamp(25px,4vw,38px);line-height:1.1;margin:10px 0}
+.aiw-hero h2 em{font-style:normal;color:#6ee7b7}
+.aiw-hero p{max-width:620px;color:#bdcfc5;font-size:13px;line-height:1.7;margin:0}
+.aiw-hero-mark{font-size:84px;font-weight:900;letter-spacing:-9px;color:rgba(255,255,255,.13);padding:0 24px}
+.aiw-hero-mark span{color:#10B981}
+.aiw-kpis{margin-bottom:20px}
+.aiw-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:18px;margin:18px 0}
+.aiw-task-form{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:2px}
+.aiw-task-form label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:var(--text,#e7eee9)}
+.aiw-task-form input,.aiw-task-form select,.aiw-task-form textarea{width:100%;min-width:0;border:1px solid rgba(148,163,184,.28);border-radius:10px;background:#101914;color:#f4fff8;padding:11px 12px;font:inherit;font-size:13px}
+.aiw-task-form textarea{resize:vertical;line-height:1.5}
+.aiw-task-form input:focus,.aiw-task-form select:focus,.aiw-task-form textarea:focus{outline:2px solid rgba(16,185,129,.35);border-color:#10B981}
+.aiw-task-form .aiw-wide{grid-column:1/-1}
+.aiw-task-form button{grid-column:1/-1;justify-self:start}
+.aiw-message,.aiw-note{font-size:12px;line-height:1.6;color:#a8c1b3}
+.aiw-agent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.aiw-agent-card{min-width:0;padding:14px;border:1px solid rgba(148,163,184,.18);border-radius:13px;background:rgba(255,255,255,.025)}
+.aiw-agent-top,.aiw-row-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.aiw-agent-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(16,185,129,.13);color:#6ee7b7;font-weight:800}.aiw-agent-photo{display:block;width:76px;height:76px;margin:12px 0 4px;border-radius:18px;overflow:hidden;background-color:#111b17;background-repeat:no-repeat;border:1px solid rgba(16,185,129,.24)}
+.aiw-agent-card h4{margin:12px 0 5px;font-size:13px;color:#f1f7f3}
+.aiw-agent-card p,.aiw-row p{margin:5px 0;color:#b6c7bd;font-size:12px;line-height:1.55}
+.aiw-agent-card small,.aiw-row small{display:block;margin-top:8px;color:#8da397;font-size:10px;line-height:1.5}
+.aiw-status{display:inline-flex;align-items:center;border-radius:99px;padding:4px 8px;background:rgba(148,163,184,.12);color:#b9c9c0;font-size:10px;text-transform:capitalize;white-space:nowrap}
+.aiw-status.warning{background:rgba(245,158,11,.12);color:#fbbf24}
+.aiw-status.danger{background:rgba(239,68,68,.12);color:#fca5a5}
+.aiw-list{display:flex;flex-direction:column;gap:10px}
+.aiw-row{padding:12px;border:1px solid rgba(148,163,184,.17);border-radius:12px;background:rgba(255,255,255,.02)}
+.aiw-row strong{font-size:12px;color:#eef7f1}
+.aiw-result{padding:9px;border-left:2px solid #10B981;background:rgba(16,185,129,.06)}
+.aiw-section-panel{margin:18px 0;padding:18px}
+@media(max-width:900px){.aiw-grid{grid-template-columns:1fr}.aiw-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.aiw-hero{padding:20px}.aiw-hero-mark{display:none}.aiw-agent-grid{grid-template-columns:1fr 1fr}.aiw-task-form{grid-template-columns:1fr}.aiw-task-form .aiw-wide{grid-column:auto}}
+
+
+/* AI Workforce execution controls and task activity */
+.aiw-run-button{margin-top:12px;align-self:flex-start;border:1px solid rgba(16,185,129,.55);border-radius:10px;background:rgba(16,185,129,.12);color:var(--text-primary,#f5f7fb);font:600 13px/1.2 inherit;padding:10px 15px;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.aiw-run-button:hover:not(:disabled){background:rgba(16,185,129,.22);border-color:#10b981}
+.aiw-run-button:disabled{opacity:.6;cursor:wait}
+.aiw-task-timeline{margin-top:12px;padding:10px 12px;border-left:2px solid rgba(16,185,129,.55);background:rgba(148,163,184,.06);border-radius:0 9px 9px 0}
+.aiw-task-timeline strong{display:block;font-size:12px;margin-bottom:6px}
+.aiw-task-timeline p{font-size:12px;line-height:1.45;margin:4px 0;color:var(--muted,#aab3c2)}
+
+.aiw-onboarding-panel{background:linear-gradient(145deg,rgba(16,185,129,.055),rgba(30,58,158,.07));}
+.aiw-meeting-stage{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px;align-items:center;padding:20px;margin:14px 0;border:1px solid rgba(16,185,129,.22);border-radius:15px;background:rgba(4,12,9,.34)}
+.aiw-meeting-avatar{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#1e3a9e,#10b981);color:#fff;font-size:25px;font-weight:800}
+.aiw-meeting-label{margin:0 0 5px;color:#6ee7b7;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.aiw-meeting-stage h4{margin:0 0 6px;color:#f5fff8;font-size:19px}
+.aiw-meeting-stage p:last-child{margin:0;color:#b6c7bd;font-size:13px;line-height:1.65}
+.aiw-meeting-controls{display:flex;flex-wrap:wrap;gap:9px}
+.aiw-meeting-controls button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){.aiw-meeting-stage{grid-template-columns:56px minmax(0,1fr);padding:13px}.aiw-meeting-avatar{width:54px;height:54px}}
+
+
+/* Chairperson-led live AI Boardroom */
+.aiw-live-boardroom{border-color:#cfe5da;background:linear-gradient(135deg,#fff 0%,#f5faf7 100%)}
+.aiw-live-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,.8fr);gap:16px}
+.aiw-live-main{min-width:0}
+.aiw-live-fields{display:grid;grid-template-columns:minmax(180px,.75fr) minmax(240px,1.25fr);gap:12px;margin:14px 0}
+.aiw-live-fields label{display:grid;gap:6px;color:#52645d;font-size:11px;font-weight:700}
+.aiw-live-fields select,.aiw-live-fields textarea{width:100%;border:1px solid #dce8e1;border-radius:8px;background:#fff;color:#20352d;padding:10px;font:inherit;font-size:12px}
+.aiw-live-fields textarea{resize:vertical;min-height:62px}
+.aiw-live-transcript{min-width:0;border:1px solid #dfe9e3;border-radius:11px;background:#fff;padding:13px;display:flex;flex-direction:column;max-height:360px}
+.aiw-transcript-body{overflow:auto;min-height:160px;max-height:300px;padding:4px 2px}
+.aiw-transcript-body p{font-size:11px;line-height:1.6;color:#53655d;border-bottom:1px solid #eef2ef;padding:8px 0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.aiw-transcript-body strong{color:#167b61}
+.aiw-live-boardroom .aiw-meeting-controls{display:flex;flex-wrap:wrap;gap:8px}
+.aiw-live-boardroom .aiw-run-button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:850px){.aiw-live-layout{grid-template-columns:1fr}.aiw-live-fields{grid-template-columns:1fr}.aiw-live-transcript{max-height:260px}}
+
+
+.aiw-minutes-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.aiw-minutes-content section{border:1px solid #e2eae5;background:#fbfdfb;border-radius:9px;padding:12px;min-width:0}
+.aiw-minutes-content h4{font:700 12px Manrope;color:#1d4c3e;margin:0 0 7px}
+.aiw-minutes-content p{font-size:11px;line-height:1.65;color:#53655d;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+@media(max-width:650px){.aiw-minutes-content{grid-template-columns:1fr}}

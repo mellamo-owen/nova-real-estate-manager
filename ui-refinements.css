@@ -184,3 +184,303 @@
   .welcome-photo,.welcome-actions button,.welcome-get-started span{transition:none!important}
   .welcome-screen:hover .welcome-photo{transform:scale(1.025)}
 }
+
+/* Dedicated Chairperson Boardroom workspace */
+#adminPage-boardroom .admin-page-heading{align-items:center}
+#adminPage-boardroom .aiw-live-boardroom{margin-top:18px;border-color:#244c3b;background:linear-gradient(135deg,#101b17 0%,#0b1110 100%);color:#edf7f1}
+#adminPage-boardroom .aiw-live-boardroom .admin-panel-head h3,#adminPage-boardroom .aiw-live-boardroom .admin-panel-head p{color:#edf7f1}
+#adminPage-boardroom .aiw-live-layout{grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:18px}
+#adminPage-boardroom .aiw-meeting-stage{min-height:180px;border:1px solid #254a3a;border-radius:16px;background:radial-gradient(circle at 15% 20%,#1b3c2e 0%,#101b17 55%,#0b1110 100%);padding:24px;grid-template-columns:92px minmax(0,1fr)}
+#adminPage-boardroom .aiw-meeting-avatar{width:82px;height:82px;border-radius:24px;font-size:28px;background:#10b981;color:#04110c}
+#adminPage-boardroom .aiw-meeting-label{color:#10b981}
+#adminPage-boardroom .aiw-meeting-stage h4{font-size:24px}
+#adminPage-boardroom .aiw-live-fields label{color:#b8c9c0}
+#adminPage-boardroom .aiw-live-fields select,#adminPage-boardroom .aiw-live-fields textarea{background:#111b17;border-color:#294638;color:#f3fff8}
+#adminPage-boardroom .aiw-live-transcript{background:#0e1713;border-color:#294638;max-height:520px}
+#adminPage-boardroom .aiw-transcript-body{max-height:460px;min-height:300px}
+#adminPage-boardroom .aiw-transcript-body p{color:#c1d2c9;border-color:#21352b;font-size:13px}
+#adminPage-boardroom .aiw-transcript-body strong{color:#10b981}
+#adminPage-boardroom .aiw-live-boardroom .aiw-run-button{background:#10b981;color:#06130d;border:1px solid #10b981}
+#adminPage-boardroom .aiw-live-boardroom .aiw-run-button:hover{background:#0d9f70}
+#adminPage-boardroom .aiw-note{color:#b8c9c0}
+#adminPage-boardroom #aiwMinutesPanel{margin-top:16px}
+@media(max-width:850px){#adminPage-boardroom .aiw-live-layout{grid-template-columns:1fr}#adminPage-boardroom .aiw-meeting-stage{grid-template-columns:64px minmax(0,1fr);padding:16px}#adminPage-boardroom .aiw-meeting-avatar{width:58px;height:58px;border-radius:18px}}
+
+
+/* Premium videoconference-style Boardroom stage */
+#adminPage-boardroom .aiw-video-room{margin:18px 0 16px;padding:18px;border:1px solid #294638;border-radius:16px;background:linear-gradient(145deg,#101b17,#080e0c);color:#edf7f1;box-shadow:0 18px 42px rgba(0,0,0,.18)}
+#adminPage-boardroom .aiw-video-room-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#adminPage-boardroom .aiw-video-room-head h3{margin:5px 0 0;color:#f4fff8;font:700 18px Manrope,sans-serif}
+#adminPage-boardroom .aiw-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#adminPage-boardroom .aiw-video-tile{position:relative;display:flex;min-height:156px;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;border:1px solid #294638;border-radius:13px;background:radial-gradient(circle at 50% 20%,#1b3c2e,#111a16 72%);padding:16px;text-align:center}
+#adminPage-boardroom .aiw-video-tile.is-speaking{border-color:#10b981;box-shadow:inset 0 0 0 1px rgba(16,185,129,.45),0 0 24px rgba(16,185,129,.12)}
+#adminPage-boardroom .aiw-video-avatar{display:grid;width:58px;height:58px;place-items:center;border:1px solid rgba(16,185,129,.45);border-radius:18px;background:linear-gradient(145deg,#1e3a9e,#10b981);color:#fff;font:800 17px Manrope,sans-serif}
+#adminPage-boardroom .aiw-video-caption{display:grid;gap:4px}
+#adminPage-boardroom .aiw-video-caption strong{color:#f4fff8;font-size:12px}
+#adminPage-boardroom .aiw-video-caption span{color:#9fb3a8;font-size:10px}
+#adminPage-boardroom .aiw-video-mic{position:absolute;right:9px;top:9px;border-radius:99px;background:rgba(16,185,129,.15);padding:5px 7px;color:#6ee7b7;font-size:8px;font-weight:800;letter-spacing:.7px}
+#adminPage-boardroom .aiw-empty-tile{border-style:dashed;background:rgba(255,255,255,.015)}
+#adminPage-boardroom .aiw-empty-tile .aiw-video-avatar{width:42px;height:42px;border-radius:50%;background:#1c2923;color:#10b981}
+#adminPage-boardroom .aiw-video-foot{display:flex;justify-content:space-between;gap:10px;margin-top:13px;color:#82988d;font-size:10px}
+#adminPage-boardroom .aiw-video-foot span:first-child{display:flex;align-items:center;gap:7px}
+#adminPage-boardroom .aiw-video-foot i{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981}
+#adminPage-boardroom .aiw-transcript-fallback{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #294638}
+#adminPage-boardroom .aiw-transcript-fallback label{color:#b8c9c0;font-size:10px;font-weight:700}
+#adminPage-boardroom .aiw-transcript-fallback textarea{width:100%;resize:vertical;border:1px solid #294638;border-radius:9px;background:#111b17;color:#f3fff8;padding:10px;font:12px/1.5 inherit}
+#adminPage-boardroom .aiw-transcript-fallback .aiw-run-button{justify-self:start;margin:0}
+@media(max-width:850px){#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#adminPage-boardroom .aiw-video-room{padding:12px}#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#adminPage-boardroom .aiw-video-tile{min-height:132px;padding:10px}#adminPage-boardroom .aiw-video-foot{flex-direction:column}}
+
+#adminPage-boardroom .aiw-transcript-body .aiw-interim-transcript{color:#9de7c4;border:1px dashed rgba(16,185,129,.45);border-radius:9px;background:rgba(16,185,129,.07);padding:9px 11px;font-style:italic}
+
+
+/* Nova platform UI foundation — visual-only refinement layer.
+   Existing markup, IDs, controls, event handlers and workflows are unchanged. */
+#adminPortal{
+  --nova-ui-radius:16px;
+  --nova-ui-shadow:0 14px 34px rgba(0,0,0,.20);
+  --nova-ui-focus:0 0 0 3px rgba(16,185,129,.22);
+}
+#adminPortal .admin-main{min-width:0}
+#adminPortal .admin-topbar{
+  box-shadow:0 8px 26px rgba(0,0,0,.10);
+  border-bottom-color:rgba(16,185,129,.18)!important;
+}
+#adminPortal .admin-content{isolation:isolate}
+#adminPortal .admin-welcome,
+#adminPortal .admin-page-heading{gap:20px}
+#adminPortal .admin-eyebrow{letter-spacing:2px}
+#adminPortal .admin-welcome h1,
+#adminPortal .admin-page-heading h1{line-height:1.16}
+#adminPortal .admin-welcome p,
+#adminPortal .admin-page-heading p{max-width:660px;line-height:1.75}
+#adminPortal .admin-date-chip,
+#adminPortal .admin-refresh,
+#adminPortal .admin-signout,
+#adminPortal .admin-outline-button{min-height:42px;border-radius:11px!important}
+#adminPortal .admin-kpi,
+#adminPortal .admin-panel,
+#adminPortal .admin-coming-panel,
+#adminPortal .admin-application-card{
+  border-radius:var(--nova-ui-radius)!important;
+  box-shadow:var(--nova-ui-shadow)!important;
+}
+#adminPortal .admin-kpi{
+  position:relative;overflow:hidden;padding:19px 20px 17px!important;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#adminPortal .admin-kpi:after{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,#10B981,rgba(30,58,158,.8),transparent);
+  opacity:.7;pointer-events:none;
+}
+#adminPortal .admin-kpi:hover{
+  transform:translateY(-3px);
+  border-color:rgba(16,185,129,.42)!important;
+  box-shadow:0 20px 42px rgba(0,0,0,.28)!important;
+}
+#adminPortal .admin-kpi-top{font-size:11px;letter-spacing:.1px}
+#adminPortal .admin-kpi-icon{width:36px;height:36px;border-radius:11px}
+#adminPortal .admin-kpi>strong{font-variant-numeric:tabular-nums;line-height:1.15}
+#adminPortal .admin-kpi-foot{border-color:rgba(16,185,129,.14)}
+#adminPortal .admin-panel{padding:21px!important}
+#adminPortal .admin-panel-head{align-items:center;margin-bottom:17px}
+#adminPortal .admin-panel-head h3{font-size:14px;letter-spacing:-.15px}
+#adminPortal .admin-mini-row{padding:14px 0}
+#adminPortal .admin-quick-link{padding:14px 10px;border-radius:11px}
+#adminPortal .admin-quick-link:hover{transform:translateX(2px)}
+#adminPortal .admin-quick-icon{width:38px;height:38px;flex-basis:38px;border-radius:12px}
+#adminPortal .admin-hero{border-radius:20px!important}
+#adminPortal .admin-hero-button{min-height:43px;border-radius:11px!important}
+#adminPortal .admin-feature-card{border-radius:19px!important}
+#adminPortal .admin-refresh:focus-visible,
+#adminPortal .admin-signout:focus-visible,
+#adminPortal .admin-outline-button:focus-visible,
+#adminPortal .admin-hero-button:focus-visible,
+#adminPortal .admin-nav-item:focus-visible,
+#adminPortal .admin-quick-link:focus-visible,
+#adminPortal button:focus-visible,
+#adminPortal a:focus-visible{
+  outline:2px solid #10B981!important;outline-offset:3px;
+  box-shadow:var(--nova-ui-focus)!important;
+}
+#adminPortal .admin-nav-item{min-height:45px}
+#adminPortal .admin-nav-item.active{font-weight:800}
+#adminPortal .admin-footer{padding-top:19px}
+@media(max-width:760px){
+  #adminPortal .admin-content{padding-top:20px!important}
+  #adminPortal .admin-welcome h1,
+  #adminPortal .admin-page-heading h1{font-size:clamp(22px,6vw,27px)!important}
+  #adminPortal .admin-kpi:hover{transform:none}
+  #adminPortal .admin-panel{padding:16px!important}
+  #adminPortal .admin-feature-card{border-radius:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #adminPortal .admin-kpi,
+  #adminPortal .admin-quick-link{transition:none!important}
+  #adminPortal .admin-kpi:hover,
+  #adminPortal .admin-quick-link:hover{transform:none!important}
+}
+
+/* Nova Super Admin desktop visual pass — CSS only.
+   Keep every existing control, DOM hook, route and workflow intact. */
+@media (min-width: 1100px) {
+  #adminPortal {
+    --nova-surface: #111a18;
+    --nova-surface-raised: #17221f;
+    --nova-border: rgba(164, 190, 178, .13);
+    --nova-muted: #9aada4;
+    --nova-text: #eef7f2;
+  }
+  #adminPortal .admin-sidebar {
+    background: linear-gradient(180deg, #080d0c 0%, #0d1713 58%, #101d18 100%);
+    border-right: 1px solid rgba(16,185,129,.16);
+    box-shadow: 14px 0 36px rgba(0,0,0,.16);
+  }
+  #adminPortal .admin-sidebar-brand,
+  #adminPortal .admin-brand {
+    padding-bottom: 27px;
+  }
+  #adminPortal .admin-nav-label {
+    color: #6f8a7d;
+    font-size: 9px;
+    letter-spacing: 1.8px;
+  }
+  #adminPortal .admin-nav-item {
+    margin: 3px 0;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: #b8c9c0;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
+  }
+  #adminPortal .admin-nav-item:hover {
+    background: rgba(16,185,129,.08);
+    border-color: rgba(16,185,129,.12);
+    color: #f4fff8;
+  }
+  #adminPortal .admin-nav-item.active {
+    background: linear-gradient(100deg, rgba(16,185,129,.19), rgba(30,58,158,.12));
+    border-color: rgba(16,185,129,.24);
+    box-shadow: inset 3px 0 #10b981;
+    color: #f5fff9;
+  }
+  #adminPortal .admin-topbar {
+    min-height: 72px;
+    padding-inline: 34px;
+    background: rgba(11,18,15,.94);
+    border-bottom: 1px solid rgba(16,185,129,.16);
+    backdrop-filter: blur(14px);
+  }
+  #adminPortal .admin-content {
+    max-width: 1660px;
+    padding: 34px 38px 28px;
+  }
+  #adminPortal .admin-welcome {
+    margin-bottom: 26px;
+    align-items: flex-end;
+  }
+  #adminPortal .admin-welcome h1,
+  #adminPortal .admin-page-heading h1 {
+    color: #f2faf5;
+    font-size: clamp(27px, 2.1vw, 35px);
+    letter-spacing: -1.25px;
+    font-weight: 800;
+  }
+  #adminPortal .admin-welcome p,
+  #adminPortal .admin-page-heading p {
+    color: #9aada4;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  #adminPortal .admin-date-chip,
+  #adminPortal .admin-refresh,
+  #adminPortal .admin-signout,
+  #adminPortal .admin-outline-button {
+    border-color: rgba(169,195,181,.18);
+    background: #131e19;
+    color: #d6e6dc;
+  }
+  #adminPortal .admin-kpi,
+  #adminPortal .admin-panel,
+  #adminPortal .admin-coming-panel,
+  #adminPortal .admin-application-card {
+    background: linear-gradient(145deg, #17221e 0%, #111a17 100%);
+    border: 1px solid rgba(157,190,171,.13);
+    box-shadow: 0 12px 30px rgba(0,0,0,.16);
+  }
+  #adminPortal .admin-kpi {
+    min-height: 145px;
+    padding: 21px 22px 18px !important;
+  }
+  #adminPortal .admin-kpi-top {
+    color: #a9bbb1;
+    font-size: 12px;
+  }
+  #adminPortal .admin-kpi > strong {
+    color: #f3faf6;
+    font-size: 30px;
+    letter-spacing: -1px;
+  }
+  #adminPortal .admin-kpi-foot {
+    color: #8fa399;
+    border-top-color: rgba(157,190,171,.12);
+  }
+  #adminPortal .admin-panel {
+    padding: 23px !important;
+  }
+  #adminPortal .admin-panel-head h3 {
+    color: #edf7f1;
+    font-size: 15px;
+  }
+  #adminPortal .admin-panel-head p,
+  #adminPortal .admin-mini-row small,
+  #adminPortal .admin-quick-link small {
+    color: #91a69b;
+  }
+  #adminPortal .admin-mini-row {
+    border-color: rgba(157,190,171,.12);
+  }
+  #adminPortal .admin-quick-link {
+    border: 1px solid rgba(157,190,171,.10);
+    background: rgba(255,255,255,.025);
+  }
+  #adminPortal .admin-quick-link:hover {
+    border-color: rgba(16,185,129,.28);
+    background: rgba(16,185,129,.07);
+  }
+  #adminPortal .admin-footer {
+    color: #81958a;
+    border-top: 1px solid rgba(157,190,171,.12);
+  }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  #adminPortal .admin-content { padding: 28px 25px 24px; }
+  #adminPortal .admin-kpi { min-height: 132px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #adminPortal .admin-nav-item { transition: none !important; }
+}
+
+
+/* Messaging surface — match the Super Admin dark workspace.
+   Visual treatment only; keep message controls and DOM placement unchanged. */
+.nova-messaging-panel{
+  background:linear-gradient(145deg,#17221e 0%,#0d1511 100%)!important;
+  border:1px solid rgba(16,185,129,.24)!important;
+  border-radius:20px!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.24)!important;
+  color:#edf7f1!important;
+}
+.nova-messaging-panel .nova-chat-heading h2{color:#f2faf5!important}
+.nova-messaging-panel .nova-chat-heading p{color:#9aada4!important}
+.nova-messaging-panel .nova-chat-compose{border-top-color:#294638!important}
+.nova-messaging-panel .nova-chat-compose textarea{
+  background:#111c17!important;color:#f4fbf7!important;
+  border-color:#365343!important;
+}
+.nova-messaging-panel .nova-chat-compose textarea::placeholder{color:#9aada4!important}
+.nova-messaging-panel .nova-chat-compose button{
+  border:1px solid #10B981!important;border-radius:11px!important;
+  background:#10B981!important;color:#04170f!important;font-weight:800!important;
+}
