@@ -1639,7 +1639,7 @@ async function loadSuperAdminPortal(token, user) {
   function closeLiveMeeting(){
     stopRecognition();if("speechSynthesis" in window)window.speechSynthesis.cancel();
     if(liveRoom){try{liveRoom.disconnect();}catch{}liveRoom=null;}
-    document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;
+    document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveInterrupt").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;
     liveState.textContent="Ended";liveStatus.textContent="Meeting ended. LiveKit room and microphone connection closed.";
   }
   document.getElementById("aiwLiveStart").onclick=async()=>{
@@ -1651,7 +1651,7 @@ async function loadSuperAdminPortal(token, user) {
       liveMeetingId=data.meetingId;liveTranscriptItems=[];liveTranscript.replaceChildren();
       await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);
       liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Select an executive and give them the floor.";
-      document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
+      document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
       startRecognition();
     }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
   };
@@ -1713,6 +1713,16 @@ async function loadSuperAdminPortal(token, user) {
     }catch(error){await abortLiveMeeting();liveStatus.textContent=error.message||"Could not save meeting minutes.";}
     closeLiveMeeting();liveMeetingId=null;
   }
+  document.getElementById("aiwLiveInterrupt").onclick=()=>{
+    if(!isAgentSpeaking){liveStatus.textContent="No executive is currently speaking.";return;}
+    if("speechSynthesis" in window)window.speechSynthesis.cancel();
+    isAgentSpeaking=false;liveSpeakingAgent=null;
+    if(!liveMuted)startRecognition();
+    liveStatus.textContent="Executive interrupted by the Chairperson. The floor is yours.";
+    document.getElementById("aiwMeetingLabel").textContent="Chairperson has the floor";
+    document.getElementById("aiwMeetingName").textContent="Chairperson";
+    document.getElementById("aiwMeetingIntro").textContent="You may continue the discussion or redirect the executive.";
+  };
   document.getElementById("aiwLiveEnd").onclick=endLiveMeeting;
   window.addEventListener("beforeunload",()=>{if(liveMeetingId){const meetingId=liveMeetingId;fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive:true}).catch(()=>{});liveMeetingId=null;}closeLiveMeeting();});
   document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
