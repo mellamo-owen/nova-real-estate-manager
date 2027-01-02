@@ -1,0 +1,75 @@
+import { requireUser, sendAuthError } from "../../lib/auth.js";
+
+const VOICES = {
+  "customer-relations": ["female", "Kore"],
+  "customer-success": ["male", "Charon"],
+  "backend-engineer": ["male", "Algenib"],
+  "frontend-engineer": ["female", "Aoede"],
+  "qa-engineer": ["male", "Orus"],
+  "devops": ["male", "Fenrir"],
+  "database-engineer": ["female", "Gacrux"],
+  "security-reviewer": ["female", "Despina"],
+  "chief-operations": ["female", "Sulafat"],
+  "finance": ["male", "Alnilam"],
+  "analytics": ["male", "Iapetus"],
+  "media-manager": ["male", "Achird"],
+  "content-manager": ["female", "Erinome"],
+  "seo-competitor": ["female", "Vindemiatrix"],
+  "product-innovation": ["male", "Rasalgethi"],
+  "sales-outreach": ["male", "Zubenelgenubi"],
+  "property-research": ["female", "Laomedeia"]
+};
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  try {
+    const access = await requireUser(req, ["platform_admin"]);
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({ error: "Gemini voice generation is not configured in the Preview environment." });
+    }
+    const agentId = String(req.body?.agentId || "").trim();
+    const text = String(req.body?.text || "").trim();
+    if (!agentId || !text || text.length > 6000) {
+      return res.status(400).json({ error: "A valid executive and response text are required." });
+    }
+    const rows = await access.sql`SELECT id FROM ai_agents WHERE id = ${agentId} LIMIT 1`;
+    if (!rows.length) return res.status(404).json({ error: "The selected Boardroom executive was not found." });
+    const [gender, voiceName] = VOICES[agentId] || ["male", "Charon"];
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName }
+            }
+          }
+        }
+      })
+    });
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      console.error("Boardroom TTS provider error:", payload.error?.message || upstream.status);
+      return res.status(502).json({ error: "The executive voice service could not generate audio. Check that the Gemini API key has access to Gemini text-to-speech." });
+    }
+    const audioPart = (payload.candidates?.[0]?.content?.parts || []).find(part => part.inlineData?.data);
+    if (!audioPart) return res.status(502).json({ error: "The voice service returned no audio for this response." });
+    return res.status(200).json({
+      audioBase64: audioPart.inlineData.data,
+      mimeType: audioPart.inlineData.mimeType || "audio/L16;rate=24000",
+      voiceName,
+      gender
+    });
+  } catch (error) {
+    if (sendAuthError(res, error)) return;
+    console.error("Boardroom TTS failed:", error.message);
+    return res.status(500).json({ error: "Could not generate the executive's spoken response." });
+  }
+}
