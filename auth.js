@@ -1662,7 +1662,7 @@ async function loadSuperAdminPortal(token, user) {
         add("Summary",minutes.summary);add("Key points",minutes.key_points);add("Decisions",minutes.decisions);
         const tasks=Array.isArray(minutes.action_items)?minutes.action_items.map(item=>[item.task||"Action",item.owner?"Owner: "+item.owner:"Owner: not assigned",item.deadline?"Deadline: "+item.deadline:"Deadline: not specified"].join(" · ")):[];
         add("Action items",tasks);add("Open questions",minutes.open_questions);panel.hidden=false;
-        liveStatus.textContent="Meeting saved. "+data.transcriptTurns+" transcript turns recorded.";
+        liveStatus.textContent=data.minutesGenerated?"Meeting saved and AI minutes generated. "+data.transcriptTurns+" transcript turns recorded.":"Transcript saved, but AI minutes were not generated. "+(data.minutesError||"Please review the minutes panel.")+" Transcript turns: "+data.transcriptTurns;
       }else liveStatus.textContent="Meeting closed. No session record was available to save.";
     }catch(error){await abortLiveMeeting();liveStatus.textContent=error.message||"Could not save meeting minutes.";}
     closeLiveMeeting();liveMeetingId=null;
