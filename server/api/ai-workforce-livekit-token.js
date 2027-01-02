@@ -13,6 +13,8 @@ export default async function handler(req, res) {
     if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
       return res.status(503).json({ error: "LiveKit is not fully configured in the Preview environment." });
     }
+    const agenda = String(req.body?.agenda || "").trim().slice(0, 1800);
+    const meetingTitle = agenda || "Nova AI Boardroom Meeting";
     const identity = "chair-" + String(access.user.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
     const roomName = "nova-board-" + crypto.randomUUID();
     const now = Math.floor(Date.now() / 1000);
@@ -31,7 +33,7 @@ export default async function handler(req, res) {
 
     const meetings = await access.sql`
       INSERT INTO ai_meetings (chairperson_id, title, status, started_at)
-      VALUES (${access.user.id}::uuid, 'Nova AI Boardroom Meeting', 'live', now())
+      VALUES (${access.user.id}::uuid, ${meetingTitle}, 'live', now())
       RETURNING id
     `;
     const meetingId = meetings[0].id;
