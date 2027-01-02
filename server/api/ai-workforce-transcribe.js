@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(503).json({ error: "Gemini audio transcription is not configured in the Preview environment." });
     }
-    if (!audioBase64 || audioBase64.length > 5_500_000) {
+    if (!audioBase64 || audioBase64.length > 3_900_000) {
       return res.status(400).json({ error: "The voice recording is empty or too long. Please speak in shorter turns." });
     }
     if (!["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"].includes(mimeType)) {
