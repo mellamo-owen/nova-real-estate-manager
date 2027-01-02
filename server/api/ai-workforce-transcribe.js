@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     if (!["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"].includes(mimeType)) {
       return res.status(415).json({ error: "This browser's recording format is not supported. Try Chrome and record again." });
     }
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
