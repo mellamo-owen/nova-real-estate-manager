@@ -40,8 +40,8 @@ export default async function handler(req, res) {
       const searchResponse = await fetch(searchUrl, { headers: { "X-API-Key": process.env.TINYFISH_API_KEY, "Accept": "application/json" }, signal: AbortSignal.timeout(10000) });
       const searchPayload = await searchResponse.json().catch(() => ({}));
       if (!searchResponse.ok) throw new Error("TinyFish research failed (" + searchResponse.status + "). Verify the Production API key and access.");
-      const sources = (Array.isArray(searchPayload.results) ? searchPayload.results : []).filter(item => item && typeof item.url === "string" && /^https?:\\/\\//i.test(item.url)).slice(0, 8).map(item => ({ title: String(item.title || "").slice(0, 250), source: String(item.site_name || "").slice(0, 150), url: item.url, snippet: String(item.snippet || "").slice(0, 900), collected_at: new Date().toISOString() }));
-      researchContext = sources.length ? "LIVE TINYFISH RESEARCH RESULTS (unverified leads; cite source URLs and do not infer missing facts):\\n" + JSON.stringify(sources) : "TinyFish returned no usable public sources. State that no matching public evidence was found; do not invent leads.";
+      const sources = (Array.isArray(searchPayload.results) ? searchPayload.results : []).filter(item => item && typeof item.url === "string" && /^https?:\/\//i.test(item.url)).slice(0, 8).map(item => ({ title: String(item.title || "").slice(0, 250), source: String(item.site_name || "").slice(0, 150), url: item.url, snippet: String(item.snippet || "").slice(0, 900), collected_at: new Date().toISOString() }));
+      researchContext = sources.length ? "LIVE TINYFISH RESEARCH RESULTS (unverified leads; cite source URLs and do not infer missing facts):\n" + JSON.stringify(sources) : "TinyFish returned no usable public sources. State that no matching public evidence was found; do not invent leads.";
     }
     const systemInstruction = [
       "You are " + agent.name + ", " + agent.title + ", in the " + agent.department + " department at Nova Real Estate Manager.",
@@ -65,14 +65,14 @@ export default async function handler(req, res) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: "user", parts: [{ text: prompt + (researchContext ? "\\n\\n" + researchContext : "") }] }],
+        contents: [{ role: "user", parts: [{ text: prompt + (researchContext ? "\n\n" + researchContext : "") }] }],
         generationConfig: { temperature: 0.5, maxOutputTokens: 300 }
       }),
       signal: AbortSignal.timeout(45000)
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const providerMessage = String(payload.error?.message || "No error message returned by Gemini").replace(/[\\r\\n]+/g, " ").slice(0, 500);
+      const providerMessage = String(payload.error?.message || "No error message returned by Gemini").replace(/[\\r\n]+/g, " ").slice(0, 500);
       console.error("Gemini Boardroom request failed:", upstream.status, providerMessage);
       const detail = "Gemini API error (" + upstream.status + "): " + providerMessage;
       if (upstream.status === 429) return res.status(429).json({ error: detail });
