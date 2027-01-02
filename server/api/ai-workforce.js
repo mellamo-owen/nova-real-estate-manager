@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     const access = await requireUser(req, ["platform_admin"]);
 
     if (req.method === "GET") {
-      const [agents, tasks, events, approvals, incidents, reports, counts] = await Promise.all([
+      const [agents, tasks, events, approvals, incidents, reports, runs, counts] = await Promise.all([
         access.sql`
           SELECT id, name, department, title, description, permissions, status
           FROM ai_agents
@@ -70,6 +70,16 @@ export default async function handler(req, res) {
           LIMIT 14
         `,
         access.sql`
+          SELECT r.id, r.agent_id, r.task_id, r.run_type, r.status, r.started_at,
+                 r.completed_at, r.input_summary, r.output_summary, r.error_summary,
+                 a.name AS agent_name, t.title AS task_title
+          FROM ai_agent_runs r
+          LEFT JOIN ai_agents a ON a.id = r.agent_id
+          LEFT JOIN ai_tasks t ON t.id = r.task_id
+          ORDER BY r.started_at DESC
+          LIMIT 50
+        `,
+        access.sql`
           SELECT
             (SELECT count(*)::int FROM ai_agents) AS total_agents,
             (SELECT count(*)::int FROM ai_tasks WHERE status IN ('queued', 'in_progress', 'blocked', 'awaiting_approval')) AS open_tasks,
@@ -79,7 +89,7 @@ export default async function handler(req, res) {
       ]);
 
       return res.status(200).json({
-        workforce: { agents, tasks, events, approvals, incidents, reports, summary: counts[0] || {} }
+        workforce: { agents, tasks, events, approvals, incidents, reports, runs, summary: counts[0] || {} }
       });
     }
 
