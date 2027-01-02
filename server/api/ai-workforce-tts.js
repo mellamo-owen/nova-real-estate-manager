@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ parts: [{ text }] }],
+        contents: [{ parts: [{ text, speechMetadata: { style: gender === "male" ? "Use a clearly masculine adult speaking voice, medium-low pitch, steady and confident professional delivery." : "Use a clearly feminine adult speaking voice, natural medium pitch, warm and confident professional delivery." } }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: {
@@ -52,7 +52,8 @@ export default async function handler(req, res) {
             }
           }
         }
-      })
+      }),
+      signal: AbortSignal.timeout(35000)
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
