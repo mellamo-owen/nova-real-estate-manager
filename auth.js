@@ -1792,18 +1792,15 @@ async function loadSuperAdminPortal(token, user) {
     const maleVoice=/\b(male|man|david|daniel|george|james|thomas|oliver|ryan|alex|mark|aaron|fred|lee|guy|tom)\b/i;
     const femaleVoice=/\b(female|woman|sarah|susan|samantha|victoria|karen|zira|hazel|catherine)\b/i;
     const selected=english.find(voice=>(gender==="male"?maleVoice:femaleVoice).test((voice.name||"")+" "+(voice.voiceURI||"")));
-    if(!selected){
-      liveStatus.textContent=gender==="male"
-        ?"A masculine English voice is not available in this browser. Enable an English male voice in your device's text-to-speech settings, then retry."
-        :"A feminine English voice is not available in this browser. Enable an English female voice in your device's text-to-speech settings, then retry.";
-      return false;
-    }
+    const fallbackVoice=selected||english.find(voice=>voice.default)||english[0]||(!voices.length?null:voices.find(voice=>voice.default));
     const utterance=new SpeechSynthesisUtterance(reply);
-    utterance.voice=selected;utterance.lang=selected.lang;utterance.rate=0.96;
+    if(fallbackVoice){utterance.voice=fallbackVoice;utterance.lang=fallbackVoice.lang||"en-GB";}
+    else utterance.lang="en-GB";
+    utterance.pitch=gender==="male"?0.78:1.12;utterance.rate=0.96;
     utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Speak naturally; the selected executive will respond when you pause.";};
     utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The assigned "+gender+" browser voice could not play. The written response remains in the transcript.";};
     window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
-    liveStatus.textContent=agent.name+" is speaking with the assigned "+gender+" voice.";
+    liveStatus.textContent=agent.name+" is speaking with the assigned "+gender+" voice"+(selected?"":" using the device's default English voice with a "+gender+" pitch profile.")+".";
     return true;
   }
   async function speakAgentReply(agent,reply){
@@ -1816,6 +1813,12 @@ async function loadSuperAdminPortal(token, user) {
       await new Promise(resolve=>{const timer=window.setTimeout(resolve,900);window.speechSynthesis.addEventListener("voiceschanged",()=>{window.clearTimeout(timer);resolve();},{once:true});});
     }
     if(speakBrowserReply(agent,reply))return;
+    if(cloudVoiceUnavailable){
+      isAgentSpeaking=false;
+      liveStatus.textContent="The device speech voice is unavailable and cloud voice generation is quota-limited. The written response remains in the transcript.";
+      if(!liveMuted)startRecognition();
+      return;
+    }
     liveStatus.textContent=agent.name+" is preparing a voice response…";
     try{
       const response=await fetch("/api/ai-workforce-tts",{
