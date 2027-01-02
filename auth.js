@@ -1627,19 +1627,19 @@ async function loadSuperAdminPortal(token, user) {
   document.getElementById("aiwLiveFloor").onclick=async()=>{
     const agent=selectedLiveAgent();if(!agent){liveStatus.textContent="Choose an executive first.";return;}
     const button=document.getElementById("aiwLiveFloor");button.disabled=true;liveSpeakingAgent=agent;
-    document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
+    document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();
     document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is preparing a response. You remain in control.";
     try{
       stopRecognition();const agenda=document.getElementById("aiwLiveAgenda").value.trim();
-      const recent=liveTranscriptItems.slice(-12).map(item=>item.speaker+": "+item.text).join("\\n");
-      const prompt=[agenda?"MEETING AGENDA: "+agenda:"",recent?"RECENT DISCUSSION:\\n"+recent:"",recent?"Respond to the Chairperson's latest contribution and the discussion so far.":"Introduce yourself briefly and ask how you can assist the Chairperson."].filter(Boolean).join("\\n\\n");
+      const recent=liveTranscriptItems.slice(-12).map(item=>item.speaker+": "+item.text).join("\n");
+      const prompt=[agenda?"MEETING AGENDA: "+agenda:"",recent?"RECENT DISCUSSION:\n"+recent:"",recent?"Respond to the Chairperson's latest contribution and the discussion so far.":"Introduce yourself briefly and ask how you can assist the Chairperson."].filter(Boolean).join("\n\n");
       const response=await fetch("/api/ai-workforce-gemini-turn",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agentId:agent.id,prompt})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Gemini could not prepare the executive response.");
       speakAgentReply(agent,data.reply);
     }catch(error){liveStatus.textContent=error.message||"Could not get the executive response.";if(!liveMuted)startRecognition();}
     finally{button.disabled=false;}
   };
-  liveAgentSelect.onchange=()=>{const agent=selectedLiveAgent();if(agent){document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();document.getElementById("aiwMeetingLabel").textContent="Selected executive";document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.title+" · "+agent.department;}}
+  liveAgentSelect.onchange=()=>{const agent=selectedLiveAgent();if(agent){document.getElementById("aiwMeetingAvatar").textContent=agent.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase();document.getElementById("aiwMeetingLabel").textContent="Selected executive";document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.title+" · "+agent.department;}}
   document.getElementById("aiwLiveMute").onclick=async()=>{
     if(!liveRoom)return;liveMuted=!liveMuted;try{await liveRoom.localParticipant.setMicrophoneEnabled(!liveMuted);}catch(error){liveMuted=!liveMuted;liveStatus.textContent=error.message||"Could not change microphone state.";return;}
     if(liveMuted)stopRecognition();else startRecognition();
@@ -1652,7 +1652,7 @@ async function loadSuperAdminPortal(token, user) {
         const response=await fetch("/api/ai-workforce-meeting-save",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId:liveMeetingId,transcript:liveTranscriptItems})});
         const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Meeting ended, but minutes could not be saved.");
         const panel=document.getElementById("aiwMinutesPanel"),host=document.getElementById("aiwMinutesContent"),minutes=data.minutes||{};host.replaceChildren();
-        const add=(title,value)=>{const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");h.textContent=title;p.textContent=Array.isArray(value)?(value.length?value.join("\\n"):"None recorded"):(value||"None recorded");section.append(h,p);host.append(section);};
+        const add=(title,value)=>{const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");h.textContent=title;p.textContent=Array.isArray(value)?(value.length?value.join("\n"):"None recorded"):(value||"None recorded");section.append(h,p);host.append(section);};
         add("Summary",minutes.summary);add("Key points",minutes.key_points);add("Decisions",minutes.decisions);
         const tasks=Array.isArray(minutes.action_items)?minutes.action_items.map(item=>[item.task||"Action",item.owner?"Owner: "+item.owner:"Owner: not assigned",item.deadline?"Deadline: "+item.deadline:"Deadline: not specified"].join(" · ")):[];
         add("Action items",tasks);add("Open questions",minutes.open_questions);panel.hidden=false;
