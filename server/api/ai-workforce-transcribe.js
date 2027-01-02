@@ -30,11 +30,12 @@ export default async function handler(req, res) {
           ]
         }],
         generationConfig: { temperature: 0, maxOutputTokens: 1200 }
-      })
+      }),
+      signal: AbortSignal.timeout(30000)
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\\r\\n]+/g," ").slice(0,300);
+      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\r\n]+/g," ").slice(0,300);
       console.error("Boardroom transcription provider error:", upstream.status, detail);
       return res.status(502).json({ error: "Voice transcription failed: " + detail });
     }
