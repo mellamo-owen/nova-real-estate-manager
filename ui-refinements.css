@@ -205,3 +205,28 @@
 #adminPage-boardroom .aiw-note{color:#b8c9c0}
 #adminPage-boardroom #aiwMinutesPanel{margin-top:16px}
 @media(max-width:850px){#adminPage-boardroom .aiw-live-layout{grid-template-columns:1fr}#adminPage-boardroom .aiw-meeting-stage{grid-template-columns:64px minmax(0,1fr);padding:16px}#adminPage-boardroom .aiw-meeting-avatar{width:58px;height:58px;border-radius:18px}}
+
+
+/* Premium videoconference-style Boardroom stage */
+#adminPage-boardroom .aiw-video-room{margin:18px 0 16px;padding:18px;border:1px solid #294638;border-radius:16px;background:linear-gradient(145deg,#101b17,#080e0c);color:#edf7f1;box-shadow:0 18px 42px rgba(0,0,0,.18)}
+#adminPage-boardroom .aiw-video-room-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#adminPage-boardroom .aiw-video-room-head h3{margin:5px 0 0;color:#f4fff8;font:700 18px Manrope,sans-serif}
+#adminPage-boardroom .aiw-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#adminPage-boardroom .aiw-video-tile{position:relative;display:flex;min-height:156px;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;border:1px solid #294638;border-radius:13px;background:radial-gradient(circle at 50% 20%,#1b3c2e,#111a16 72%);padding:16px;text-align:center}
+#adminPage-boardroom .aiw-video-tile.is-speaking{border-color:#10b981;box-shadow:inset 0 0 0 1px rgba(16,185,129,.45),0 0 24px rgba(16,185,129,.12)}
+#adminPage-boardroom .aiw-video-avatar{display:grid;width:58px;height:58px;place-items:center;border:1px solid rgba(16,185,129,.45);border-radius:18px;background:linear-gradient(145deg,#1e3a9e,#10b981);color:#fff;font:800 17px Manrope,sans-serif}
+#adminPage-boardroom .aiw-video-caption{display:grid;gap:4px}
+#adminPage-boardroom .aiw-video-caption strong{color:#f4fff8;font-size:12px}
+#adminPage-boardroom .aiw-video-caption span{color:#9fb3a8;font-size:10px}
+#adminPage-boardroom .aiw-video-mic{position:absolute;right:9px;top:9px;border-radius:99px;background:rgba(16,185,129,.15);padding:5px 7px;color:#6ee7b7;font-size:8px;font-weight:800;letter-spacing:.7px}
+#adminPage-boardroom .aiw-empty-tile{border-style:dashed;background:rgba(255,255,255,.015)}
+#adminPage-boardroom .aiw-empty-tile .aiw-video-avatar{width:42px;height:42px;border-radius:50%;background:#1c2923;color:#10b981}
+#adminPage-boardroom .aiw-video-foot{display:flex;justify-content:space-between;gap:10px;margin-top:13px;color:#82988d;font-size:10px}
+#adminPage-boardroom .aiw-video-foot span:first-child{display:flex;align-items:center;gap:7px}
+#adminPage-boardroom .aiw-video-foot i{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981}
+#adminPage-boardroom .aiw-transcript-fallback{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #294638}
+#adminPage-boardroom .aiw-transcript-fallback label{color:#b8c9c0;font-size:10px;font-weight:700}
+#adminPage-boardroom .aiw-transcript-fallback textarea{width:100%;resize:vertical;border:1px solid #294638;border-radius:9px;background:#111b17;color:#f3fff8;padding:10px;font:12px/1.5 inherit}
+#adminPage-boardroom .aiw-transcript-fallback .aiw-run-button{justify-self:start;margin:0}
+@media(max-width:850px){#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#adminPage-boardroom .aiw-video-room{padding:12px}#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#adminPage-boardroom .aiw-video-tile{min-height:132px;padding:10px}#adminPage-boardroom .aiw-video-foot{flex-direction:column}}
