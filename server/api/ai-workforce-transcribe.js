@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const audioBase64 = String(req.body?.audioBase64 || "");
     const mimeType = String(req.body?.mimeType || "").split(";")[0].trim().toLowerCase();
     if (!process.env.GEMINI_API_KEY) {
-      return res.status(503).json({ error: "Gemini audio transcription is not configured in the Preview environment." });
+      return res.status(503).json({ error: "Gemini audio transcription is not configured in the Production environment." });
     }
     if (!audioBase64 || audioBase64.length > 3_900_000) {
       return res.status(400).json({ error: "The voice recording is empty or too long. Please speak in shorter turns." });
@@ -34,8 +34,9 @@ export default async function handler(req, res) {
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error("Boardroom transcription provider error:", payload.error?.message || upstream.status);
-      return res.status(502).json({ error: "Voice transcription failed. Please try speaking again or use the message box." });
+      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\\r\\n]+/g," ").slice(0,300);
+      console.error("Boardroom transcription provider error:", upstream.status, detail);
+      return res.status(502).json({ error: "Voice transcription failed: " + detail });
     }
     const transcript = (payload.candidates?.[0]?.content?.parts || [])
       .map(part => part.text || "")
