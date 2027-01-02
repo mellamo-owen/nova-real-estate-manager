@@ -1762,7 +1762,7 @@ async function loadSuperAdminPortal(token, user) {
     for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
     const response=await fetch("/api/ai-workforce-transcribe",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({audioBase64:btoa(binary),mimeType:blob.type||"audio/webm"})});
     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not transcribe your microphone recording.");
-    const transcript=String(data.transcript||"").trim();if(transcript){meetingLine("Chairperson",transcript,"chairperson",null);lastChairSpeechAt=Date.now();}
+    const transcript=String(data.transcript||"").trim();if(transcript){meetingLine("Chairperson",transcript,"chairperson",null);lastChairSpeechAt=Math.max(Date.now(),lastChairSpeechAt+1);}
   }
   function pcmToWav(pcmBytes,sampleRate){
     const buffer=new ArrayBuffer(44+pcmBytes.length),view=new DataView(buffer);
@@ -1866,8 +1866,9 @@ async function loadSuperAdminPortal(token, user) {
       const response=await fetch("/api/ai-workforce-livekit-token",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agenda:meetingAgenda})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not create the LiveKit meeting room.");
       liveMeetingId=data.meetingId;liveTranscriptItems=[];lastChairSpeechAt=0;lastAgentResponseAt=0;lastAutoDispatchedSpeechAt=0;liveTurnDispatching=false;renderLiveInterim("");liveTranscript.replaceChildren();
+      await room.connect(data.url,data.token);
       await startRecognition();
-      await room.connect(data.url,data.token);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=voiceRecorder?.state==="recording"?"MIC ON":"MIC OFF";
+      const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=voiceRecorder?.state==="recording"?"MIC ON":"MIC OFF";
       liveState.textContent="Connected";liveStatus.textContent=voiceRecorder?.state==="recording"?"LiveKit room connected. Microphone is recording. Speak naturally; Nova transcribes your words after a short pause.":(voiceCaptureError||"Room connected, but microphone capture did not start. Check browser microphone permission and retry.");
       document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
     }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
@@ -1912,15 +1913,18 @@ async function loadSuperAdminPortal(token, user) {
     const field=document.getElementById("aiwChairpersonText"),message=field.value.trim();
     if(!liveMeetingId){liveStatus.textContent="Start the live meeting before adding a Chairperson contribution.";return;}
     if(!message){liveStatus.textContent="Enter your contribution first.";return;}
-    meetingLine("Chairperson",message,"chairperson",null);lastChairSpeechAt=Date.now();field.value="";liveStatus.textContent="Your message is in the transcript. Select an executive and give them the floor.";
+    meetingLine("Chairperson",message,"chairperson",null);lastChairSpeechAt=Math.max(Date.now(),lastChairSpeechAt+1);field.value="";liveStatus.textContent="Your message is in the transcript. Select an executive and give them the floor.";
   };
   document.getElementById("aiwChairpersonText").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();document.getElementById("aiwSendChairpersonText").click();}});
 
   document.getElementById("aiwLiveMute").onclick=async()=>{
     if(!liveRoom)return;liveMuted=!liveMuted;
     if(voiceCaptureStream)voiceCaptureStream.getAudioTracks().forEach(track=>{track.enabled=!liveMuted;});
-    if(liveMuted)stopRecognition();else startRecognition();
-    document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";liveStatus.textContent=liveMuted?"Microphone muted.":"Microphone active.";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
+    if(liveMuted)stopRecognition();else await startRecognition();
+    document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";
+    const micReady=!!voiceRecorder&&voiceRecorder.state==="recording";
+    liveStatus.textContent=liveMuted?"Microphone muted.":(micReady?"Microphone active. Speak naturally; Nova transcribes after a short pause.":(voiceCaptureError||"Microphone is not active. Check browser microphone permission."));
+    const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":(micReady?"MIC ON":"MIC OFF");
   };
   async function endLiveMeeting(){
     const end=document.getElementById("aiwLiveEnd");end.disabled=true;liveStatus.textContent="Finishing voice transcription and saving meeting minutes…";
