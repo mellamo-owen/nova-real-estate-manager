@@ -1782,9 +1782,10 @@ async function loadSuperAdminPortal(token, user) {
     document.getElementById("aiwLiveMute").textContent=liveMuted?"Unmute microphone":"Mute microphone";liveStatus.textContent=liveMuted?"Microphone muted.":"Microphone active.";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
   };
   async function endLiveMeeting(){
-    const end=document.getElementById("aiwLiveEnd");end.disabled=true;liveStatus.textContent="Saving transcript and generating meeting minutes…";
+    const end=document.getElementById("aiwLiveEnd");end.disabled=true;liveStatus.textContent="Finishing voice transcription and saving meeting minutes…";
     try{
       if(liveMeetingId){
+        if(!liveMuted)await stopRecognitionAndFlush();
         const response=await fetch("/api/ai-workforce-meeting-save",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId:liveMeetingId,transcript:liveTranscriptItems})});
         const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Meeting ended, but minutes could not be saved.");
         const panel=document.getElementById("aiwMinutesPanel"),host=document.getElementById("aiwMinutesContent"),minutes=data.minutes||{};host.replaceChildren();
