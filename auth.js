@@ -1631,8 +1631,14 @@ async function loadSuperAdminPortal(token, user) {
     document.getElementById("aiwMeetingLabel").textContent="Floor assigned · "+agent.title;document.getElementById("aiwMeetingName").textContent=agent.name;document.getElementById("aiwMeetingIntro").textContent=agent.name+" is preparing a response. You remain in control.";
     try{
       stopRecognition();const agenda=document.getElementById("aiwLiveAgenda").value.trim();
-      const recent=liveTranscriptItems.slice(-12).map(item=>item.speaker+": "+item.text).join("\n");
-      const prompt=[agenda?"MEETING AGENDA: "+agenda:"",recent?"RECENT DISCUSSION:\n"+recent:"",recent?"Respond to the Chairperson's latest contribution and the discussion so far.":"Introduce yourself briefly and ask how you can assist the Chairperson."].filter(Boolean).join("\n\n");
+      const recent=liveTranscriptItems.slice(-20).map(item=>item.speaker+": "+item.text).join("\n");
+      const latestChairpersonMessage=[...liveTranscriptItems].reverse().find(item=>item.speakerType==="chairperson"&&item.text.trim());
+      const prompt=[
+        agenda?"MEETING AGENDA (background only): "+agenda:"",
+        recent?"MEETING CONVERSATION SO FAR:\n"+recent:"",
+        latestChairpersonMessage?"CHAIRPERSON'S LATEST CONTRIBUTION (respond to this directly):\n"+latestChairpersonMessage.text:"The Chairperson has not yet spoken in this meeting. Greet them briefly and ask what they would like to discuss.",
+        "Do not give a generic job description or repeat your role. Address the Chairperson's latest contribution directly, using the conversation above as context."
+      ].filter(Boolean).join("\n\n");
       const response=await fetch("/api/ai-workforce-gemini-turn",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({agentId:agent.id,prompt})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Gemini could not prepare the executive response.");
       speakAgentReply(agent,data.reply);
