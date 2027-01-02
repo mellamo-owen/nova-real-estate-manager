@@ -1694,7 +1694,7 @@ async function loadSuperAdminPortal(token, user) {
       const audioBytes=Uint8Array.from(atob(data.audioBase64||""),character=>character.charCodeAt(0));
       if(!audioBytes.length)throw new Error("The executive voice service returned an empty recording.");
       const mimeType=String(data.mimeType||"audio/L16;rate=24000");
-      const rate=Number(mimeType.match(/rate=(\\d+)/i)?.[1]||24000);
+      const rate=Number(mimeType.match(/rate=(\d+)/i)?.[1]||24000);
       const audioBlob=/wav|mpeg|mp3|ogg/i.test(mimeType)
         ?new Blob([audioBytes],{type:mimeType.split(";")[0]})
         :pcmToWav(audioBytes,rate);
