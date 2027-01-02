@@ -48,9 +48,11 @@ export default async function handler(req, res) {
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error("Gemini Boardroom request failed:", upstream.status, payload.error?.message || "Unknown error");
-      if (upstream.status === 429) return res.status(429).json({ error: "Gemini's current usage limit has been reached. Review the project's model limits." });
-      return res.status(502).json({ error: "Gemini could not generate the executive response. Check the Preview API configuration." });
+      const providerMessage = String(payload.error?.message || "No error message returned by Gemini").replace(/[\\r\\n]+/g, " ").slice(0, 500);
+      console.error("Gemini Boardroom request failed:", upstream.status, providerMessage);
+      const detail = "Gemini API error (" + upstream.status + "): " + providerMessage;
+      if (upstream.status === 429) return res.status(429).json({ error: detail });
+      return res.status(502).json({ error: detail });
     }
     const reply = (payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
     if (!reply) return res.status(502).json({ error: "Gemini returned an empty executive response." });
