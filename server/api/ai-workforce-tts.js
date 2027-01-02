@@ -1,23 +1,23 @@
 import { requireUser, sendAuthError } from "../../lib/auth.js";
 
 const VOICES = {
-  "customer-relations": ["female", "Kore"],
-  "customer-success": ["male", "Charon"],
-  "backend-engineer": ["male", "Algenib"],
-  "frontend-engineer": ["female", "Aoede"],
-  "qa-engineer": ["male", "Orus"],
-  "devops": ["male", "Fenrir"],
-  "database-engineer": ["female", "Gacrux"],
-  "security-reviewer": ["female", "Despina"],
   "chief-operations": ["female", "Sulafat"],
-  "finance": ["male", "Alnilam"],
   "analytics": ["male", "Iapetus"],
-  "media-manager": ["male", "Achird"],
-  "content-manager": ["female", "Erinome"],
-  "seo-competitor": ["female", "Vindemiatrix"],
-  "product-innovation": ["male", "Rasalgethi"],
-  "sales-outreach": ["male", "Zubenelgenubi"],
-  "property-research": ["female", "Laomedeia"]
+  "finance": ["female", "Kore"],
+  "property-research": ["male", "Charon"],
+  "sales-outreach": ["female", "Aoede"],
+  "customer-success": ["male", "Orus"],
+  "customer-relations": ["female", "Gacrux"],
+  "content-manager": ["male", "Algenib"],
+  "media-manager": ["female", "Despina"],
+  "seo-competitor": ["male", "Fenrir"],
+  "product-innovation": ["female", "Erinome"],
+  "frontend-engineer": ["male", "Rasalgethi"],
+  "backend-engineer": ["male", "Achird"],
+  "database-engineer": ["female", "Laomedeia"],
+  "devops": ["male", "Zubenelgenubi"],
+  "qa-engineer": ["female", "Vindemiatrix"],
+  "security-reviewer": ["male", "Alnilam"]
 };
 
 export default async function handler(req, res) {
