@@ -1606,96 +1606,122 @@ async function loadSuperAdminPortal(token, user) {
     const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent=liveMuted?"MIC MUTED":"MIC ON";
   }
   function selectedLiveAgent(){return liveAgents.find(agent=>agent.id===liveAgentSelect.value)||null;}
-  function stopRecognition(){if(speechRecognition){const current=speechRecognition;speechRecognition=null;try{current.stop();}catch{}}}
-  function stopRecognitionAndFlush(){
-    return new Promise(resolve=>{
-      const current=speechRecognition;
-      if(!current){resolve();return;}
-      speechRecognition=null;
-      const finish=()=>resolve();
-      current.addEventListener("end",finish,{once:true});
-      try{current.stop();}catch{resolve();}
-      setTimeout(resolve,1200);
+  let voiceCaptureStream=null,voiceRecorder=null,voiceCaptureChunks=[],voiceCaptureStartPromise=null,activeAgentAudio=null,activeAgentAudioUrl=null;
+  function stopRecognition(){
+    if(voiceRecorder&&voiceRecorder.state!=="inactive"){
+      const recorder=voiceRecorder;
+      recorder.onstop=()=>{voiceCaptureChunks=[];if(voiceRecorder===recorder)voiceRecorder=null;};
+      try{recorder.stop();}catch{}
+    }
+  }
+  async function startRecognition(){
+    if(liveMuted||isAgentSpeaking||!liveMeetingId)return;
+    if(voiceRecorder&&voiceRecorder.state==="recording")return;
+    voiceCaptureStartPromise=(async()=>{
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+        throw new Error("This browser cannot record microphone audio for transcription. Open the Boardroom in Chrome or another supported browser.");
+      }
+      if(!voiceCaptureStream){
+        voiceCaptureStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      }
+      if(liveMuted||isAgentSpeaking||!liveMeetingId)return;
+      const preferred=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+      const mimeType=preferred.find(type=>MediaRecorder.isTypeSupported(type));
+      const recorder=new MediaRecorder(voiceCaptureStream,mimeType?{mimeType}:undefined);
+      voiceCaptureChunks=[];
+      voiceRecorder=recorder;
+      recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceCaptureChunks.push(event.data);};
+      recorder.onerror=()=>{liveStatus.textContent="Microphone recording encountered an error. Check microphone permission and try again.";};
+      recorder.start();
+      liveStatus.textContent="Listening to your microphone. Speak naturally; your words will be transcribed when you give the executive the floor.";
+    })();
+    try{await voiceCaptureStartPromise;}
+    catch(error){liveStatus.textContent=error.message||"Could not start microphone recording. Check microphone permission.";voiceCaptureStartPromise=null;}
+  }
+  async function stopRecognitionAndFlush(){
+    if(voiceCaptureStartPromise)await voiceCaptureStartPromise;
+    const recorder=voiceRecorder;
+    if(!recorder||recorder.state==="inactive")return;
+    const recordingStopped=new Promise(resolve=>{
+      recorder.addEventListener("stop",resolve,{once:true});
+      try{recorder.stop();}catch{resolve();}
     });
+    await recordingStopped;
+    if(voiceRecorder===recorder)voiceRecorder=null;
+    const blob=new Blob(voiceCaptureChunks,{type:recorder.mimeType||"audio/webm"});
+    voiceCaptureChunks=[];
+    if(blob.size<1500)return;
+    if(blob.size>3_500_000)throw new Error("That recording is too long to transcribe in one turn. Please speak in shorter sections.");
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    let binary="";
+    for(let offset=0;offset<bytes.length;offset+=0x8000){
+      binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+    }
+    const response=await fetch("/api/ai-workforce-transcribe",{
+      method:"POST",
+      headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({audioBase64:btoa(binary),mimeType:blob.type||"audio/webm"})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Could not transcribe your microphone recording.");
+    const transcript=String(data.transcript||"").trim();
+    if(transcript)meetingLine("Chairperson",transcript,"chairperson",null);
   }
-  let interimTranscriptNode=null;
-  function clearInterimTranscript(){if(interimTranscriptNode){interimTranscriptNode.remove();interimTranscriptNode=null;}}
-  function startRecognition(language="en-GB"){
-    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SpeechRecognition){liveStatus.textContent="This browser does not provide speech-to-text. Use the Chairperson message box below, or open the meeting in a supported browser.";return;}
+  function pcmToWav(pcmBytes,sampleRate){
+    const buffer=new ArrayBuffer(44+pcmBytes.length),view=new DataView(buffer);
+    const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+    write(0,"RIFF");view.setUint32(4,36+pcmBytes.length,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);
+    view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
+    view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcmBytes.length,true);
+    new Uint8Array(buffer,44).set(pcmBytes);
+    return new Blob([buffer],{type:"audio/wav"});
+  }
+  async function speakAgentReply(agent,reply){
+    isAgentSpeaking=true;
     stopRecognition();
-    clearInterimTranscript();
-    const recognition=new SpeechRecognition();speechRecognition=recognition;
-    recognition.lang=language;recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-    let recognitionFailed=false;
-    recognition.onstart=()=>{if(!isAgentSpeaking&&!liveMuted)liveStatus.textContent="Listening for the Chairperson. Your words will appear in the transcript as you speak.";};
-    recognition.onresult=event=>{
-      let interim="";
-      for(let i=event.resultIndex;i<event.results.length;i++){
-        const result=event.results[i],spoken=(result[0]?.transcript||"").trim();
-        if(result.isFinal){if(spoken)meetingLine("Chairperson",spoken,"chairperson",null);}
-        else if(spoken)interim+=(interim?" ":"")+spoken;
-      }
-      if(interim){
-        if(!interimTranscriptNode){interimTranscriptNode=document.createElement("p");interimTranscriptNode.className="aiw-interim-transcript";liveTranscript.append(interimTranscriptNode);}
-        interimTranscriptNode.textContent="Chairperson (listening): "+interim;
-        liveTranscript.scrollTop=liveTranscript.scrollHeight;
-      }else clearInterimTranscript();
-    };
-    recognition.onerror=event=>{
-      if(event.error==="language-not-supported"&&language!=="en-US"&&!liveMuted&&!isAgentSpeaking){
-        recognitionFailed=true;
-        setTimeout(()=>{if(!liveMuted&&!isAgentSpeaking&&liveMeetingId)startRecognition("en-US");},250);
-        return;
-      }
-      if(event.error!=="no-speech"&&event.error!=="aborted"){
-        recognitionFailed=true;
-        liveStatus.textContent="Voice transcription stopped ("+event.error+"). Check microphone permission and browser speech recognition, then toggle the microphone to retry. You can also type below.";
-      }
-    };
-    recognition.onend=()=>{
-      clearInterimTranscript();
-      if(speechRecognition===recognition&&!recognitionFailed&&!liveMuted&&!isAgentSpeaking&&liveMeetingId){
-        setTimeout(()=>{if(speechRecognition===recognition&&!liveMuted&&!isAgentSpeaking){try{recognition.start();}catch{liveStatus.textContent="Voice transcription could not restart. Toggle the microphone to retry.";}}},250);
-      }
-    };
-    try{recognition.start();}
-    catch{speechRecognition=null;liveStatus.textContent="Microphone connected, but browser speech-to-text could not start. Check microphone permission and try again.";}
-  }
-  const AGENT_VOICE_GENDER={
-    "customer-relations":"female","customer-success":"male","backend-engineer":"male",
-    "frontend-engineer":"female","qa-engineer":"male","devops":"male",
-    "database-engineer":"female","security-reviewer":"female","chief-operations":"female",
-    "finance":"male","analytics":"male","media-manager":"male","content-manager":"female",
-    "seo-competitor":"female","product-innovation":"male","sales-outreach":"male","property-research":"female"
-  };
-  function selectAgentVoice(agent){
-    const gender=agent.voiceGender||agent.voice_gender||AGENT_VOICE_GENDER[agent.id]||"female";
-    const voices=window.speechSynthesis.getVoices();
-    const femaleNames=/\bfemale\b|\baria\b|\bjenny\b|\bsonia\b|\bhazel\b|\bsusan\b|\blibby\b|\bnatasha\b|\bsamantha\b|\bvictoria\b|\bkaren\b|\bmoira\b|\btessa\b|\bfiona\b|\bava\b|\bemma\b|\bolivia\b|\bamy\b|\blisa\b|\bzira\b|\bheera\b|\bpriya\b/;
-    const maleNames=/\bmale\b|\bguy\b|\bdavid\b|\bmark\b|\bryan\b|\bthomas\b|\bgeorge\b|\bjames\b|\bdaniel\b|\bfred\b|\barthur\b|\boliver\b|\bliam\b|\baaron\b|\bandrew\b|\bchristopher\b|\bjosh\b|\bmatthew\b|\brichard\b|\brishi\b/;
-    const matcher=gender==="female"?femaleNames:maleNames;
-    const matches=voices.filter(voice=>matcher.test((voice.name||"").toLowerCase()));
-    const voice=matches.find(item=>/en[-_]?(KE|GB)/i.test(item.lang||""))||matches.find(item=>/^en/i.test(item.lang||""))||matches[0]||null;
-    return {gender,voice};
-  }
-  function speakAgentReply(agent,reply){
-    if(!("speechSynthesis" in window)){meetingLine(agent.name,reply,"agent",agent.id);return;}
-    isAgentSpeaking=true;stopRecognition();clearInterimTranscript();
-    const utterance=new SpeechSynthesisUtterance(reply);
-    const selectedVoice=selectAgentVoice(agent);
-    utterance.lang=selectedVoice.voice?.lang||"en-GB";
-    if(selectedVoice.voice)utterance.voice=selectedVoice.voice;
-    utterance.pitch=selectedVoice.gender==="female"?1.1:0.9;
-    utterance.rate=0.98;
-    utterance.onstart=()=>{liveStatus.textContent=agent.name+" is speaking. You can interrupt by stopping the response.";};
-    utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
-    utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();};
-    meetingLine(agent.name,reply,"agent",agent.id);window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+    if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}
+    if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
+    meetingLine(agent.name,reply,"agent",agent.id);
+    liveStatus.textContent=agent.name+" is preparing a voice response…";
+    try{
+      const response=await fetch("/api/ai-workforce-tts",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({agentId:agent.id,text:reply})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"The executive voice could not be generated.");
+      const audioBytes=Uint8Array.from(atob(data.audioBase64||""),character=>character.charCodeAt(0));
+      if(!audioBytes.length)throw new Error("The executive voice service returned an empty recording.");
+      const mimeType=String(data.mimeType||"audio/L16;rate=24000");
+      const rate=Number(mimeType.match(/rate=(\\d+)/i)?.[1]||24000);
+      const audioBlob=/wav|mpeg|mp3|ogg/i.test(mimeType)
+        ?new Blob([audioBytes],{type:mimeType.split(";")[0]})
+        :pcmToWav(audioBytes,rate);
+      activeAgentAudioUrl=URL.createObjectURL(audioBlob);
+      const audio=new Audio(activeAgentAudioUrl);
+      activeAgentAudio=audio;
+      audio.onended=()=>{
+        if(activeAgentAudioUrl)URL.revokeObjectURL(activeAgentAudioUrl);
+        activeAgentAudioUrl=null;activeAgentAudio=null;isAgentSpeaking=false;
+        if(!liveMuted)startRecognition();
+        liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";
+      };
+      audio.onerror=()=>{
+        isAgentSpeaking=false;liveStatus.textContent="The generated executive voice could not be played by this browser.";
+        if(!liveMuted)startRecognition();
+      };
+      liveStatus.textContent=agent.name+" is speaking with the assigned "+(data.gender||"executive")+" voice.";
+      await audio.play();
+    }catch(error){
+      isAgentSpeaking=false;
+      liveStatus.textContent=(error.message||"Could not play the executive voice.")+" The written response remains in the transcript.";
+      if(!liveMuted)startRecognition();
+    }
   }
   async function abortLiveMeeting(keepalive=false){if(!liveMeetingId)return;const meetingId=liveMeetingId;try{await fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive});}catch{}finally{liveMeetingId=null;}}
   function closeLiveMeeting(){
-    stopRecognition();if("speechSynthesis" in window)window.speechSynthesis.cancel();
+    stopRecognition();if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}if(voiceCaptureStream){voiceCaptureStream.getTracks().forEach(track=>track.stop());voiceCaptureStream=null;}
     if(liveRoom){try{liveRoom.disconnect();}catch{}liveRoom=null;}
     document.getElementById("aiwLiveStart").disabled=false;document.getElementById("aiwLiveFloor").disabled=true;document.getElementById("aiwLiveInterrupt").disabled=true;document.getElementById("aiwLiveMute").disabled=true;document.getElementById("aiwLiveEnd").disabled=true;
     liveState.textContent="Ended";const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC OFF";liveStatus.textContent="Meeting ended. LiveKit room and microphone connection closed.";
@@ -1710,7 +1736,7 @@ async function loadSuperAdminPortal(token, user) {
       await room.connect(data.url,data.token);await room.localParticipant.setMicrophoneEnabled(true);const chairMic=document.getElementById("aiwChairpersonMic");if(chairMic)chairMic.textContent="MIC ON";
       liveState.textContent="Connected";liveStatus.textContent="LiveKit room connected. Your microphone is active. Select an executive and give them the floor.";
       document.getElementById("aiwLiveFloor").disabled=false;document.getElementById("aiwLiveInterrupt").disabled=false;document.getElementById("aiwLiveMute").disabled=false;document.getElementById("aiwLiveEnd").disabled=false;
-      startRecognition();
+      await startRecognition();
     }catch(error){await abortLiveMeeting();closeLiveMeeting();liveState.textContent="Not started";liveStatus.textContent=error.message||"Could not start the LiveKit meeting.";}
   };
   document.getElementById("aiwLiveFloor").onclick=async()=>{
@@ -1773,7 +1799,7 @@ async function loadSuperAdminPortal(token, user) {
   }
   document.getElementById("aiwLiveInterrupt").onclick=()=>{
     if(!isAgentSpeaking){liveStatus.textContent="No executive is currently speaking.";return;}
-    if("speechSynthesis" in window)window.speechSynthesis.cancel();
+    if(activeAgentAudio){activeAgentAudio.pause();activeAgentAudio=null;}if(activeAgentAudioUrl){URL.revokeObjectURL(activeAgentAudioUrl);activeAgentAudioUrl=null;}
     isAgentSpeaking=false;liveSpeakingAgent=null;
     if(!liveMuted)startRecognition();
     liveStatus.textContent="Executive interrupted by the Chairperson. The floor is yours.";
