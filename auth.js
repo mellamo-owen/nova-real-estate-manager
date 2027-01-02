@@ -1688,6 +1688,7 @@ async function loadSuperAdminPortal(token, user) {
   document.getElementById("aiwLiveEnd").onclick=endLiveMeeting;
   window.addEventListener("beforeunload",()=>{if(liveMeetingId){const meetingId=liveMeetingId;fetch("/api/ai-workforce-meeting-abort",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({meetingId}),keepalive:true}).catch(()=>{});liveMeetingId=null;}closeLiveMeeting();});
   document.getElementById("aiWorkforceRefresh").onclick=refreshAiWorkforce;
+  const boardroomRefresh=document.getElementById("aiwBoardroomRefresh");if(boardroomRefresh)boardroomRefresh.onclick=refreshAiWorkforce;
   document.getElementById("aiwTaskForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector("button[type='submit']"),message=document.getElementById("aiwTaskMessage");
