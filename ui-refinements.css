@@ -230,3 +230,5 @@
 #adminPage-boardroom .aiw-transcript-fallback .aiw-run-button{justify-self:start;margin:0}
 @media(max-width:850px){#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#adminPage-boardroom .aiw-video-room{padding:12px}#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#adminPage-boardroom .aiw-video-tile{min-height:132px;padding:10px}#adminPage-boardroom .aiw-video-foot{flex-direction:column}}
+
+#adminPage-boardroom .aiw-transcript-body .aiw-interim-transcript{color:#9de7c4;border:1px dashed rgba(16,185,129,.45);border-radius:9px;background:rgba(16,185,129,.07);padding:9px 11px;font-style:italic}
