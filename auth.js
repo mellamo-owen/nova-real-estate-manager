@@ -1671,8 +1671,8 @@ async function loadSuperAdminPortal(token, user) {
   function selectAgentVoice(agent){
     const gender=agent.voiceGender||agent.voice_gender||AGENT_VOICE_GENDER[agent.id]||"female";
     const voices=window.speechSynthesis.getVoices();
-    const femaleNames=/\\bfemale\\b|\\baria\\b|\\bjenny\\b|\\bsonia\\b|\\bhazel\\b|\\bsusan\\b|\\blibby\\b|\\bnatasha\\b|\\bsamantha\\b|\\bvictoria\\b|\\bkaren\\b|\\bmoira\\b|\\btessa\\b|\\bfiona\\b|\\bava\\b|\\bemma\\b|\\bolivia\\b|\\bamy\\b|\\blisa\\b|\\bzira\\b|\\bheera\\b|\\bpriya\\b/;
-    const maleNames=/\\bmale\\b|\\bguy\\b|\\bdavid\\b|\\bmark\\b|\\bryan\\b|\\bthomas\\b|\\bgeorge\\b|\\bjames\\b|\\bdaniel\\b|\\bfred\\b|\\barth ur\\b|\\boliver\\b|\\bliam\\b|\\baaron\\b|\\bandrew\\b|\\bchristopher\\b|\\bjosh\\b|\\bmatthew\\b|\\brichard\\b|\\brishi\\b/;
+    const femaleNames=/\bfemale\b|\baria\b|\bjenny\b|\bsonia\b|\bhazel\b|\bsusan\b|\blibby\b|\bnatasha\b|\bsamantha\b|\bvictoria\b|\bkaren\b|\bmoira\b|\btessa\b|\bfiona\b|\bava\b|\bemma\b|\bolivia\b|\bamy\b|\blisa\b|\bzira\b|\bheera\b|\bpriya\b/;
+    const maleNames=/\bmale\b|\bguy\b|\bdavid\b|\bmark\b|\bryan\b|\bthomas\b|\bgeorge\b|\bjames\b|\bdaniel\b|\bfred\b|\barthur\b|\boliver\b|\bliam\b|\baaron\b|\bandrew\b|\bchristopher\b|\bjosh\b|\bmatthew\b|\brichard\b|\brishi\b/;
     const matcher=gender==="female"?femaleNames:maleNames;
     const matches=voices.filter(voice=>matcher.test((voice.name||"").toLowerCase()));
     const voice=matches.find(item=>/en[-_]?(KE|GB)/i.test(item.lang||""))||matches.find(item=>/^en/i.test(item.lang||""))||matches[0]||null;
