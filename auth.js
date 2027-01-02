@@ -1689,11 +1689,32 @@ async function loadSuperAdminPortal(token, user) {
   }
   function speakBrowserReply(agent,reply){
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return false;
-    const utterance=new SpeechSynthesisUtterance(reply);utterance.rate=1;
+    const genderByAgent={
+      "customer-relations":"female","customer-success":"male","backend-engineer":"male",
+      "frontend-engineer":"female","qa-engineer":"male","devops":"male",
+      "database-engineer":"female","security-reviewer":"female","chief-operations":"female",
+      "finance":"male","analytics":"male","media-manager":"male","content-manager":"female",
+      "seo-competitor":"female","product-innovation":"male","sales-outreach":"male",
+      "property-research":"female"
+    };
+    const gender=genderByAgent[agent.id]||"male";
+    const voices=window.speechSynthesis.getVoices();
+    const english=voices.filter(voice=>/^en([-_]|$)/i.test(voice.lang||""));
+    const maleVoice=/\b(male|man|david|daniel|george|james|thomas|oliver|ryan|alex|mark|aaron|fred|lee|guy|tom)\b/i;
+    const femaleVoice=/\b(female|woman|sarah|susan|samantha|victoria|karen|zira|hazel|catherine)\b/i;
+    const selected=english.find(voice=>(gender==="male"?maleVoice:femaleVoice).test((voice.name||"")+" "+(voice.voiceURI||"")));
+    if(!selected){
+      liveStatus.textContent=gender==="male"
+        ?"A masculine English voice is not available in this browser. Enable an English male voice in your device's text-to-speech settings, then retry."
+        :"A feminine English voice is not available in this browser. Enable an English female voice in your device's text-to-speech settings, then retry.";
+      return false;
+    }
+    const utterance=new SpeechSynthesisUtterance(reply);
+    utterance.voice=selected;utterance.lang=selected.lang;utterance.rate=0.96;
     utterance.onend=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="Your turn. Select an executive and give them the floor when ready.";};
-    utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The browser voice could not play. The written response remains in the transcript.";};
+    utterance.onerror=()=>{isAgentSpeaking=false;if(!liveMuted)startRecognition();liveStatus.textContent="The assigned "+gender+" browser voice could not play. The written response remains in the transcript.";};
     window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
-    liveStatus.textContent=agent.name+" is speaking with the browser voice because the cloud voice service is unavailable.";
+    liveStatus.textContent=agent.name+" is speaking with the assigned "+gender+" voice.";
     return true;
   }
   async function speakAgentReply(agent,reply){
