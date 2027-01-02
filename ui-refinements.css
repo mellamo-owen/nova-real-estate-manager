@@ -232,3 +232,92 @@
 @media(max-width:520px){#adminPage-boardroom .aiw-video-room{padding:12px}#adminPage-boardroom .aiw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#adminPage-boardroom .aiw-video-tile{min-height:132px;padding:10px}#adminPage-boardroom .aiw-video-foot{flex-direction:column}}
 
 #adminPage-boardroom .aiw-transcript-body .aiw-interim-transcript{color:#9de7c4;border:1px dashed rgba(16,185,129,.45);border-radius:9px;background:rgba(16,185,129,.07);padding:9px 11px;font-style:italic}
+
+
+/* Nova platform UI foundation — visual-only refinement layer.
+   Existing markup, IDs, controls, event handlers and workflows are unchanged. */
+#adminPortal{
+  --nova-ui-radius:16px;
+  --nova-ui-shadow:0 14px 34px rgba(0,0,0,.20);
+  --nova-ui-focus:0 0 0 3px rgba(16,185,129,.22);
+}
+#adminPortal .admin-main{min-width:0}
+#adminPortal .admin-topbar{
+  box-shadow:0 8px 26px rgba(0,0,0,.10);
+  border-bottom-color:rgba(16,185,129,.18)!important;
+}
+#adminPortal .admin-content{isolation:isolate}
+#adminPortal .admin-welcome,
+#adminPortal .admin-page-heading{gap:20px}
+#adminPortal .admin-eyebrow{letter-spacing:2px}
+#adminPortal .admin-welcome h1,
+#adminPortal .admin-page-heading h1{line-height:1.16}
+#adminPortal .admin-welcome p,
+#adminPortal .admin-page-heading p{max-width:660px;line-height:1.75}
+#adminPortal .admin-date-chip,
+#adminPortal .admin-refresh,
+#adminPortal .admin-signout,
+#adminPortal .admin-outline-button{min-height:42px;border-radius:11px!important}
+#adminPortal .admin-kpi,
+#adminPortal .admin-panel,
+#adminPortal .admin-coming-panel,
+#adminPortal .admin-application-card{
+  border-radius:var(--nova-ui-radius)!important;
+  box-shadow:var(--nova-ui-shadow)!important;
+}
+#adminPortal .admin-kpi{
+  position:relative;overflow:hidden;padding:19px 20px 17px!important;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#adminPortal .admin-kpi:after{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,#10B981,rgba(30,58,158,.8),transparent);
+  opacity:.7;pointer-events:none;
+}
+#adminPortal .admin-kpi:hover{
+  transform:translateY(-3px);
+  border-color:rgba(16,185,129,.42)!important;
+  box-shadow:0 20px 42px rgba(0,0,0,.28)!important;
+}
+#adminPortal .admin-kpi-top{font-size:11px;letter-spacing:.1px}
+#adminPortal .admin-kpi-icon{width:36px;height:36px;border-radius:11px}
+#adminPortal .admin-kpi>strong{font-variant-numeric:tabular-nums;line-height:1.15}
+#adminPortal .admin-kpi-foot{border-color:rgba(16,185,129,.14)}
+#adminPortal .admin-panel{padding:21px!important}
+#adminPortal .admin-panel-head{align-items:center;margin-bottom:17px}
+#adminPortal .admin-panel-head h3{font-size:14px;letter-spacing:-.15px}
+#adminPortal .admin-mini-row{padding:14px 0}
+#adminPortal .admin-quick-link{padding:14px 10px;border-radius:11px}
+#adminPortal .admin-quick-link:hover{transform:translateX(2px)}
+#adminPortal .admin-quick-icon{width:38px;height:38px;flex-basis:38px;border-radius:12px}
+#adminPortal .admin-hero{border-radius:20px!important}
+#adminPortal .admin-hero-button{min-height:43px;border-radius:11px!important}
+#adminPortal .admin-feature-card{border-radius:19px!important}
+#adminPortal .admin-refresh:focus-visible,
+#adminPortal .admin-signout:focus-visible,
+#adminPortal .admin-outline-button:focus-visible,
+#adminPortal .admin-hero-button:focus-visible,
+#adminPortal .admin-nav-item:focus-visible,
+#adminPortal .admin-quick-link:focus-visible,
+#adminPortal button:focus-visible,
+#adminPortal a:focus-visible{
+  outline:2px solid #10B981!important;outline-offset:3px;
+  box-shadow:var(--nova-ui-focus)!important;
+}
+#adminPortal .admin-nav-item{min-height:45px}
+#adminPortal .admin-nav-item.active{font-weight:800}
+#adminPortal .admin-footer{padding-top:19px}
+@media(max-width:760px){
+  #adminPortal .admin-content{padding-top:20px!important}
+  #adminPortal .admin-welcome h1,
+  #adminPortal .admin-page-heading h1{font-size:clamp(22px,6vw,27px)!important}
+  #adminPortal .admin-kpi:hover{transform:none}
+  #adminPortal .admin-panel{padding:16px!important}
+  #adminPortal .admin-feature-card{border-radius:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #adminPortal .admin-kpi,
+  #adminPortal .admin-quick-link{transition:none!important}
+  #adminPortal .admin-kpi:hover,
+  #adminPortal .admin-quick-link:hover{transform:none!important}
+}
