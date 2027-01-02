@@ -151,8 +151,8 @@ export default async function handler(req, res) {
 
     const isBootstrapAdmin = email === String(process.env.NOVA_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
     const accountType = isBootstrapAdmin ? "platform_admin" : body.accountType;
-    if (!isBootstrapAdmin && !["landlord", "regular_user"].includes(accountType)) {
-      return res.status(400).json({ error: "Choose Landlord or Regular User, or use a valid caretaker invitation." });
+    if (!isBootstrapAdmin && accountType !== "landlord") {
+      return res.status(400).json({ error: "Public visitors do not need a Nova account. Only landlords may apply here; caretakers and tenants must use their valid invitation." });
     }
 
     const fullName = String(body.fullName || authUser.name || "").trim().slice(0, 160);
