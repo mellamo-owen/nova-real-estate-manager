@@ -768,21 +768,30 @@ async function loadVacancies(token, user) {
     portalNav.querySelectorAll("a").forEach(link => {
       link.onclick = closePortalSidebar;
     });
-    document.getElementById("portalSignOut")?.addEventListener("click", async () => {
-      closePortalSidebar();
-      await auth.signOut();
-      portal.hidden = true;
-      document.body.classList.remove("portal-active");
-      gate.hidden = false;
-      document.body.classList.add("auth-locked");
-      accountStatus.hidden = true;
-      signInForm.hidden = false;
-      registerForm.hidden = true;
-      verifyForm.hidden = true;
-      document.querySelector(".auth-switch").hidden = false;
-      document.getElementById("authPassword").value = "";
-      showMessage("You have signed out.", true);
-    });
+    const portalAccessButton = document.getElementById("portalSignOut");
+    if (portalAccessButton) {
+      const hasWorkspaceSession = Boolean(token && user);
+      portalAccessButton.textContent = hasWorkspaceSession ? "Sign out" : "Sign in";
+      portalAccessButton.onclick = async () => {
+        closePortalSidebar();
+        if (!hasWorkspaceSession) {
+          openNovaAuth("login");
+          return;
+        }
+        portalAccessButton.disabled = true;
+        try {
+          await auth.signOut();
+          document.getElementById("authPassword").value = "";
+          portal.hidden = false;
+          document.body.classList.add("portal-active");
+          await loadVacancies(null, null);
+        } catch (error) {
+          showMessage(error.message || "Could not sign out. Please try again.");
+        } finally {
+          portalAccessButton.disabled = false;
+        }
+      };
+    }
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && portal.classList.contains("menu-open")) closePortalSidebar();
     });
@@ -2736,6 +2745,11 @@ const hasPendingAuthFlow = Boolean(sessionStorage.getItem("novaPendingEmail") ||
 gate.hidden = !hasPendingAuthFlow;
 if (welcomeScreen) welcomeScreen.hidden = hasPendingAuthFlow;
 function openNovaAuth(mode) {
+  const publicPortal = document.getElementById("regularPortal");
+  if (publicPortal) publicPortal.hidden = true;
+  document.body.classList.remove("portal-active");
+  document.body.classList.add("auth-locked");
+  gate.hidden = false;
   if (welcomeScreen) welcomeScreen.hidden = true;
   gate.hidden = false;
   signInForm.hidden = mode !== "login";
@@ -2751,6 +2765,15 @@ function openNovaAuth(mode) {
   window.setTimeout(() => focusTarget?.focus(), 80);
 }
 welcomeGetStartedButton?.addEventListener("click", () => openNovaAuth("login"));
+document.getElementById("returnToPublicListings")?.addEventListener("click", async () => {
+  gate.hidden = true;
+  const publicPortal = document.getElementById("regularPortal");
+  if (publicPortal) publicPortal.hidden = false;
+  if (welcomeScreen) welcomeScreen.hidden = true;
+  document.body.classList.remove("auth-locked");
+  document.body.classList.add("portal-active");
+  await loadVacancies(null, null);
+});
 if (sessionStorage.getItem("novaPendingEmail")) {
   signInForm.hidden = true;
   registerForm.hidden = true;
@@ -2771,17 +2794,43 @@ if (sessionStorage.getItem("novaPendingEmail")) {
     showMessage(error?.message || "Google sign-in could not be completed.");
   });
 } else {
-  // Keep the login screen responsive; a new sign-in replaces the active auth session.
+  // Public property discovery is the default landing experience. Restore a valid
+  // management session when one exists; otherwise load listings without an account.
   signInForm.hidden = false;
   registerForm.hidden = true;
   verifyForm.hidden = true;
   resetPasswordForm.hidden = true;
   accountStatus.hidden = true;
-  if (googleSignInGroup) googleSignInGroup.hidden = Boolean(caretakerInviteToken || tenantInviteToken);
+  if (googleSignInGroup) googleSignInGroup.hidden = true;
   document.querySelector(".auth-switch").hidden = false;
-  if (caretakerInviteToken || tenantInviteToken) {
-    showMessage("You have a Nova invitation. Sign in with the invited email address, or create an account to accept it.", true);
-  } else {
-    showMessage("");
-  }
+  showMessage("");
+  (async () => {
+    try {
+      const token = await getToken();
+      if (token) {
+        try {
+          const accepted = await validateSession();
+          if (accepted) return;
+        } catch (error) {
+          console.warn("Saved Nova session could not be restored; showing public listings.", error.message);
+        }
+      }
+      if (welcomeScreen) welcomeScreen.hidden = true;
+      gate.hidden = true;
+      const publicPortal = document.getElementById("regularPortal");
+      if (publicPortal) publicPortal.hidden = false;
+      document.body.classList.remove("auth-locked");
+      document.body.classList.add("portal-active");
+      await loadVacancies(null, null);
+    } catch (error) {
+      console.error("Public property listings could not be opened.", error);
+      if (welcomeScreen) welcomeScreen.hidden = true;
+      gate.hidden = true;
+      const publicPortal = document.getElementById("regularPortal");
+      if (publicPortal) publicPortal.hidden = false;
+      document.body.classList.remove("auth-locked");
+      document.body.classList.add("portal-active");
+      showMessage(error.message || "Property listings are temporarily unavailable.");
+    }
+  })();
 }
