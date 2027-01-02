@@ -57,7 +57,7 @@ export default async function handler(req, res) {
     });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\\r\\n]+/g, " ").slice(0, 300);
+      const detail = String(payload.error?.message || "Provider returned HTTP " + upstream.status).replace(/[\r\n]+/g, " ").slice(0, 300);
       console.error("Boardroom TTS provider error:", upstream.status, detail);
       return res.status(502).json({ error: "Executive voice generation failed: " + detail });
     }
