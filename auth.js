@@ -976,6 +976,13 @@ async function loadVacancies(token, user) {
               unit.append(unitTitle, unitInfo, rent, description, enquire);
             } else {
               const contact = property.caretaker || null;
+              const contactCard = document.createElement("div");
+              contactCard.className = "vacancy-caretaker-contact";
+              const contactHeading = document.createElement("strong");
+              contactHeading.textContent = "Caretaker contact";
+              const contactName = document.createElement("span");
+              contactName.textContent = contact?.name || "Caretaker contact not available";
+              contactCard.append(contactHeading, contactName);
               const contactActions = document.createElement("div");
               contactActions.className = "vacancy-enquiry-actions";
               if (contact?.phone) {
@@ -998,7 +1005,7 @@ async function loadVacancies(token, user) {
                 unavailable.textContent = "Caretaker contact details have not been published for this vacancy yet.";
                 contactActions.append(unavailable);
               }
-              unit.append(unitTitle, unitInfo, rent, description, contactActions);
+              unit.append(unitTitle, unitInfo, rent, description, contactCard, contactActions);
             }
             panel.append(unit);
           });
@@ -1088,7 +1095,7 @@ async function loadVacancies(token, user) {
         const action = document.createElement("button");
         action.type = "button";
         action.className = "vacancy-enquire";
-        action.textContent = "View photos & details";
+        action.textContent = Number(property.available_units) > 0 ? "View vacancies & caretaker contact" : "View photos & details";
         action.onclick = () => openProperty(property);
         body.append(title, place, facts, action);
         card.append(imageWrap, body);
