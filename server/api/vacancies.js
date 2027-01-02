@@ -127,7 +127,7 @@ export default async function handler(req, res) {
       return {
         id: property.id, name: property.name, address: property.address, county: property.county,
         total_units: property.total_units, available_units: property.available_units,
-        caretaker: property.caretaker_name ? { name: property.caretaker_name, phone: property.caretaker_phone || null, email: property.caretaker_email || null } : null,
+        caretaker: Number(property.available_units) > 0 && property.caretaker_name ? { name: property.caretaker_name, phone: property.caretaker_phone || null, email: property.caretaker_email || null } : null,
         sale_enabled: Boolean(property.sale_enabled),
         asking_price: property.sale_enabled ? Number(property.asking_price || 0) : null,
         sale_description: property.sale_enabled ? property.sale_description : "",
