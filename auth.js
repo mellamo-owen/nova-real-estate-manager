@@ -1646,8 +1646,9 @@ async function loadSuperAdminPortal(token, user) {
       const recent=liveTranscriptItems.slice(-20).map(item=>item.speaker+": "+item.text).join("\n");
       const latestChairpersonMessage=[...liveTranscriptItems].reverse().find(item=>item.speakerType==="chairperson"&&item.text.trim());
       if(!latestChairpersonMessage){
-        liveStatus.textContent="I haven't captured your question yet. Please speak clearly into the microphone, wait for your words to appear in the transcript, then give the executive the floor.";
-        startRecognition();
+        speakAgentReply(agent,"My apologies, Chairperson. I didn't catch that. Could you please repeat your point?");
+        liveStatus.textContent="The executive is asking you to repeat your point.";
+        return;
         return;
       }
       const prompt=[
@@ -1707,7 +1708,7 @@ async function loadSuperAdminPortal(token, user) {
     originalShowPage(page);
     if (page === "subscriptions" && !landlords.length) refreshLandlords();
     if (page === "referrals") refreshReferralOffers();
-    if (page === "ai-workforce") refreshAiWorkforce();
+    if (page === "ai-workforce" || page === "boardroom") refreshAiWorkforce();
   };
   portal.querySelectorAll("[data-admin-page]").forEach(button => {
     button.onclick = () => showAdminPage(button.dataset.adminPage);
